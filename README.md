@@ -96,3 +96,7 @@ The current MVP uses one `TELEGRAM_CHANNEL_ID` for all Telegram pages. A multi-c
 - Configure Telegram webhook secret and test channel membership events.
 - Add rate limiting, email verification, password reset, billing, file storage, privacy policy review, and audit logging before onboarding paying customers.
 - Review applicable privacy, consumer, tax, and data-protection obligations in your operating regions.
+
+
+## Visual editor upgrade
+This release adds editable content sections (text, feature, testimonial, and CTA) with live preview. Existing page records are preserved: startup performs an additive `sections_json` column migration if needed. The editor allows up to 20 sections per page.
