@@ -67,6 +67,7 @@ class Page(db.Model):
     accent = db.Column(db.String(20), default="#6d5dfc")
     image_url = db.Column(db.String(1000), default="")
     pixel_id = db.Column(db.String(40), default="")
+    sections_json = db.Column(db.Text, default="[]", nullable=False)
     status = db.Column(db.String(20), default="draft")
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     published_at = db.Column(db.DateTime(timezone=True), nullable=True)
@@ -228,12 +229,38 @@ def edit_page(slug):
         page.accent = request.form.get("accent", "#6d5dfc")
         page.image_url = request.form.get("image_url", "").strip()[:1000]
         page.pixel_id = request.form.get("pixel_id", "").strip()[:40]
+        raw_sections = request.form.get("sections_json", "[]")
+        try:
+            import json
+            parsed_sections = json.loads(raw_sections)
+            if not isinstance(parsed_sections, list) or len(parsed_sections) > 20:
+                raise ValueError("Invalid sections")
+            clean_sections = []
+            allowed_types = {"text", "feature", "testimonial", "cta"}
+            for item in parsed_sections:
+                if not isinstance(item, dict) or item.get("type") not in allowed_types:
+                    continue
+                clean_sections.append({
+                    "type": item["type"],
+                    "title": str(item.get("title", ""))[:160],
+                    "body": str(item.get("body", ""))[:1500],
+                    "button_text": str(item.get("button_text", ""))[:60],
+                })
+            page.sections_json = json.dumps(clean_sections, ensure_ascii=False)
+        except (ValueError, TypeError):
+            flash("Sections data was not valid. Please check the section editor.", "error")
+            return render_template("editor.html", page=page)
         if page.button_url and not page.button_url.startswith(("https://", "http://")):
             flash("Button destination must start with https:// or http://.", "error")
         else:
             db.session.commit()
             flash("Your changes have been saved.", "success")
             return redirect(url_for("edit_page", slug=page.slug))
+    import json
+    try:
+        page.sections = json.loads(page.sections_json or "[]")
+    except (ValueError, TypeError):
+        page.sections = []
     return render_template("editor.html", page=page)
 
 @app.post("/pages/<slug>/publish")
@@ -275,6 +302,11 @@ def public_page(slug):
     source = re.sub(r"[^a-zA-Z0-9_.-]", "", source)[:100] or "direct"
     db.session.add(PageView(page_id=page.id, source=source))
     db.session.commit()
+    import json
+    try:
+        page.sections = json.loads(page.sections_json or "[]")
+    except (ValueError, TypeError):
+        page.sections = []
     return render_template("public_page.html", page=page)
 
 @app.get("/go/<slug>")
@@ -396,6 +428,14 @@ def not_found(_):
 def bootstrap():
     with app.app_context():
         db.create_all()
+        # Safe additive migration for databases created before the visual section editor.
+        from sqlalchemy import inspect
+        inspector = inspect(db.engine)
+        if "page" in inspector.get_table_names():
+            columns = {column["name"] for column in inspector.get_columns("page")}
+            if "sections_json" not in columns:
+                with db.engine.begin() as connection:
+                    connection.execute(db.text("ALTER TABLE page ADD COLUMN sections_json TEXT NOT NULL DEFAULT '[]'"))
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.environ.get("ADMIN_PASSWORD", "")
         if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
