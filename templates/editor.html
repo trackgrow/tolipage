@@ -1,8 +1,48 @@
-{% extends "base.html" %}{% block title %}Edit {{ page.title }} — Tolipage{% endblock %}
-{% block head %}<script defer src="{{ url_for('static', filename='editor.js') }}"></script>{% endblock %}
-{% block content %}<section class="app-shell"><div class="page-heading"><div><div class="eyebrow">PAGE EDITOR · {{ page.template|upper }}</div><h1>Edit your landing page</h1><p>Update the content and see a preview before publishing.</p></div><div class="heading-actions"><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">← Dashboard</a>{% if page.status == 'published' %}<a class="btn btn-ghost" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">View live ↗</a>{% endif %}</div></div>
-<div class="editor-layout"><form method="post" class="panel editor-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="panel-title"><div><h2>Page settings</h2><p>Changes are saved when you click Save.</p></div><span class="status {{ page.status }}">{{ page.status }}</span></div>
-<label>Page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label><label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label><label>Description<textarea name="description" rows="5" maxlength="3000" data-preview="description">{{ page.description }}</textarea></label><label>Button text<input name="button_text" value="{{ page.button_text }}" maxlength="60" data-preview="button"></label><label>Button destination URL<input name="button_url" type="url" value="{{ page.button_url }}" placeholder="https://t.me/yourchannel"></label><div class="two-fields"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div><label>Hero image URL (optional)<input name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg"></label><label>Meta Pixel ID (optional)<input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label><button class="btn btn-primary full" type="submit">Save changes ✓</button></form>
-<div class="preview-column"><div class="preview-toolbar"><b>Live preview</b><span>Desktop preview</span></div><div class="live-preview" id="live-preview" style="--preview-bg:{{ page.background }};--preview-accent:{{ page.accent }}"><div class="preview-page-brand">✦ {{ page.title }}</div><div class="preview-inner">{% if page.image_url %}<img class="preview-image" src="{{ page.image_url }}" alt="Page image" onerror="this.style.display='none'">{% endif %}<div class="preview-kicker">WELCOME · YOU'RE IN THE RIGHT PLACE</div><h2 data-live="headline">{{ page.headline }}</h2><p data-live="description">{{ page.description }}</p><span class="preview-cta" data-live="button">{{ page.button_text }}</span><small>Secure · Simple · Instant access</small></div></div>
-<div class="publish-panel"><div><b>{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}</b><small>{{ url_for('public_page', slug=page.slug, _external=True) if page.status == 'published' else 'Publish when your content is ready.' }}</small></div>{% if page.status == 'published' %}<form method="post" action="{{ url_for('unpublish_page', slug=page.slug) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost" type="submit">Unpublish</button></form>{% else %}<form method="post" action="{{ url_for('publish_page', slug=page.slug) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">Publish page ↗</button></form>{% endif %}</div>
-<div class="publish-panel danger-zone"><div><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small></div><form method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger" type="submit">Delete</button></form></div></div></div></section>{% endblock %}
+{% extends "base.html" %}{% block title %}Edit {{ page.title }} — Tolipage{% endblock %} {% block head %}{% endblock %} {% block content %}
+VISUAL PAGE BUILDER · {{ page.template|upper }}
+Design your landing page
+Edit content, add sections and preview your page instantly.
+
+← Dashboard{% if page.status == 'published' %}View live ↗{% endif %}
+Page content
+Changes are saved when you click Save design.
+
+{{ page.status }}
+Brand / page title
+{{ page.title }}
+Main headline
+{{ page.headline }}
+Description
+{{ page.description }}
+Button text
+{{ page.button_text }}
+Button destination URL
+{{ page.button_url }}
+Background
+Accent color
+Hero image URL
+{{ page.image_url }}
+Meta Pixel ID (optional)
+{{ page.pixel_id }}
+Page sections
+Add content blocks below your hero.
+
++ Add section
+Save design ✓
+Live previewDesktop / mobile ready
+✦ {{ page.title }}
+{% if page.image_url %}Page image{% endif %}
+WELCOME · YOU'RE IN THE RIGHT PLACE
+{{ page.headline }}
+{{ page.description }}
+
+{{ page.button_text }}Secure · Simple · Instant access
+{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}{{ url_for('public_page', slug=page.slug, _external=True) if page.status == 'published' else 'Publish when your content is ready.' }}
+{% if page.status == 'published' %}
+Unpublish
+{% else %}
+Publish page ↗
+{% endif %}
+Delete this pageThis permanently removes the page and its recorded metrics.
+Delete
+{% endblock %}
