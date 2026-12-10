@@ -328,7 +328,10 @@ def delete_page(slug):
 
 @app.get('/p/<slug>')
 def public_page(slug):
-    page = Page.query.filter_by(slug=slug, status='published').first_or_404()
+    page = Page.query.filter_by(slug=slug).first_or_404()
+
+if page.status != 'published':
+    abort(404, description='This page is not published.')
     source = re.sub(r'[^a-zA-Z0-9_.-]', '', request.args.get('utm_source') or request.args.get('src') or 'direct')[:100] or 'direct'
     db.session.add(PageView(page_id=page.id, source=source)); db.session.commit()
     session['tp_attribution'] = {'source': source, 'event_source_url': request.url[:1500], 'fbclid': request.args.get('fbclid', '')[:500],
@@ -347,7 +350,10 @@ def tracking_consent():
 
 @app.get('/go/<slug>')
 def page_click(slug):
-    page = Page.query.filter_by(slug=slug, status='published').first_or_404()
+page = Page.query.filter_by(slug=slug).first_or_404()
+
+if page.status != 'published':
+    abort(404, description='This page is not published.')
     source = re.sub(r'[^a-zA-Z0-9_.-]', '', request.args.get('utm_source') or request.args.get('src') or 'direct')[:100] or 'direct'
     db.session.add(PageClick(page_id=page.id, source=source)); db.session.commit()
     destination = page.button_url or os.environ.get('DEFAULT_TELEGRAM_URL', '')
@@ -405,7 +411,10 @@ def telegram_disconnect():
 
 @app.get('/join/<slug>')
 def telegram_join(slug):
-    page = Page.query.filter_by(slug=slug, status='published').first_or_404()
+    page = Page.query.filter_by(slug=slug).first_or_404()
+
+if page.status != 'published':
+    abort(404, description='This page is not published.')
     bot = TelegramBot.query.filter_by(user_id=page.user_id, connected=True).first()
     if not bot: abort(503, description='The page owner has not connected Telegram tracking yet.')
     token = decrypt_secret(bot.bot_token_enc)
