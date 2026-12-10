@@ -1,43 +1,98 @@
+
 {% extends "base.html" %}
 {% block title %}Dashboard · Tolipage{% endblock %}
+
 {% block content %}
 <div class="container" style="max-width:1180px;margin:32px auto;padding:0 18px;">
+
   <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
-    <div><p style="letter-spacing:.12em;font-size:12px;font-weight:700;opacity:.7;">YOUR WORKSPACE</p>
+    <div>
+      <p style="letter-spacing:.12em;font-size:12px;font-weight:700;opacity:.7;">YOUR WORKSPACE</p>
       <h1>Hey {{ current_user.name.split(' ')[0] }}, welcome back 👋</h1>
-      <p>Here is how your landing pages are performing.</p></div>
+      <p>Here is how your landing pages are performing.</p>
+    </div>
+
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <a class="btn btn-primary" href="{{ url_for('new_page') }}">＋ Create new page</a>
-      <a class="btn btn-secondary" href="{{ url_for('telegram_connect') }}">Connect Telegram</a>
+      <a href="{{ url_for('new_page') }}"
+         style="display:inline-block;background:#6555e8;color:white;padding:14px 20px;border-radius:10px;text-decoration:none;font-weight:800;">
+        ＋ Create New Page
+      </a>
     </div>
   </div>
-  <div class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:26px 0;">
+
+  <!-- TELEGRAM CONNECTION -->
+  <div style="background:#111d35;border:2px solid #6555e8;border-radius:16px;padding:24px;margin:25px 0;color:white;">
+    <h2 style="margin:0 0 10px;">🔗 Connect Your Telegram Channel</h2>
+    <p style="color:#cbd5e1;margin-bottom:20px;">
+      Connect your own Telegram bot and channel to track join requests,
+      verified joins and landing-page conversions.
+    </p>
+    <a href="{{ url_for('telegram_connect') }}"
+       style="display:inline-block;background:#6555e8;color:white;padding:15px 24px;border-radius:10px;text-decoration:none;font-weight:800;font-size:15px;">
+       CONNECT TELEGRAM CHANNEL →
+    </a>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:26px 0;">
     <div class="card"><small>PAGE VIEWS</small><h2>{{ totals.views }}</h2><small>Across all your pages</small></div>
     <div class="card"><small>BUTTON CLICKS</small><h2>{{ totals.clicks }}</h2><small>Tracked CTA clicks</small></div>
     <div class="card"><small>JOIN REQUESTS</small><h2>{{ totals.join_requests }}</h2><small>Telegram requests received</small></div>
     <div class="card"><small>TELEGRAM JOINS</small><h2>{{ totals.joins }}</h2><small>Verified member joins</small></div>
     <div class="card"><small>JOIN / VIEW RATE</small><h2>{{ totals.rate }}%</h2><small>Verified joins divided by views</small></div>
   </div>
+
+  <!-- LANDING PAGES -->
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-    <div><h2>Your landing pages</h2><p>Manage, edit and publish your pages.</p></div>
+    <div>
+      <h2>Your landing pages</h2>
+      <p>Manage, edit and publish your pages.</p>
+    </div>
     <span>{{ pages|length }} pages</span>
   </div>
+
   {% if pages %}
-    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">
-      <thead><tr><th align="left">PAGE</th><th>STATUS</th><th>VIEWS</th><th>CLICKS</th><th>REQUESTS</th><th>VERIFIED JOINS</th><th>ACTION</th></tr></thead>
-      <tbody>{% for page in pages %}<tr>
-        <td><strong>{{ page.title }}</strong><br><small>/p/{{ page.slug }}</small></td>
-        <td>{{ page.status }}</td><td>{{ page.metrics.views }}</td><td>{{ page.metrics.clicks }}</td><td>{{ page.metrics.join_requests }}</td><td>{{ page.metrics.joins }}</td>
-        <td><a href="{{ url_for('edit_page', slug=page.slug) }}">Edit →</a> {% if page.status == 'published' %}<a href="{{ url_for('public_page', slug=page.slug) }}" target="_blank">View ↗</a>{% endif %}</td>
-      </tr>{% endfor %}</tbody>
-    </table></div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th align="left">PAGE</th>
+            <th>STATUS</th>
+            <th>VIEWS</th>
+            <th>CLICKS</th>
+            <th>REQUESTS</th>
+            <th>VERIFIED JOINS</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for page in pages %}
+          <tr>
+            <td><strong>{{ page.title }}</strong><br><small>/p/{{ page.slug }}</small></td>
+            <td>{{ page.status }}</td>
+            <td>{{ page.metrics.views }}</td>
+            <td>{{ page.metrics.clicks }}</td>
+            <td>{{ page.metrics.join_requests }}</td>
+            <td>{{ page.metrics.joins }}</td>
+            <td>
+              <a href="{{ url_for('edit_page', slug=page.slug) }}">Edit →</a>
+              {% if page.status == 'published' %}
+              <a href="{{ url_for('public_page', slug=page.slug) }}" target="_blank">View ↗</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% else %}
     <div class="card" style="text-align:center;padding:34px;margin-top:18px;">
-      <div style="font-size:30px;">✦</div><h3>Your first page is one click away</h3>
+      <div style="font-size:30px;">✦</div>
+      <h3>Your first page is one click away</h3>
       <p>Choose a layout, customize your message and publish it when you're ready.</p>
       <a class="btn btn-primary" href="{{ url_for('new_page') }}">Create your first page ↗</a>
     </div>
   {% endif %}
-  <div class="card" style="margin-top:22px;padding:18px;"><strong>Telegram tracking</strong><p>Connect your own bot and channel to record join requests immediately and verified joins separately.</p></div>
+
 </div>
 {% endblock %}
