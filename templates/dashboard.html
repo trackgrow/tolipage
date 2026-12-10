@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+
 {% block title %}Dashboard · Tolipage{% endblock %}
 
 {% block content %}
@@ -11,18 +12,13 @@
       <h1>Hey {{ current_user.name.split(' ')[0] }}, welcome back 👋</h1>
       <p>Here is how your landing pages are performing.</p>
     </div>
-
-    <a class="btn btn-primary" href="{{ url_for('new_page') }}">
-      ＋ Create new page
-    </a>
+    <a class="btn btn-primary" href="{{ url_for('new_page') }}">＋ Create new page</a>
   </div>
 
   <div class="card" style="margin:24px 0;">
     <h2>🔗 Telegram tracking</h2>
     <p>Connect your Telegram bot and channel to track join requests and verified joins.</p>
-    <a class="btn btn-secondary" href="{{ url_for('telegram_connect') }}">
-      Connect Telegram →
-    </a>
+    <a class="btn btn-secondary" href="{{ url_for('telegram_connect') }}">Connect Telegram →</a>
   </div>
 
   <h2>YOUR PERFORMANCE</h2>
@@ -109,9 +105,7 @@
     <h2>✦</h2>
     <h3>Your first page is one click away</h3>
     <p>Choose a layout, customize your message and publish it when you're ready.</p>
-    <a class="btn btn-primary" href="{{ url_for('new_page') }}">
-      Create your first page ↗
-    </a>
+    <a class="btn btn-primary" href="{{ url_for('new_page') }}">Create your first page ↗</a>
   </div>
   {% endif %}
 
