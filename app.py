@@ -132,6 +132,17 @@ class TelegramInvite(db.Model):
     consented = db.Column(db.Boolean, default=False, nullable=False)
     event_id = db.Column(db.String(80), unique=True, nullable=True)
 
+class JoinRequestEvent(db.Model):
+    __table_args__ = (db.UniqueConstraint('invite_id', 'telegram_user_id', name='uq_join_request_invite_user'),)
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    telegram_user_id = db.Column(db.String(80), nullable=False)
+    invite_id = db.Column(db.Integer, db.ForeignKey('telegram_invite.id'), nullable=False, index=True)
+    event_id = db.Column(db.String(80), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    meta_status = db.Column(db.String(30), default='not_sent')
+    meta_response = db.Column(db.Text, default='')
+
 class JoinEvent(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
@@ -165,7 +176,8 @@ def page_stats(page):
     views = PageView.query.filter_by(page_id=page.id).count()
     clicks = PageClick.query.filter_by(page_id=page.id).count()
     joins = JoinEvent.query.filter_by(page_id=page.id).count()
-    return {'views': views, 'clicks': clicks, 'joins': joins, 'rate': round(joins / views * 100, 1) if views else 0}
+    join_requests = JoinRequestEvent.query.filter_by(page_id=page.id).count()
+    return {'views': views, 'clicks': clicks, 'joins': joins, 'join_requests': join_requests, 'rate': round(joins / views * 100, 1) if views else 0}
 
 def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
 def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or request.url_root.rstrip('/')
@@ -202,7 +214,7 @@ def logout(): logout_user(); flash('You have been logged out.', 'success'); retu
 @app.get('/dashboard')
 @login_required
 def dashboard():
-    pages = Page.query.filter_by(user_id=current_user.id).order_by(Page.created_at.desc()).all(); totals = {'views': 0, 'clicks': 0, 'joins': 0}
+    pages = Page.query.filter_by(user_id=current_user.id).order_by(Page.created_at.desc()).all(); totals = {'views': 0, 'clicks': 0, 'joins': 0, 'join_requests': 0}
     for page in pages:
         page.metrics = page_stats(page)
         for key in totals: totals[key] += page.metrics[key]
@@ -329,7 +341,7 @@ def telegram_connect():
                 if chat.get('type') not in ('channel', 'supergroup'): raise ValueError('This must be a Telegram channel or supergroup.')
                 new_key, new_secret = secrets.token_urlsafe(24), secrets.token_urlsafe(32)
                 hook_url = f'{base_url()}/telegram/webhook/{new_key}'
-                tg_call(token, 'setWebhook', {'url': hook_url, 'allowed_updates': ['chat_member'], 'secret_token': new_secret, 'drop_pending_updates': True})
+                tg_call(token, 'setWebhook', {'url': hook_url, 'allowed_updates': ['chat_member', 'chat_join_request'], 'secret_token': new_secret, 'drop_pending_updates': True})
                 if bot:
                     old_token = decrypt_secret(bot.bot_token_enc)
                     if old_token and old_token != token:
@@ -368,7 +380,7 @@ def telegram_join(slug):
     token = decrypt_secret(bot.bot_token_enc)
     if not token: abort(503, description='Telegram credentials unavailable. Ask the page owner to reconnect.')
     try:
-        result = tg_call(token, 'createChatInviteLink', {'chat_id': bot.channel_id, 'member_limit': 1, 'name': f'tp-{page.slug[:20]}-{secrets.token_hex(4)}'})
+        result = tg_call(token, 'createChatInviteLink', {'chat_id': bot.channel_id, 'creates_join_request': True, 'name': f'tp-{page.slug[:20]}-{secrets.token_hex(4)}'})
         consented = request.cookies.get('tp_tracking_consent') == 'yes'; attr = session.get('tp_attribution', {})
         fbclid = attr.get('fbclid', '') if consented else ''; fbc = request.cookies.get('_fbc', '') if consented else ''
         if not fbc and fbclid: fbc = f'fb.1.{int(datetime.now().timestamp()*1000)}.{fbclid}'
@@ -407,6 +419,35 @@ def send_meta_join(event, invite):
     except (requests.RequestException, ValueError): app.logger.exception('Meta CAPI event delivery failed'); event.meta_status = 'failed'
     db.session.commit()
 
+def send_meta_join_request(request_event, invite):
+    page = db.session.get(Page, request_event.page_id)
+    if not page:
+        request_event.meta_status = 'failed'; db.session.commit(); return
+    owner = db.session.get(User, page.user_id)
+    access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
+    pixel_id = (page.pixel_id or '').strip()
+    if not pixel_id or not access_token:
+        request_event.meta_status = 'not_configured'; db.session.commit(); return
+    user_data = {}
+    if invite.fbc: user_data['fbc'] = invite.fbc
+    if invite.fbp: user_data['fbp'] = invite.fbp
+    if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
+    if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
+    body = {'data': [{'event_name': 'Lead', 'event_time': int(datetime.now(timezone.utc).timestamp()),
+        'event_id': request_event.event_id, 'action_source': 'website',
+        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'custom_data': {'content_name': 'Telegram Join Request', 'content_category': 'telegram_join_request'}}]}
+    test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
+    if test_code: body['test_event_code'] = test_code
+    version = os.environ.get('META_API_VERSION', 'v25.0')
+    try:
+        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', params={'access_token': access_token}, json=body, timeout=15)
+        result = r.json(); request_event.meta_response = r.text[:3000]
+        request_event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
+    except (requests.RequestException, ValueError):
+        app.logger.exception('Meta CAPI join-request delivery failed'); request_event.meta_status = 'failed'
+    db.session.commit()
+
 @app.post('/telegram/webhook/<hook_key>')
 @csrf.exempt
 def telegram_customer_webhook(hook_key):
@@ -414,7 +455,33 @@ def telegram_customer_webhook(hook_key):
     if not bot: abort(404)
     supplied = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
     if not secrets.compare_digest(supplied, bot.webhook_secret): abort(403)
-    update = (request.get_json(silent=True) or {}).get('chat_member')
+    payload = request.get_json(silent=True) or {}
+    join_request = payload.get('chat_join_request')
+    if join_request:
+        if str((join_request.get('chat') or {}).get('id', '')) != str(bot.channel_id):
+            return {'ok': True, 'ignored': True}
+        tg_user = join_request.get('from') or {}
+        tg_id = tg_user.get('id')
+        invite_url = (join_request.get('invite_link') or {}).get('invite_link')
+        if not tg_id or tg_user.get('is_bot') or not invite_url:
+            return {'ok': True, 'unattributed': True}
+        invite = TelegramInvite.query.filter_by(invite_url=invite_url, telegram_bot_id=bot.id, chat_id=str(bot.channel_id)).first()
+        if not invite:
+            return {'ok': True, 'unattributed': True}
+        page = db.session.get(Page, invite.page_id)
+        if not page or page.user_id != bot.user_id:
+            return {'ok': True, 'ignored': True}
+        existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
+        if existing_request:
+            return {'ok': True, 'duplicate_request': True}
+        req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
+            event_id=(f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
+            meta_status='pending' if invite.consented else 'not_sent')
+        db.session.add(req_event); db.session.commit()
+        if invite.consented:
+            send_meta_join_request(req_event, invite)
+        return {'ok': True, 'join_request_tracked': True, 'meta_status': req_event.meta_status}
+    update = payload.get('chat_member')
     if not update: return {'ok': True, 'ignored': True}
     if str((update.get('chat') or {}).get('id', '')) != str(bot.channel_id): return {'ok': True, 'ignored': True}
     old, new = update.get('old_chat_member') or {}, update.get('new_chat_member') or {}
