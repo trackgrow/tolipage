@@ -122,3 +122,19 @@
 .visual-builder .vb-property-group{padding:13px 0}
 .visual-builder .vb-publish-box{margin-top:10px}
 .visual-builder .vb-status{display:none}}
+
+/* Phase 3: image upload and sortable sections */
+.visual-builder .vb-upload-label{display:block;border:1px dashed #cbd2e2;border-radius:10px;padding:10px;background:#fafbff}
+.visual-builder .vb-upload-label input[type=file]{display:block;width:100%;font-size:11px;margin-top:8px}
+.visual-builder .vb-upload-label small{display:block;color:#8490a6;font-size:10px;margin-top:5px}
+.visual-builder .vb-drag-help{font-size:10px;color:#8a94a8;margin:9px 0 0}
+.visual-builder .vb-section-row{cursor:grab;touch-action:pan-y}
+.visual-builder .vb-section-row.is-dragging{opacity:.45}
+.visual-builder .vb-section-row.is-drop-target{outline:2px dashed #6857ed;outline-offset:2px}
+.visual-builder .vb-section-preview-image{display:block;max-width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin:12px auto}
+.tp-template-picker{margin:4px 0 18px}.tp-template-title{display:block;font-weight:700;margin-bottom:10px}
+.tp-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tp-template-card{position:relative;display:flex;flex-direction:column;gap:5px;border:1px solid #e4e8f0;border-radius:12px;padding:13px;cursor:pointer;background:#fff}
+.tp-template-card:has(input:checked){border-color:#6857ed;box-shadow:0 0 0 2px #6857ed20;background:#f8f7ff}
+.tp-template-card input{position:absolute;right:10px;top:10px}.tp-template-icon{font-size:22px;color:#6857ed}.tp-template-card b{font-size:13px}.tp-template-card small{font-size:10px;color:#778198}
+@media(max-width:600px){.tp-template-grid{grid-template-columns:1fr 1fr}}
