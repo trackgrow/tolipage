@@ -1,52 +1,48 @@
-{% extends "base.html" %} {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %} {% block head %}{% endblock %} {% block content %}
-← Dashboard
-TTolipage VISUAL BUILDER
-{{ page.status }}Save design ✓
-ADD ELEMENTS
-Build your page with content blocks.
+{% extends "base.html" %}{% block title %}Edit {{ page.title }} — Tolipage{% endblock %} {% block head %}{% endblock %} {% block content %}
+VISUAL PAGE BUILDER · {{ page.template|upper }}
+Design your landing page
+Edit content, add sections and preview your page instantly.
 
-ＴText ✧Feature ❝Review ↗CTA
-PAGE SECTIONS 0/20
-✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.
-Page canvasLive preview
-▰ Desktop▯ Mobile
-✦ {{ page.title }}
-WELCOME · YOU'RE IN THE RIGHT PLACE
-{{ page.headline }}
-{{ page.description }}
-
-{{ page.button_text }} ↗Secure · Simple · Instant access
-Hero image
-Powered by Tolipage
-● Auto preview enabledChanges save when you tap Save design
-PROPERTIES
-Customize your page design.
-
+← Dashboard{% if page.status == 'published' %}View live ↗{% endif %}
 Page content
+Changes are saved when you click Save design.
+
+{{ page.status }}
 Brand / page title
 {{ page.title }}
- Main headline
+Main headline
 {{ page.headline }}
- Description
+Description
 {{ page.description }}
- Button text
+Button text
 {{ page.button_text }}
- Button destination URL
+Button destination URL
 {{ page.button_url }}
-Design & style
 Background
 Accent color
 Hero image URL
 {{ page.image_url }}
- Meta Pixel ID (optional)
+Meta Pixel ID (optional)
 {{ page.pixel_id }}
-Selected section
-Choose a section from the left panel to edit it.
+Page sections
+Add content blocks below your hero.
 
++ Add section
 Save design ✓
-{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}
-{{ 'Your public page is available.' if page.status == 'published' else 'Publish when your content is ready.' }}
+Live previewDesktop / mobile ready
+✦ {{ page.title }}
+{% if page.image_url %}Page image{% endif %}
+WELCOME · YOU'RE IN THE RIGHT PLACE
+{{ page.headline }}
+{{ page.description }}
 
-{% if page.status == 'published' %}View live page ↗{% else %}Publish page ↗{% endif %}
-Delete this pageThis permanently removes the page and its recorded metrics.Delete page
+{{ page.button_text }}Secure · Simple · Instant access
+{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}{{ url_for('public_page', slug=page.slug, _external=True) if page.status == 'published' else 'Publish when your content is ready.' }}
+{% if page.status == 'published' %}
+Unpublish
+{% else %}
+Publish page ↗
+{% endif %}
+Delete this pageThis permanently removes the page and its recorded metrics.
+Delete
 {% endblock %}
