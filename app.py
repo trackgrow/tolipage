@@ -6,7 +6,7 @@ from io import BytesIO
 from urllib.parse import urlparse
 
 import requests
-from flask import Flask, abort, flash, redirect, render_template, request, url_for, jsonify, send_file
+from flask import Flask, abort, flash, redirect, render_template, request, url_for, jsonify, send_file, make_response, session
 from flask_login import (
     LoginManager, UserMixin, current_user, login_required, login_user, logout_user
 )
@@ -99,12 +99,24 @@ class TelegramInvite(db.Model):
     page_id = db.Column(db.Integer, db.ForeignKey("page.id"), nullable=False, index=True)
     invite_url = db.Column(db.String(1000), unique=True, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    source = db.Column(db.String(100), default="direct")
+    fbc = db.Column(db.String(500), default="")
+    fbp = db.Column(db.String(500), default="")
+    client_ip = db.Column(db.String(80), default="")
+    user_agent = db.Column(db.String(1000), default="")
+    event_source_url = db.Column(db.String(1500), default="")
+    consented = db.Column(db.Boolean, default=False, nullable=False)
+    event_id = db.Column(db.String(80), unique=True, nullable=True)
 
 class JoinEvent(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     page_id = db.Column(db.Integer, db.ForeignKey("page.id"), nullable=False, index=True)
     telegram_user_id = db.Column(db.String(80), nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    invite_id = db.Column(db.Integer, db.ForeignKey("telegram_invite.id"), nullable=True)
+    event_id = db.Column(db.String(80), unique=True, nullable=True)
+    meta_status = db.Column(db.String(30), default="not_sent")
+    meta_response = db.Column(db.Text, default="")
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -339,6 +351,15 @@ def public_page(slug):
     source = re.sub(r"[^a-zA-Z0-9_.-]", "", source)[:100] or "direct"
     db.session.add(PageView(page_id=page.id, source=source))
     db.session.commit()
+    # Keep only campaign identifiers in the signed session; ad cookies are read only after consent.
+    session["tp_attribution"] = {
+        "source": source,
+        "event_source_url": request.url[:1500],
+        "fbclid": request.args.get("fbclid", "")[:500],
+        "utm_campaign": request.args.get("utm_campaign", "")[:250],
+        "utm_medium": request.args.get("utm_medium", "")[:250],
+        "utm_content": request.args.get("utm_content", "")[:250],
+    }
     import json
     try:
         page.sections = json.loads(page.sections_json or "[]")
@@ -346,8 +367,16 @@ def public_page(slug):
         page.sections = []
     return render_template("public_page.html", page=page)
 
+@app.post("/tracking-consent")
+def tracking_consent():
+    consent = request.form.get("consent") == "yes"
+    response = make_response(redirect(request.referrer or url_for("home")))
+    response.set_cookie("tp_tracking_consent", "yes" if consent else "no", max_age=60*60*24*180, httponly=True, secure=request.is_secure, samesite="Lax")
+    return response
+
 @app.get("/go/<slug>")
 def page_click(slug):
+    # Legacy click route; it is not counted as a verified Telegram join.
     page = Page.query.filter_by(slug=slug, status="published").first_or_404()
     source = request.args.get("utm_source") or request.args.get("src") or "direct"
     source = re.sub(r"[^a-zA-Z0-9_.-]", "", source)[:100] or "direct"
@@ -361,60 +390,108 @@ def page_click(slug):
 @app.get("/join/<slug>")
 def telegram_join(slug):
     page = Page.query.filter_by(slug=slug, status="published").first_or_404()
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    channel_id = os.environ.get("TELEGRAM_CHANNEL_ID", "")
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    channel_id = os.environ.get("TELEGRAM_CHANNEL_ID", "").strip()
     if not token or not channel_id:
-        if page.button_url:
-            return redirect(page.button_url)
-        abort(503, description="Telegram tracking has not been configured yet.")
+        abort(503, description="Telegram tracking is not configured. Please contact the page owner.")
     api = f"https://api.telegram.org/bot{token}/createChatInviteLink"
     try:
-        response = requests.post(api, json={
-            "chat_id": channel_id,
-            "member_limit": 1,
-            "name": f"tolipage-{page.slug}-{int(datetime.now().timestamp())}"
-        }, timeout=12)
+        response = requests.post(api, json={"chat_id": channel_id, "member_limit": 1,
+            "name": f"tp-{page.slug}-{secrets.token_hex(4)}"}, timeout=15)
         data = response.json()
         if not response.ok or not data.get("ok"):
-            app.logger.warning("Telegram invite creation failed: %s", data)
-            if page.button_url:
-                return redirect(page.button_url)
-            abort(502, description="Could not create a Telegram invite link.")
+            app.logger.error("Telegram invite creation failed: %s", data)
+            abort(502, description="Telegram could not create a tracked invite link. Please try again later.")
         invite_url = data["result"]["invite_link"]
-        db.session.add(TelegramInvite(page_id=page.id, invite_url=invite_url))
-        db.session.commit()
+        consented = request.cookies.get("tp_tracking_consent") == "yes"
+        attr = session.get("tp_attribution", {})
+        fbclid = attr.get("fbclid", "") if consented else ""
+        fbc = request.cookies.get("_fbc", "") if consented else ""
+        if not fbc and fbclid:
+            fbc = f"fb.1.{int(datetime.now().timestamp()*1000)}.{fbclid}"
+        invite = TelegramInvite(page_id=page.id, invite_url=invite_url,
+            source=attr.get("source", "direct"), fbc=fbc[:500],
+            fbp=(request.cookies.get("_fbp", "") if consented else "")[:500],
+            client_ip=(request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip() if consented else "")[:80],
+            user_agent=(request.headers.get("User-Agent", "") if consented else "")[:1000],
+            event_source_url=attr.get("event_source_url", request.url)[:1500],
+            consented=consented, event_id=secrets.token_hex(16))
+        db.session.add(invite)
         db.session.add(PageClick(page_id=page.id, source="telegram_join"))
         db.session.commit()
         return redirect(invite_url)
     except requests.RequestException:
         app.logger.exception("Telegram API request failed")
-        if page.button_url:
-            return redirect(page.button_url)
-        abort(502)
+        abort(502, description="Could not contact Telegram. Please try again later.")
 
 @app.post("/telegram/webhook")
 @csrf.exempt
 def telegram_webhook():
     secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
-    if secret and request.headers.get("X-Telegram-Bot-Api-Secret-Token") != secret:
+    if not secret or request.headers.get("X-Telegram-Bot-Api-Secret-Token") != secret:
         abort(403)
     payload = request.get_json(silent=True) or {}
-    update = payload.get("chat_member") or payload.get("my_chat_member")
+    update = payload.get("chat_member")
     if not update:
         return {"ok": True, "ignored": True}
-    invite = (update.get("invite_link") or {}).get("invite_link")
-    new_status = (update.get("new_chat_member") or {}).get("status")
-    user_id = (update.get("new_chat_member") or {}).get("user", {}).get("id")
-    if invite and user_id and new_status in ("member", "administrator", "creator"):
-        invite_row = TelegramInvite.query.filter_by(invite_url=invite).first()
-        if invite_row:
-            exists = JoinEvent.query.filter_by(
-                page_id=invite_row.page_id, telegram_user_id=str(user_id)
-            ).first()
-            if not exists:
-                db.session.add(JoinEvent(page_id=invite_row.page_id, telegram_user_id=str(user_id)))
-                db.session.commit()
-    return {"ok": True}
+    expected_chat = str(os.environ.get("TELEGRAM_CHANNEL_ID", ""))
+    if str((update.get("chat") or {}).get("id", "")) != expected_chat:
+        return {"ok": True, "ignored": True}
+    old_member = update.get("old_chat_member") or {}
+    new_member = update.get("new_chat_member") or {}
+    old_status = old_member.get("status", "left")
+    new_status = new_member.get("status", "left")
+    is_member = new_status in ("member", "administrator", "creator") or (new_status == "restricted" and bool(new_member.get("is_member")))
+    was_member = old_status in ("member", "administrator", "creator") or (old_status == "restricted" and bool(old_member.get("is_member")))
+    user = new_member.get("user") or {}
+    user_id = user.get("id")
+    if not is_member or was_member or not user_id or user.get("is_bot"):
+        return {"ok": True, "ignored": True}
+    invite_url = (update.get("invite_link") or {}).get("invite_link")
+    invite = TelegramInvite.query.filter_by(invite_url=invite_url).first() if invite_url else None
+    if not invite:
+        return {"ok": True, "unattributed": True}
+    existing = JoinEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(user_id)).first()
+    if existing:
+        if existing.meta_status == "failed":
+            send_meta_join(existing, invite)
+        return {"ok": True, "duplicate": True}
+    event = JoinEvent(page_id=invite.page_id, telegram_user_id=str(user_id), invite_id=invite.id,
+        event_id=invite.event_id, meta_status="pending" if invite.consented else "not_sent")
+    db.session.add(event)
+    db.session.commit()
+    if invite.consented:
+        send_meta_join(event, invite)
+    return {"ok": True, "verified_join": True}
+
+def send_meta_join(event, invite):
+    pixel_id = (db.session.get(Page, event.page_id).pixel_id or "").strip()
+    access_token = os.environ.get("META_ACCESS_TOKEN", "").strip()
+    if not pixel_id or not access_token:
+        event.meta_status = "not_configured"
+        db.session.commit()
+        return
+    user_data = {}
+    if invite.fbc: user_data["fbc"] = invite.fbc
+    if invite.fbp: user_data["fbp"] = invite.fbp
+    if invite.client_ip: user_data["client_ip_address"] = invite.client_ip
+    if invite.user_agent: user_data["client_user_agent"] = invite.user_agent
+    body = {"data": [{"event_name": "CompleteRegistration", "event_time": int(datetime.now(timezone.utc).timestamp()),
+        "event_id": event.event_id or secrets.token_hex(16), "action_source": "website",
+        "event_source_url": invite.event_source_url or "https://tolipage.onrender.com/", "user_data": user_data,
+        "custom_data": {"content_name": "Verified Telegram channel join", "content_category": "telegram_join"}}]}
+    test_code = os.environ.get("META_TEST_EVENT_CODE", "").strip()
+    if test_code: body["test_event_code"] = test_code
+    version = os.environ.get("META_API_VERSION", "v25.0")
+    try:
+        r = requests.post(f"https://graph.facebook.com/{version}/{pixel_id}/events",
+            params={"access_token": access_token}, json=body, timeout=15)
+        event.meta_response = r.text[:3000]
+        event.meta_status = "sent" if r.ok and r.json().get("events_received", 0) > 0 else "failed"
+    except (requests.RequestException, ValueError):
+        app.logger.exception("Meta CAPI event delivery failed")
+        event.meta_status = "failed"
+    db.session.commit()
 
 @app.get("/analytics")
 @login_required
@@ -468,11 +545,24 @@ def bootstrap():
         # Safe additive migration for databases created before the visual section editor.
         from sqlalchemy import inspect
         inspector = inspect(db.engine)
-        if "page" in inspector.get_table_names():
-            columns = {column["name"] for column in inspector.get_columns("page")}
-            if "sections_json" not in columns:
-                with db.engine.begin() as connection:
-                    connection.execute(db.text("ALTER TABLE page ADD COLUMN sections_json TEXT NOT NULL DEFAULT '[]'"))
+        migrations = {
+            "page": {"sections_json": "TEXT NOT NULL DEFAULT '[]'"},
+            "telegram_invite": {
+                "source": "VARCHAR(100) DEFAULT 'direct'", "fbc": "VARCHAR(500) DEFAULT ''",
+                "fbp": "VARCHAR(500) DEFAULT ''", "client_ip": "VARCHAR(80) DEFAULT ''",
+                "user_agent": "VARCHAR(1000) DEFAULT ''", "event_source_url": "VARCHAR(1500) DEFAULT ''",
+                "consented": "BOOLEAN NOT NULL DEFAULT FALSE", "event_id": "VARCHAR(80)"},
+            "join_event": {"invite_id": "INTEGER", "event_id": "VARCHAR(80)",
+                "meta_status": "VARCHAR(30) DEFAULT 'not_sent'", "meta_response": "TEXT DEFAULT ''"},
+        }
+        with db.engine.begin() as connection:
+            for table, additions in migrations.items():
+                if table not in inspector.get_table_names():
+                    continue
+                existing_columns = {column["name"] for column in inspect(db.engine).get_columns(table)}
+                for column, definition in additions.items():
+                    if column not in existing_columns:
+                        connection.execute(db.text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.environ.get("ADMIN_PASSWORD", "")
         if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
@@ -480,6 +570,21 @@ def bootstrap():
             admin_user.set_password(admin_password)
             db.session.add(admin_user)
             db.session.commit()
+        # Register Telegram webhook automatically on Render after deploy.
+        bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        webhook_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+        base_url = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+        if bot_token and webhook_secret and base_url:
+            try:
+                wh = requests.post(f"https://api.telegram.org/bot{bot_token}/setWebhook", json={
+                    "url": base_url + "/telegram/webhook", "allowed_updates": ["chat_member"],
+                    "secret_token": webhook_secret}, timeout=12)
+                if not wh.ok or not wh.json().get("ok"):
+                    app.logger.error("Telegram webhook registration failed: %s", wh.text[:1000])
+                else:
+                    app.logger.info("Telegram webhook registered successfully")
+            except requests.RequestException:
+                app.logger.exception("Telegram webhook registration request failed")
 
 bootstrap()
 
