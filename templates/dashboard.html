@@ -64,7 +64,6 @@
       <h2>Your landing pages</h2>
       <p>Manage, edit and publish your pages.</p>
     </div>
-
     <span>{{ pages|length }} pages</span>
   </div>
 
@@ -82,7 +81,6 @@
           <th>ACTION</th>
         </tr>
       </thead>
-
       <tbody>
         {% for page in pages %}
         <tr>
@@ -106,7 +104,6 @@
       </tbody>
     </table>
   </div>
-
   {% else %}
   <div class="card" style="text-align:center;padding:30px;">
     <h2>✦</h2>
@@ -121,5 +118,4 @@
 </div>
 {% endblock %}
 
-</div>
 {% endblock %}
