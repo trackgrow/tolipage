@@ -2,16 +2,18 @@ import os
 import re
 import secrets
 from datetime import datetime, timezone
+from io import BytesIO
 from urllib.parse import urlparse
 
 import requests
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, url_for, jsonify, send_file
 from flask_login import (
     LoginManager, UserMixin, current_user, login_required, login_user, logout_user
 )
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-before-deploying")
@@ -71,6 +73,14 @@ class Page(db.Model):
     status = db.Column(db.String(20), default="draft")
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     published_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+class UploadedAsset(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey("page.id"), nullable=False, index=True)
+    filename = db.Column(db.String(180), nullable=False)
+    content_type = db.Column(db.String(40), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
 
 class PageView(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -245,6 +255,7 @@ def edit_page(slug):
                     "title": str(item.get("title", ""))[:160],
                     "body": str(item.get("body", ""))[:1500],
                     "button_text": str(item.get("button_text", ""))[:60],
+                    "image_url": str(item.get("image_url", ""))[:1000],
                 })
             page.sections_json = json.dumps(clean_sections, ensure_ascii=False)
         except (ValueError, TypeError):
@@ -262,6 +273,32 @@ def edit_page(slug):
     except (ValueError, TypeError):
         page.sections = []
     return render_template("editor.html", page=page)
+
+@app.post("/pages/<slug>/upload-image")
+@login_required
+def upload_page_image(slug):
+    page = owned_page(slug)
+    uploaded = request.files.get("image")
+    if not uploaded or not uploaded.filename:
+        return jsonify(error="Choose an image first."), 400
+    allowed = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    content_type = (uploaded.mimetype or "").lower()
+    if content_type not in allowed:
+        return jsonify(error="Use JPG, PNG, WEBP or GIF image."), 400
+    data = uploaded.read(3 * 1024 * 1024 + 1)
+    if not data or len(data) > 3 * 1024 * 1024:
+        return jsonify(error="Image must be smaller than 3 MB."), 400
+    asset = UploadedAsset(page_id=page.id, filename=secure_filename(uploaded.filename)[:180] or "image", content_type=content_type, data=data)
+    db.session.add(asset)
+    db.session.commit()
+    return jsonify(url=url_for("page_asset", asset_id=asset.id), filename=asset.filename)
+
+@app.get("/media/<int:asset_id>")
+def page_asset(asset_id):
+    asset = db.session.get(UploadedAsset, asset_id)
+    if not asset:
+        abort(404)
+    return send_file(BytesIO(asset.data), mimetype=asset.content_type, download_name=asset.filename, max_age=86400)
 
 @app.post("/pages/<slug>/publish")
 @login_required
