@@ -2,9 +2,9 @@
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}"><script defer src="{{ url_for('static', filename='editor.js') }}"></script>{% endblock %}
 {% block content %}
-<section class="visual-builder">
+<section class="visual-builder" data-upload-url="{{ url_for('upload_page_image', slug=page.slug) }}">
   <form method="post" id="builder-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="vb-csrf">
     <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
     <header class="vb-topbar">
       <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
@@ -23,7 +23,7 @@
         </div>
         <div class="vb-divider"></div>
         <div class="vb-side-title">PAGE SECTIONS <span id="section-count">0/20</span></div>
-        <div id="section-list" class="vb-section-list"></div>
+        <div id="section-list" class="vb-section-list" aria-label="Page sections. Drag rows to reorder."></div><p class="vb-drag-help">↕ Drag sections to change their order.</p>
         <div class="vb-left-note">✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.</div>
       </aside>
       <main class="vb-canvas-area">
@@ -52,6 +52,7 @@
           <div class="vb-property-group"><h3>Design & style</h3>
             <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
             <label>Hero image URL<input name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg" data-preview="image"></label>
+            <label class="vb-upload-label">Or upload hero image<input type="file" id="hero-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
             <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
           </div>
           <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
@@ -60,6 +61,8 @@
               <label>Heading<input id="selected-title" maxlength="160" placeholder="Section heading"></label>
               <label>Text<textarea id="selected-body" rows="4" maxlength="1500" placeholder="Write your content"></textarea></label>
               <label>Button label <small>(optional)</small><input id="selected-button" maxlength="60" placeholder="Learn more"></label>
+              <label>Section image URL<input id="selected-image-url" placeholder="Uploaded image URL or https://..."></label>
+              <label class="vb-upload-label">Upload section image<input type="file" id="section-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
               <button type="button" id="delete-selected" class="vb-delete-section">Delete section</button>
             </div>
           </div>
