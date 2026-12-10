@@ -1,4 +1,4 @@
-import os, re, json, secrets
+import os, re, json, secrets, threading
 from datetime import datetime, timezone
 from io import BytesIO
 from urllib.parse import urlparse
@@ -561,5 +561,28 @@ def bootstrap():
         if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
             user = User(name='Tolipage Admin', email=admin_email, role='admin'); user.set_password(admin_password); db.session.add(user); db.session.commit()
 
-bootstrap()
-if __name__ == '__main__': app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
+# Run schema creation/migrations after Gunicorn has bound its HTTP port.
+# The homepage and health probe remain lightweight during service startup.
+_bootstrap_ready = False
+_bootstrap_lock = threading.Lock()
+
+@app.before_request
+def ensure_database_ready():
+    global _bootstrap_ready
+    if request.endpoint in ('home', 'health', 'static'):
+        return None
+    if _bootstrap_ready:
+        return None
+    with _bootstrap_lock:
+        if not _bootstrap_ready:
+            try:
+                bootstrap()
+                _bootstrap_ready = True
+            except Exception:
+                db.session.rollback()
+                app.logger.exception('Database bootstrap/migration failed on first data request')
+                return jsonify(error='Database setup is temporarily unavailable. Please retry shortly.'), 503
+    return None
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
