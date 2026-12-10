@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}"><script defer src="{{ url_for('static', filename='editor.js') }}"></script>{% endblock %}
+{% block content %}
+<section class="visual-builder">
+  <form method="post" id="builder-form" data-upload-url="{{ url_for('upload_page_image', slug=page.slug) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
+    <header class="vb-topbar">
+      <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
+      <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
+      <div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button class="vb-save" type="submit">Save design ✓</button></div>
+    </header>
+    <div class="vb-workspace">
+      <aside class="vb-left">
+        <div class="vb-side-title">ADD ELEMENTS</div>
+        <p class="vb-hint">Build your page with content blocks.</p>
+        <div class="vb-tool-grid">
+          <button type="button" class="vb-tool" data-add="text"><b>Ｔ</b><span>Text</span></button>
+          <button type="button" class="vb-tool" data-add="feature"><b>✧</b><span>Feature</span></button>
+          <button type="button" class="vb-tool" data-add="testimonial"><b>❝</b><span>Review</span></button>
+          <button type="button" class="vb-tool" data-add="cta"><b>↗</b><span>CTA</span></button>
+        </div>
+        <div class="vb-divider"></div>
+        <div class="vb-side-title">PAGE SECTIONS <span id="section-count">0/20</span></div>
+        <div id="section-list" class="vb-section-list"></div>
+        <div class="vb-left-note">✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.</div>
+      </aside>
+      <main class="vb-canvas-area">
+        <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">▰ Desktop</button><button type="button" data-device="mobile">▯ Mobile</button></div></div>
+        <div class="vb-canvas-wrap"><div class="vb-canvas" id="live-preview" style="--preview-bg:{{ page.background }};--preview-accent:{{ page.accent }}">
+          <div class="vb-page-brand" data-live="title">✦ {{ page.title }}</div>
+          <section class="vb-hero" id="preview-hero">
+            <div class="vb-hero-copy"><div class="vb-kicker">WELCOME · YOU'RE IN THE RIGHT PLACE</div><h1 data-live="headline">{{ page.headline }}</h1><p data-live="description">{{ page.description }}</p><span class="vb-preview-cta" data-live="button">{{ page.button_text }} ↗</span><small>Secure · Simple · Instant access</small></div>
+            <div class="vb-hero-image-wrap" id="hero-image-wrap" {% if not page.image_url %}hidden{% endif %}><img id="hero-image" src="{{ page.image_url }}" alt="Hero image"></div>
+          </section>
+          <div id="preview-sections"></div>
+          <footer class="vb-preview-footer">Powered by <b>Tolipage</b></footer>
+        </div></div>
+        <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
+      </main>
+      <aside class="vb-right">
+        <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Customize your page design.</p></div>
+        <div class="vb-inspector-scroll">
+          <div class="vb-property-group"><h3>Page content</h3>
+            <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
+            <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>
+            <label>Description<textarea name="description" rows="4" maxlength="3000" data-preview="description">{{ page.description }}</textarea></label>
+            <label>Button text<input name="button_text" value="{{ page.button_text }}" maxlength="60" data-preview="button"></label>
+            <label>Button destination URL<input name="button_url" type="url" value="{{ page.button_url }}" placeholder="https://t.me/yourchannel"></label>
+          </div>
+          <div class="vb-property-group"><h3>Design & style</h3>
+            <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
+            <label>Hero image URL<input id="hero-image-url" name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg" data-preview="image"></label><label>Or upload an image<input id="hero-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><small id="upload-status" role="status">JPG, PNG, WEBP or GIF · max 3 MB</small>
+            <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
+          </div>
+          <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
+            <div id="section-properties" hidden>
+              <label>Block type<select id="selected-type"><option value="text">Text block</option><option value="feature">Feature</option><option value="testimonial">Testimonial</option><option value="cta">Call to action</option></select></label>
+              <label>Heading<input id="selected-title" maxlength="160" placeholder="Section heading"></label>
+              <label>Text<textarea id="selected-body" rows="4" maxlength="1500" placeholder="Write your content"></textarea></label>
+              <label>Button label <small>(optional)</small><input id="selected-button" maxlength="60" placeholder="Learn more"></label>
+              <button type="button" id="delete-selected" class="vb-delete-section">Delete section</button>
+            </div>
+          </div>
+        </div>
+        <button class="vb-save vb-save-bottom" type="submit">Save design ✓</button>
+        <div class="vb-publish-box"><b>{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}</b><p>{{ 'Your public page is available.' if page.status == 'published' else 'Publish when your content is ready.' }}</p>
+          {% if page.status == 'published' %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">View live page ↗</a>{% else %}<button class="vb-publish" type="submit" formaction="{{ url_for('publish_page', slug=page.slug) }}" formmethod="post">Publish page ↗</button>{% endif %}
+        </div>
+        <div class="vb-delete-page"><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small><button type="button" onclick="document.getElementById('delete-page-form').requestSubmit()">Delete page</button></div>
+      </aside>
+    </div>
+  </form>
+  <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+</section>
+{% endblock %}

@@ -18,11 +18,7 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHANNEL_ID
-        sync: false
-      - key: TELEGRAM_WEBHOOK_SECRET
+      - key: TOKEN_ENCRYPTION_KEY
         sync: false
 
 databases:

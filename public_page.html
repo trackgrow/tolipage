@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }}{% endblock %}
+{% block head %}
+{% if page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ page.pixel_id|e }}');fbq('track','PageView');</script>
+{% endif %}
+<style>.public-sections{width:min(850px,92%);margin:22px auto}.public-section{margin:14px 0;padding:25px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.06);color:#fff}.public-section h2{margin:0 0 10px}.public-section p{white-space:pre-line}.consent-banner{position:fixed;z-index:99;left:16px;right:16px;bottom:16px;max-width:680px;margin:auto;padding:16px;border-radius:16px;background:#fff;color:#182033;box-shadow:0 12px 40px #0004;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}.consent-banner p{margin:0;font-size:13px}.consent-banner form{display:flex;gap:8px}.consent-banner button{border:0;border-radius:9px;padding:9px 13px;font-weight:700;cursor:pointer}.consent-yes{background:#6d5dfc;color:white}.consent-no{background:#edf0f7;color:#182033}</style>
+{% endblock %}
+{% block content %}
+<section class="public-page" style="--public-bg:{{ page.background }};--public-accent:{{ page.accent }}">
+  <div class="public-brand">✦ {{ page.title }}</div>
+  <div class="public-card">{% if page.image_url %}<img class="public-image" src="{{ page.image_url }}" alt="">{% endif %}
+    <div class="public-eyebrow">WELCOME · YOU'RE IN THE RIGHT PLACE</div><h1>{{ page.headline }}</h1><p>{{ page.description }}</p>
+    {% if telegram_connected and page.template == 'telegram' %}<a class="public-cta" href="{{ url_for('telegram_join', slug=page.slug) }}">{{ page.button_text }} <span>↗</span></a>
+    {% elif page.button_url %}<a class="public-cta" href="{{ url_for('page_click', slug=page.slug, utm_source=request.args.get('utm_source', 'direct')) }}">{{ page.button_text }} <span>↗</span></a>{% else %}<span class="public-cta">{{ page.button_text }}</span>{% endif %}
+    <div class="public-trust">Simple access · Community updates · Stay connected</div>
+  </div>
+  {% if page.sections %}<div class="public-sections">{% for section in page.sections %}<article class="public-section"><small>{{ section.type|upper }}</small><h2>{{ section.title }}</h2><p>{{ section.body }}</p>{% if section.button_text %}<span class="public-cta">{{ section.button_text }} ↗</span>{% endif %}</article>{% endfor %}</div>{% endif %}
+  <div class="public-footer">Powered by <b>Tolipage</b></div>
+</section>
+{% if request.cookies.get('tp_tracking_consent') not in ('yes','no') %}<div class="consent-banner"><p>Allow optional advertising measurement cookies? You can still use this page if you decline.</p><form method="post" action="{{ url_for('tracking_consent') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="consent-no" name="consent" value="no">Decline</button><button class="consent-yes" name="consent" value="yes">Accept</button></form></div>{% endif %}
+{% endblock %}

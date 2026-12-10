@@ -293,7 +293,7 @@ def unpublish_page(slug):
 def delete_page(slug):
     page = owned_page(slug)
     PageView.query.filter_by(page_id=page.id).delete(); PageClick.query.filter_by(page_id=page.id).delete()
-    TelegramInvite.query.filter_by(page_id=page.id).delete(); JoinEvent.query.filter_by(page_id=page.id).delete(); UploadedAsset.query.filter_by(page_id=page.id).delete()
+    JoinRequestEvent.query.filter_by(page_id=page.id).delete(); JoinEvent.query.filter_by(page_id=page.id).delete(); TelegramInvite.query.filter_by(page_id=page.id).delete(); UploadedAsset.query.filter_by(page_id=page.id).delete()
     db.session.delete(page); db.session.commit(); flash('Page deleted.', 'success'); return redirect(url_for('dashboard'))
 
 @app.get('/p/<slug>')
@@ -305,7 +305,8 @@ def public_page(slug):
         'utm_campaign': request.args.get('utm_campaign', '')[:250], 'utm_medium': request.args.get('utm_medium', '')[:250], 'utm_content': request.args.get('utm_content', '')[:250]}
     try: page.sections = json.loads(page.sections_json or '[]')
     except (ValueError, TypeError): page.sections = []
-    return render_template('public_page.html', page=page)
+    bot = TelegramBot.query.filter_by(user_id=page.user_id, connected=True).first()
+    return render_template('public_page.html', page=page, telegram_connected=bool(bot))
 
 @app.post('/tracking-consent')
 def tracking_consent():
@@ -473,6 +474,8 @@ def telegram_customer_webhook(hook_key):
             return {'ok': True, 'ignored': True}
         existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
+            if existing_request.meta_status == 'failed' and invite.consented:
+                send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
             event_id=(f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
