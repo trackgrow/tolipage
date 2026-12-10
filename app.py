@@ -258,17 +258,47 @@ def edit_page(slug):
     except (ValueError, TypeError): page.sections = []
     return render_template('editor.html', page=page)
 
+
 @app.post('/pages/<slug>/upload-image')
 @login_required
 def upload_page_image(slug):
-    page = owned_page(slug); uploaded = request.files.get('image')
-    if not uploaded or not uploaded.filename: return jsonify(error='Choose an image first.'), 400
+    page = owned_page(slug)
+    uploaded = request.files.get('image')
+
+    if not uploaded or not uploaded.filename:
+        return jsonify(error='Choose an image first.'), 400
+
     content_type = (uploaded.mimetype or '').lower()
-    if content_type not in {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}: return jsonify(error='Use JPG, PNG, WEBP or GIF image.'), 400
+
+    if content_type not in {
+        'image/jpeg', 'image/png', 'image/webp', 'image/gif'
+    }:
+        return jsonify(error='Use JPG, PNG, WEBP or GIF image.'), 400
+
     data = uploaded.read(3 * 1024 * 1024 + 1)
-    if not data or len(data) > 3 * 1024 * 1024: return jsonify(error='Image must be smaller than 3 MB.'), 400
-    asset = UploadedAsset(page_id=page.id, filename=secure_filename(uploaded.filename)[:180] or 'image', content_type=content_type, data=data)
-    db.session.add(asset); db.session.commit(); return jsonify(url=url_for('page_asset', asset_id=asset.id), filename=asset.filename)
+
+    if not data or len(data) > 3 * 1024 * 1024:
+        return jsonify(error='Image must be smaller than 3 MB.'), 400
+
+    asset = UploadedAsset(
+        page_id=page.id,
+        filename=secure_filename(uploaded.filename)[:180] or 'image',
+        content_type=content_type,
+        data=data
+    )
+
+    db.session.add(asset)
+    db.session.commit()
+
+    image_url = base_url().rstrip('/') + url_for(
+        'page_asset',
+        asset_id=asset.id
+    )
+
+    return jsonify(
+        url=image_url,
+        filename=asset.filename
+    )
 
 @app.get('/media/<int:asset_id>')
 def page_asset(asset_id):
