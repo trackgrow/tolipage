@@ -1,4 +1,42 @@
+
 {% extends "base.html" %}
 {% block title %}{{ 'Create account' if mode == 'register' else 'Log in' }} — Tolipage{% endblock %}
-{% block content %}<section class="auth-shell"><div class="auth-card"><a class="back-link" href="{{ url_for('home') }}">← Back to home</a><div class="auth-logo"><span class="brand-mark">T</span></div><div class="eyebrow">WELCOME TO TOLIPAGE</div><h1>{{ 'Create your account' if mode == 'register' else 'Welcome back' }}</h1><p>{{ 'Start building landing pages in minutes.' if mode == 'register' else 'Log in to manage your pages and analytics.' }}</p>
-<form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if mode == 'register' %}<label>Your name<input name="name" maxlength="100" placeholder="Your name" required></label>{% endif %}<label>Email address<input type="email" name="email" placeholder="you@example.com" required></label><label>Password<input type="password" name="password" minlength="8" placeholder="At least 8 characters" required></label><button class="btn btn-primary full" type="submit">{{ 'Create account' if mode == 'register' else 'Log in' }} <span>↗</span></button></form><div class="auth-switch">{% if mode == 'register' %}Already have an account? <a href="{{ url_for('login') }}">Log in</a>{% else %}New to Tolipage? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</div><small class="fine-print">By continuing, you agree to use Tolipage responsibly. Add your final legal policies before public commercial launch.</small></div></section>{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-card">
+    <a class="back-link" href="{{ url_for('home') }}">← Back to home</a>
+    <div class="auth-logo"><span class="brand-mark">T</span></div>
+    <div class="eyebrow">WELCOME TO TOLIPAGE</div>
+    <h1>{{ 'Create your account' if mode == 'register' else 'Welcome back' }}</h1>
+    <p>{{ 'Start building landing pages in minutes.' if mode == 'register' else 'Log in to manage your pages and analytics.' }}</p>
+
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if mode == 'register' %}
+      <label>Your name<input name="name" maxlength="100" placeholder="Your name" required></label>
+      {% endif %}
+      <label>Email address<input type="email" name="email" placeholder="you@example.com" required></label>
+      <label>Password<input type="password" name="password" minlength="8" placeholder="At least 8 characters" required></label>
+
+      {% if mode == 'login' %}
+      <div class="auth-switch">
+        <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+      </div>
+      {% endif %}
+
+      <button class="btn btn-primary full" type="submit">
+        {{ 'Create account' if mode == 'register' else 'Log in' }} <span>↗</span>
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      {% if mode == 'register' %}
+      Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+      {% else %}
+      New to Tolipage? <a href="{{ url_for('register') }}">Create an account</a>
+      {% endif %}
+    </div>
+    <small class="fine-print">By continuing, you agree to use Tolipage responsibly.</small>
+  </div>
+</section>
+{% endblock %}
