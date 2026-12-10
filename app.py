@@ -586,6 +586,6 @@ def ensure_database_ready():
                 app.logger.exception('Database bootstrap/migration failed on first data request')
                 return jsonify(error='Database setup is temporarily unavailable. Please retry shortly.'), 503
     return None
-
+import auth_patch
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
