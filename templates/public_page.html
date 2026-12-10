@@ -1,18 +1,3 @@
-{% extends "base.html" %}{% block title %}{{ page.title }}{% endblock %} {% block head %}{% if page.pixel_id %}{% endif %}{% endblock %} {% block content %}
-✦ {{ page.title }}
-{% if page.image_url %}{% endif %}
-WELCOME · YOU'RE IN THE RIGHT PLACE
-{{ page.headline }}
-{{ page.description }}
-
-{{ page.button_text }} ↗
-Simple access · Community updates · Stay connected
-{% for section in page.sections %}
-{{ section.type|upper }}
-{{ section.title }}
-{{ section.body }}
-
-{% if section.button_text %}{{ section.button_text }} ↗{% endif %}
-{% endfor %}
-Powered by Tolipage
-{% endblock %}
+{% extends "base.html" %}{% block title %}{{ page.title }}{% endblock %}
+{% block head %}{% if page.pixel_id %}<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ page.pixel_id|e }}');fbq('track','PageView');</script>{% endif %}{% endblock %}
+{% block content %}<section class="public-page" style="--public-bg:{{ page.background }};--public-accent:{{ page.accent }}"><div class="public-brand">✦ {{ page.title }}</div><div class="public-card">{% if page.image_url %}<img class="public-image" src="{{ page.image_url }}" alt="">{% endif %}<div class="public-eyebrow">WELCOME · YOU'RE IN THE RIGHT PLACE</div><h1>{{ page.headline }}</h1><p>{{ page.description }}</p><a class="public-cta" href="{{ url_for('page_click', slug=page.slug, utm_source=request.args.get('utm_source', 'direct')) }}">{{ page.button_text }} <span>↗</span></a><div class="public-trust">Simple access · Community updates · Stay connected</div></div>{% for section in page.sections %}<article class="public-extra-section"><span class="public-eyebrow">{{ section.type|upper }}</span><h2>{{ section.title }}</h2><p>{{ section.body }}</p>{% if section.image_url %}<img class="public-image" src="{{ section.image_url }}" alt="{{ section.title|e }}">{% endif %}{% if section.button_text %}<a class="public-cta" href="{{ url_for('page_click', slug=page.slug, utm_source=request.args.get('utm_source', 'direct')) }}">{{ section.button_text }} ↗</a>{% endif %}</article>{% endfor %}<div class="public-footer">Powered by <b>Tolipage</b></div></section>{% endblock %}
