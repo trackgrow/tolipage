@@ -227,41 +227,41 @@
 
     {% endfor %}
 
-    {% if request.cookies.get('tp_tracking_consent') not in ['yes', 'no'] %}
+    
+{% if request.cookies.get('tp_tracking_consent') not in ['yes', 'no'] %}
 
-    <div class="public-extra-section">
-        <p>
-            We use optional advertising measurement to understand
-            campaign performance. Your Telegram join is counted
-            only after Telegram confirms membership.
-        </p>
+<div class="consent-panel">
+    <p>
+        We use optional advertising measurement to understand
+        campaign performance. You can choose whether to allow it.
+    </p>
 
-        <form method="post"
-              action="{{ url_for('tracking_consent') }}"
-              class="consent-buttons">
+    <form method="post"
+          action="{{ url_for('tracking_consent') }}"
+          class="consent-buttons">
 
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
 
-            <button class="public-cta"
-                    name="consent"
-                    value="yes"
-                    type="submit">
-                Accept tracking
-            </button>
+        <button class="consent-allow"
+                name="consent"
+                value="yes"
+                type="submit">
+            Allow
+        </button>
 
-            <button class="public-cta"
-                    name="consent"
-                    value="no"
-                    type="submit">
-                Decline
-            </button>
+        <button class="consent-decline"
+                name="consent"
+                value="no"
+                type="submit">
+            No thanks
+        </button>
+    </form>
+</div>
 
-        </form>
-    </div>
+{% endif %}
 
-    {% endif %}
 
 </section>
 
