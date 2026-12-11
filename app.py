@@ -173,36 +173,33 @@ def unique_slug(value):
     return candidate
 
 
-def page_stats(page):
-    views = PageView.query.filter_by(page_id=page.id).count()
-    clicks = PageClick.query.filter_by(page_id=page.id).count()
+def page_stats(page, start_utc=None, end_utc=None):
+    def count_for(model, **extra_filters):
+        query = model.query.filter_by(
+            page_id=page.id,
+            **extra_filters
+        )
 
-    joins = JoinEvent.query.filter_by(page_id=page.id).count()
-    join_requests = JoinRequestEvent.query.filter_by(page_id=page.id).count()
+        if start_utc is not None:
+            query = query.filter(model.created_at >= start_utc)
 
-    subscribe_sent = JoinRequestEvent.query.filter_by(
-        page_id=page.id, meta_status='sent'
-    ).count()
+        if end_utc is not None:
+            query = query.filter(model.created_at < end_utc)
 
-    subscribe_failed = JoinRequestEvent.query.filter_by(
-        page_id=page.id, meta_status='failed'
-    ).count()
+        return query.count()
 
-    subscribe_pending = JoinRequestEvent.query.filter_by(
-        page_id=page.id, meta_status='pending'
-    ).count()
+    views = count_for(PageView)
+    clicks = count_for(PageClick)
+    joins = count_for(JoinEvent)
+    join_requests = count_for(JoinRequestEvent)
 
-    registration_sent = JoinEvent.query.filter_by(
-        page_id=page.id, meta_status='sent'
-    ).count()
+    subscribe_sent = count_for(JoinRequestEvent, meta_status='sent')
+    subscribe_failed = count_for(JoinRequestEvent, meta_status='failed')
+    subscribe_pending = count_for(JoinRequestEvent, meta_status='pending')
 
-    registration_failed = JoinEvent.query.filter_by(
-        page_id=page.id, meta_status='failed'
-    ).count()
-
-    registration_pending = JoinEvent.query.filter_by(
-        page_id=page.id, meta_status='pending'
-    ).count()
+    registration_sent = count_for(JoinEvent, meta_status='sent')
+    registration_failed = count_for(JoinEvent, meta_status='failed')
+    registration_pending = count_for(JoinEvent, meta_status='pending')
 
     return {
         'views': views,
@@ -217,6 +214,7 @@ def page_stats(page):
         'registration_failed': registration_failed,
         'registration_pending': registration_pending
     }
+
 
 def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
 def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or request.url_root.rstrip('/')
