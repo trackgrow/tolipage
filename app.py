@@ -348,17 +348,30 @@ def tracking_consent():
                         httponly=True, secure=request.is_secure, samesite='Lax')
     return response
 
+
 @app.get('/go/<slug>')
 def page_click(slug):
-page = Page.query.filter_by(slug=slug).first_or_404()
+    page = Page.query.filter_by(slug=slug).first_or_404()
 
-if page.status != 'published':
-    abort(404, description='This page is not published.')
-    source = re.sub(r'[^a-zA-Z0-9_.-]', '', request.args.get('utm_source') or request.args.get('src') or 'direct')[:100] or 'direct'
-    db.session.add(PageClick(page_id=page.id, source=source)); db.session.commit()
+    if page.status != 'published':
+        abort(404, description='This page is not published.')
+
+    source = re.sub(
+        r'[^a-zA-Z0-9_.-]',
+        '',
+        request.args.get('utm_source') or request.args.get('src') or 'direct'
+    )[:100] or 'direct'
+
+    db.session.add(PageClick(page_id=page.id, source=source))
+    db.session.commit()
+
     destination = page.button_url or os.environ.get('DEFAULT_TELEGRAM_URL', '')
-    if not destination: abort(404, description='This page owner has not configured a destination link yet.')
+
+    if not destination:
+        abort(404, description='This page owner has not configured a destination link yet.')
+
     return redirect(destination)
+
 
 @app.route('/telegram/connect', methods=['GET', 'POST'])
 @login_required
