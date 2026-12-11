@@ -172,12 +172,51 @@ def unique_slug(value):
     while Page.query.filter_by(slug=candidate).first(): candidate = f'{base}-{secrets.token_hex(2)}'
     return candidate
 
+
 def page_stats(page):
     views = PageView.query.filter_by(page_id=page.id).count()
     clicks = PageClick.query.filter_by(page_id=page.id).count()
+
     joins = JoinEvent.query.filter_by(page_id=page.id).count()
     join_requests = JoinRequestEvent.query.filter_by(page_id=page.id).count()
-    return {'views': views, 'clicks': clicks, 'joins': joins, 'join_requests': join_requests, 'rate': round(joins / views * 100, 1) if views else 0}
+
+    subscribe_sent = JoinRequestEvent.query.filter_by(
+        page_id=page.id, meta_status='sent'
+    ).count()
+
+    subscribe_failed = JoinRequestEvent.query.filter_by(
+        page_id=page.id, meta_status='failed'
+    ).count()
+
+    subscribe_pending = JoinRequestEvent.query.filter_by(
+        page_id=page.id, meta_status='pending'
+    ).count()
+
+    registration_sent = JoinEvent.query.filter_by(
+        page_id=page.id, meta_status='sent'
+    ).count()
+
+    registration_failed = JoinEvent.query.filter_by(
+        page_id=page.id, meta_status='failed'
+    ).count()
+
+    registration_pending = JoinEvent.query.filter_by(
+        page_id=page.id, meta_status='pending'
+    ).count()
+
+    return {
+        'views': views,
+        'clicks': clicks,
+        'joins': joins,
+        'join_requests': join_requests,
+        'rate': round(joins / views * 100, 1) if views else 0,
+        'subscribe_sent': subscribe_sent,
+        'subscribe_failed': subscribe_failed,
+        'subscribe_pending': subscribe_pending,
+        'registration_sent': registration_sent,
+        'registration_failed': registration_failed,
+        'registration_pending': registration_pending
+    }
 
 def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
 def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or request.url_root.rstrip('/')
