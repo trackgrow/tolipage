@@ -694,8 +694,63 @@ def legacy_telegram_webhook(): return {'ok': True, 'ignored': True, 'message': '
 @app.get('/analytics')
 @login_required
 def analytics():
+    period = request.args.get('period', 'today').strip().lower()
+
+    allowed_periods = ['today', 'yesterday', '7', '30', 'all']
+    if period not in allowed_periods:
+        period = 'today'
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    local_now = datetime.now(timezone.utc).astimezone(ist)
+
+    today_start = local_now.replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+
+    start_local = None
+    end_local = None
+
+    if period == 'today':
+        start_local = today_start
+        end_local = today_start + timedelta(days=1)
+
+    elif period == 'yesterday':
+        start_local = today_start - timedelta(days=1)
+        end_local = today_start
+
+    elif period == '7':
+        start_local = today_start - timedelta(days=6)
+        end_local = today_start + timedelta(days=1)
+
+    elif period == '30':
+        start_local = today_start - timedelta(days=29)
+        end_local = today_start + timedelta(days=1)
+
+    start_utc = start_local.astimezone(timezone.utc) if start_local else None
+    end_utc = end_local.astimezone(timezone.utc) if end_local else None
+
     pages = Page.query.filter_by(user_id=current_user.id).all()
-    return render_template('analytics.html', rows=[{'page': p, **page_stats(p)} for p in pages])
+
+    rows = [
+        {'page': page, **page_stats(page, start_utc, end_utc)}
+        for page in pages
+    ]
+
+    period_labels = {
+        'today': 'Today',
+        'yesterday': 'Yesterday',
+        '7': 'Last 7 Days',
+        '30': 'Last 30 Days',
+        'all': 'All Time'
+    }
+
+    return render_template(
+        'analytics.html',
+        rows=rows,
+        period=period,
+        period_label=period_labels[period]
+    )
+
 
 @app.get('/admin')
 @login_required
