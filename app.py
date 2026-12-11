@@ -452,27 +452,75 @@ def telegram_disconnect():
 def telegram_join(slug):
     page = Page.query.filter_by(slug=slug).first_or_404()
 
-if page.status != 'published':
-    abort(404, description='This page is not published.')
-    bot = TelegramBot.query.filter_by(user_id=page.user_id, connected=True).first()
-    if not bot: abort(503, description='The page owner has not connected Telegram tracking yet.')
+    if page.status != 'published':
+        abort(404, description='This page is not published.')
+
+    bot = TelegramBot.query.filter_by(
+        user_id=page.user_id,
+        connected=True
+    ).first()
+
+    if not bot:
+        abort(503, description='The page owner has not connected Telegram tracking yet.')
+
     token = decrypt_secret(bot.bot_token_enc)
-    if not token: abort(503, description='Telegram credentials unavailable. Ask the page owner to reconnect.')
+
+    if not token:
+        abort(503, description='Telegram credentials unavailable. Ask the page owner to reconnect.')
+
     try:
-        result = tg_call(token, 'createChatInviteLink', {'chat_id': bot.channel_id, 'creates_join_request': True, 'name': f'tp-{page.slug[:20]}-{secrets.token_hex(4)}'})
-        consented = request.cookies.get('tp_tracking_consent') == 'yes'; attr = session.get('tp_attribution', {})
-        fbclid = attr.get('fbclid', '') if consented else ''; fbc = request.cookies.get('_fbc', '') if consented else ''
-        if not fbc and fbclid: fbc = f'fb.1.{int(datetime.now().timestamp()*1000)}.{fbclid}'
-        invite = TelegramInvite(page_id=page.id, telegram_bot_id=bot.id, chat_id=bot.channel_id, invite_url=result['invite_link'],
-            source=attr.get('source', 'direct'), fbc=fbc[:500], fbp=(request.cookies.get('_fbp', '') if consented else '')[:500],
-            client_ip=(request.headers.get('X-Forwarded-For', request.remote_addr or '').split(',')[0].strip() if consented else '')[:80],
+        result = tg_call(
+            token,
+            'createChatInviteLink',
+            {
+                'chat_id': bot.channel_id,
+                'creates_join_request': True,
+                'name': f'tp-{page.slug[:20]}-{secrets.token_hex(4)}'
+            }
+        )
+
+        consented = request.cookies.get('tp_tracking_consent') == 'yes'
+        attr = session.get('tp_attribution', {})
+
+        fbclid = attr.get('fbclid', '') if consented else ''
+        fbc = request.cookies.get('_fbc', '') if consented else ''
+
+        if not fbc and fbclid:
+            fbc = f'fb.1.{int(datetime.now().timestamp() * 1000)}.{fbclid}'
+
+        invite = TelegramInvite(
+            page_id=page.id,
+            telegram_bot_id=bot.id,
+            chat_id=bot.channel_id,
+            invite_url=result['invite_link'],
+            source=attr.get('source', 'direct'),
+            fbc=fbc[:500],
+            fbp=(request.cookies.get('_fbp', '') if consented else '')[:500],
+            client_ip=(
+                request.headers.get('X-Forwarded-For', request.remote_addr or '')
+                .split(',')[0].strip() if consented else ''
+            )[:80],
             user_agent=(request.headers.get('User-Agent', '') if consented else '')[:1000],
-            event_source_url=attr.get('event_source_url', request.url)[:1500], consented=consented, event_id=secrets.token_hex(16))
-        db.session.add(invite); db.session.add(PageClick(page_id=page.id, source='telegram_join')); db.session.commit()
+            event_source_url=attr.get('event_source_url', request.url)[:1500],
+            consented=consented,
+            event_id=secrets.token_hex(16)
+        )
+
+        db.session.add(invite)
+        db.session.add(PageClick(page_id=page.id, source='telegram_join'))
+        db.session.commit()
+
         return redirect(result['invite_link'])
+
     except (requests.RequestException, ValueError, KeyError):
-        app.logger.exception('Tracked invite creation failed for page %s', page.slug)
-        abort(502, description='Telegram could not create a tracked invite link. Please try again later.')
+        app.logger.exception(
+            'Tracked invite creation failed for page %s',
+            page.slug
+        )
+        abort(
+            502,
+            description='Telegram could not create a tracked invite link. Please try again later.'
+        )
 
 def send_meta_join(event, invite):
     page = db.session.get(Page, event.page_id)
