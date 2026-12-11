@@ -1,2 +1,70 @@
-{% extends "base.html" %}{% block title %}Analytics — Tolipage{% endblock %}
-{% block content %}<section class="app-shell"><div class="page-heading"><div><div class="eyebrow">PERFORMANCE</div><h1>Analytics</h1><p>A page-by-page view of recorded activity.</p></div><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">← Dashboard</a></div><div class="table-wrap"><table><thead><tr><th>PAGE</th><th>VIEWS</th><th>BUTTON CLICKS</th><th>RECORDED JOINS</th><th>JOIN / VIEW</th></tr></thead><tbody>{% for row in rows %}<tr><td><b>{{ row.page.title }}</b><br><small>{{ row.page.slug }}</small></td><td>{{ row.views }}</td><td>{{ row.clicks }}</td><td>{{ row.joins }}</td><td>{{ row.rate }}%</td></tr>{% else %}<tr><td colspan="5">No pages yet. Create a page to start collecting analytics.</td></tr>{% endfor %}</tbody></table></div><div class="notice"><b>Metric definitions</b><span>Views and clicks are recorded by Tolipage. Join events are recorded only when a user joins using a Tolipage-generated invite link and Telegram sends the matching membership update.</span></div></section>{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Analytics — Tolipage{% endblock %}
+
+{% block content %}
+<section class="app-shell">
+
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">PERFORMANCE</div>
+            <h1>Analytics</h1>
+            <p>A page-by-page view of recorded activity and Meta tracking.</p>
+        </div>
+        <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">← Dashboard</a>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>PAGE</th>
+                    <th>VIEWS</th>
+                    <th>BUTTON CLICKS</th>
+                    <th>JOIN REQUESTS</th>
+                    <th>VERIFIED JOINS</th>
+                    <th>SUBSCRIBE SENT</th>
+                    <th>REGISTRATION SENT</th>
+                    <th>CAPI FAILED</th>
+                    <th>CAPI PENDING</th>
+                    <th>JOIN / VIEW</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>
+                        <b>{{ row.page.title }}</b><br>
+                        <small>{{ row.page.slug }}</small>
+                    </td>
+                    <td>{{ row.views }}</td>
+                    <td>{{ row.clicks }}</td>
+                    <td>{{ row.join_requests }}</td>
+                    <td>{{ row.joins }}</td>
+                    <td>{{ row.subscribe_sent }}</td>
+                    <td>{{ row.registration_sent }}</td>
+                    <td>{{ row.subscribe_failed + row.registration_failed }}</td>
+                    <td>{{ row.subscribe_pending + row.registration_pending }}</td>
+                    <td>{{ row.rate }}%</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10">No pages yet. Create a page to start collecting analytics.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="notice">
+        <b>Metric definitions</b>
+        <span>
+            Subscribe Sent means Meta accepted the Telegram join-request event.
+            Registration Sent means Meta accepted the verified Telegram membership event.
+            Failed and Pending show their respective delivery statuses.
+        </span>
+    </div>
+
+</section>
+{% endblock %}
