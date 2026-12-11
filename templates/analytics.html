@@ -1,69 +1,331 @@
 
 {% extends "base.html" %}
+
 {% block title %}Analytics — Tolipage{% endblock %}
 
 {% block content %}
-<section class="app-shell">
+<style>
+.analytics-page {
+    max-width: 1200px;
+    margin: auto;
+}
+.analytics-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+}
+.analytics-hero h1 {
+    margin: 5px 0;
+    font-size: clamp(25px, 4vw, 34px);
+}
+.analytics-hero p {
+    margin: 5px 0 0;
+    color: var(--muted, #64748b);
+}
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 18px;
+}
+.analytics-card {
+    padding: 20px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 16px;
+    background: var(--card, #fff);
+    min-width: 0;
+}
+.analytics-card .metric-label {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+.analytics-card .metric-value {
+    display: block;
+    font-size: 30px;
+    font-weight: 800;
+    margin: 10px 0 4px;
+}
+.analytics-card .metric-note {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+}
+.analytics-icon {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--surface, #f1f5f9);
+    font-size: 19px;
+    margin-bottom: 15px;
+}
+.analytics-panel {
+    padding: 22px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 16px;
+    background: var(--card, #fff);
+    margin: 18px 0;
+}
+.analytics-panel h2 {
+    margin: 0 0 5px;
+    font-size: 19px;
+}
+.analytics-muted {
+    color: var(--muted, #64748b);
+    font-size: 13px;
+}
+.conversion-number {
+    font-size: 32px;
+    font-weight: 800;
+    margin: 14px 0 10px;
+}
+.conversion-track {
+    width: 100%;
+    height: 10px;
+    background: var(--surface, #e2e8f0);
+    border-radius: 20px;
+    overflow: hidden;
+}
+.conversion-fill {
+    height: 100%;
+    background: #16a34a;
+    border-radius: 20px;
+}
+.meta-status-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+.meta-status-item {
+    padding: 15px;
+    background: var(--surface, #f8fafc);
+    border-radius: 12px;
+}
+.meta-status-item span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted, #64748b);
+}
+.meta-status-item strong {
+    display: block;
+    font-size: 23px;
+    margin-top: 7px;
+}
+.status-good { color: #16a34a; }
+.status-bad { color: #dc2626; }
+.analytics-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+.analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
+.analytics-table th,
+.analytics-table td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    font-size: 13px;
+}
+.analytics-table th {
+    color: var(--muted, #64748b);
+    font-size: 11px;
+    letter-spacing: .4px;
+}
+.analytics-table tr:last-child td {
+    border-bottom: 0;
+}
+.analytics-page-name {
+    font-weight: 700;
+}
+.analytics-page-slug {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+    margin-top: 4px;
+}
+.analytics-pill {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface, #f1f5f9);
+}
+.analytics-empty {
+    padding: 30px 15px;
+    text-align: center;
+    color: var(--muted, #64748b);
+}
+@media (max-width: 850px) {
+    .analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .meta-status-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+    .analytics-card { padding: 15px; }
+    .analytics-card .metric-value { font-size: 25px; }
+    .analytics-panel { padding: 16px; }
+}
+</style>
 
-    <div class="page-heading">
+<section class="app-shell analytics-page">
+
+    {% set totals = namespace(views=0, clicks=0, requests=0, joins=0, sub_sent=0, reg_sent=0, failed=0, pending=0) %}
+
+    {% for row in rows %}
+        {% set totals.views = totals.views + row.views %}
+        {% set totals.clicks = totals.clicks + row.clicks %}
+        {% set totals.requests = totals.requests + row.join_requests %}
+        {% set totals.joins = totals.joins + row.joins %}
+        {% set totals.sub_sent = totals.sub_sent + row.subscribe_sent %}
+        {% set totals.reg_sent = totals.reg_sent + row.registration_sent %}
+        {% set totals.failed = totals.failed + row.subscribe_failed + row.registration_failed %}
+        {% set totals.pending = totals.pending + row.subscribe_pending + row.registration_pending %}
+    {% endfor %}
+
+    {% set overall_rate = (totals.joins / totals.views * 100) | round(1) if totals.views else 0 %}
+
+    <div class="analytics-hero">
         <div>
-            <div class="eyebrow">PERFORMANCE</div>
+            <div class="eyebrow">PERFORMANCE REPORT</div>
             <h1>Analytics</h1>
-            <p>A page-by-page view of recorded activity and Meta tracking.</p>
+            <p>Track landing pages, Telegram conversions and Meta events.</p>
         </div>
         <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">← Dashboard</a>
     </div>
 
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>PAGE</th>
-                    <th>VIEWS</th>
-                    <th>BUTTON CLICKS</th>
-                    <th>JOIN REQUESTS</th>
-                    <th>VERIFIED JOINS</th>
-                    <th>SUBSCRIBE SENT</th>
-                    <th>REGISTRATION SENT</th>
-                    <th>CAPI FAILED</th>
-                    <th>CAPI PENDING</th>
-                    <th>JOIN / VIEW</th>
-                </tr>
-            </thead>
+    <div class="analytics-grid">
 
-            <tbody>
-                {% for row in rows %}
-                <tr>
-                    <td>
-                        <b>{{ row.page.title }}</b><br>
-                        <small>{{ row.page.slug }}</small>
-                    </td>
-                    <td>{{ row.views }}</td>
-                    <td>{{ row.clicks }}</td>
-                    <td>{{ row.join_requests }}</td>
-                    <td>{{ row.joins }}</td>
-                    <td>{{ row.subscribe_sent }}</td>
-                    <td>{{ row.registration_sent }}</td>
-                    <td>{{ row.subscribe_failed + row.registration_failed }}</td>
-                    <td>{{ row.subscribe_pending + row.registration_pending }}</td>
-                    <td>{{ row.rate }}%</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="10">No pages yet. Create a page to start collecting analytics.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="analytics-card">
+            <div class="analytics-icon">👁️</div>
+            <div class="metric-label">PAGE VIEWS</div>
+            <strong class="metric-value">{{ totals.views }}</strong>
+            <div class="metric-note">Total page visits</div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="analytics-icon">👆</div>
+            <div class="metric-label">BUTTON CLICKS</div>
+            <strong class="metric-value">{{ totals.clicks }}</strong>
+            <div class="metric-note">Landing page CTA clicks</div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="analytics-icon">📨</div>
+            <div class="metric-label">JOIN REQUESTS</div>
+            <strong class="metric-value">{{ totals.requests }}</strong>
+            <div class="metric-note">Telegram requests received</div>
+        </div>
+
+        <div class="analytics-card">
+            <div class="analytics-icon">👥</div>
+            <div class="metric-label">VERIFIED JOINS</div>
+            <strong class="metric-value">{{ totals.joins }}</strong>
+            <div class="metric-note">Confirmed Telegram members</div>
+        </div>
+
     </div>
 
-    <div class="notice">
-        <b>Metric definitions</b>
-        <span>
-            Subscribe Sent means Meta accepted the Telegram join-request event.
-            Registration Sent means Meta accepted the verified Telegram membership event.
-            Failed and Pending show their respective delivery statuses.
-        </span>
+    <div class="analytics-panel">
+        <h2>Conversion performance</h2>
+        <p class="analytics-muted">Verified Telegram joins compared with total page views.</p>
+
+        <div class="conversion-number">{{ overall_rate }}%</div>
+
+        <div class="conversion-track">
+            <div class="conversion-fill" style="width: {{ [overall_rate, 100] | min }}%;"></div>
+        </div>
+
+        <p class="analytics-muted">
+            {{ totals.joins }} verified joins from {{ totals.views }} page views.
+        </p>
+    </div>
+
+    <div class="analytics-panel">
+        <h2>Meta Conversions API</h2>
+        <p class="analytics-muted">Server event delivery summary.</p>
+
+        <div class="meta-status-list">
+            <div class="meta-status-item">
+                <span>Subscribe sent</span>
+                <strong class="status-good">{{ totals.sub_sent }}</strong>
+            </div>
+
+            <div class="meta-status-item">
+                <span>Registration sent</span>
+                <strong class="status-good">{{ totals.reg_sent }}</strong>
+            </div>
+
+            <div class="meta-status-item">
+                <span>CAPI failed</span>
+                <strong class="{{ 'status-bad' if totals.failed else 'status-good' }}">{{ totals.failed }}</strong>
+            </div>
+
+            <div class="meta-status-item">
+                <span>CAPI pending</span>
+                <strong>{{ totals.pending }}</strong>
+            </div>
+        </div>
+
+        <p class="analytics-muted" style="margin-top:16px;">
+            Subscribe = Telegram join request. Registration = verified Telegram membership.
+            Sent means Meta accepted the event.
+        </p>
+    </div>
+
+    <div class="analytics-panel">
+        <h2>Page-wise performance</h2>
+        <p class="analytics-muted">Compare activity and Meta event delivery for each landing page.</p>
+
+        <div class="analytics-table-wrap">
+            <table class="analytics-table">
+                <thead>
+                    <tr>
+                        <th>LANDING PAGE</th>
+                        <th>VIEWS</th>
+                        <th>CLICKS</th>
+                        <th>REQUESTS</th>
+                        <th>VERIFIED JOINS</th>
+                        <th>SUBSCRIBE</th>
+                        <th>REGISTRATION</th>
+                        <th>JOIN RATE</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td>
+                            <div class="analytics-page-name">{{ row.page.title }}</div>
+                            <div class="analytics-page-slug">{{ row.page.slug }}</div>
+                        </td>
+                        <td>{{ row.views }}</td>
+                        <td>{{ row.clicks }}</td>
+                        <td>{{ row.join_requests }}</td>
+                        <td>{{ row.joins }}</td>
+                        <td><span class="analytics-pill">{{ row.subscribe_sent }}</span></td>
+                        <td><span class="analytics-pill">{{ row.registration_sent }}</span></td>
+                        <td><strong>{{ row.rate }}%</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8">
+                            <div class="analytics-empty">
+                                No landing pages yet. Create a page to start tracking performance.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
 </section>
