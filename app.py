@@ -367,11 +367,27 @@ def public_page(slug):
         telegram_connected=bool(bot)
     )
 
+
 @app.post('/tracking-consent')
 def tracking_consent():
-    response = make_response(redirect(request.referrer or url_for('home')))
-    response.set_cookie('tp_tracking_consent', 'yes' if request.form.get('consent') == 'yes' else 'no', max_age=60*60*24*180,
-                        httponly=True, secure=request.is_secure, samesite='Lax')
+    choice = request.form.get('consent', '').strip().lower()
+
+    if choice not in ('yes', 'no'):
+        abort(400)
+
+    response = make_response(
+        redirect(request.referrer or url_for('home'))
+    )
+
+    response.set_cookie(
+        'tp_tracking_consent',
+        choice,
+        max_age=60 * 60 * 24 * 180,
+        httponly=True,
+        secure=request.is_secure,
+        samesite='Lax'
+    )
+
     return response
 
 
