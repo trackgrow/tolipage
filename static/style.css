@@ -5,3 +5,22 @@
 
 /* Tolipage visual section builder */
 .builder-grid{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:22px;align-items:start}.editor-form{max-height:none}.section-builder-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 12px;padding-top:18px;border-top:1px solid var(--line,#263149)}.section-builder-head h3{margin:0 0 4px}.section-builder-head p{margin:0;color:var(--muted,#9aa6bf);font-size:13px}.section-list{display:grid;gap:12px;margin-bottom:18px}.section-edit-card{border:1px solid var(--line,#263149);border-radius:14px;padding:14px;background:rgba(255,255,255,.025)}.section-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.remove-section{border:0;background:transparent;color:#ff8585;font:inherit;cursor:pointer}.btn-small{padding:8px 12px;font-size:13px}.preview-extra-block{max-width:620px;margin:14px auto;padding:22px 24px;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:rgba(255,255,255,.06);color:#fff}.preview-extra-block h3{margin:0 0 8px;font-size:22px}.preview-extra-block p{white-space:pre-wrap;line-height:1.65;color:rgba(255,255,255,.8)}.preview-extra-button{display:inline-block;margin-top:8px}.public-extra-section{max-width:760px;margin:18px auto;padding:30px 26px;border-radius:18px;background:rgba(255,255,255,.07);color:#fff;text-align:center}.public-extra-section h2{font-size:clamp(22px,4vw,34px);margin:8px 0}.public-extra-section p{white-space:pre-wrap;line-height:1.7;color:rgba(255,255,255,.82)}@media(max-width:900px){.builder-grid{grid-template-columns:1fr}.editor-form{order:1}.preview-column{order:2}.preview-toolbar{position:static}}
+
+.consent-allow,
+.consent-decline {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.consent-allow {
+    background: #2563eb;
+    color: white;
+}
+
+.consent-decline {
+    background: #e2e8f0;
+    color: #1e293b;
+}
