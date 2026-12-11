@@ -330,16 +330,42 @@ def delete_page(slug):
 def public_page(slug):
     page = Page.query.filter_by(slug=slug).first_or_404()
 
-if page.status != 'published':
-    abort(404, description='This page is not published.')
-    source = re.sub(r'[^a-zA-Z0-9_.-]', '', request.args.get('utm_source') or request.args.get('src') or 'direct')[:100] or 'direct'
-    db.session.add(PageView(page_id=page.id, source=source)); db.session.commit()
-    session['tp_attribution'] = {'source': source, 'event_source_url': request.url[:1500], 'fbclid': request.args.get('fbclid', '')[:500],
-        'utm_campaign': request.args.get('utm_campaign', '')[:250], 'utm_medium': request.args.get('utm_medium', '')[:250], 'utm_content': request.args.get('utm_content', '')[:250]}
-    try: page.sections = json.loads(page.sections_json or '[]')
-    except (ValueError, TypeError): page.sections = []
-    bot = TelegramBot.query.filter_by(user_id=page.user_id, connected=True).first()
-    return render_template('public_page.html', page=page, telegram_connected=bool(bot))
+    if page.status != 'published':
+        abort(404, description='This page is not published.')
+
+    source = re.sub(
+        r'[^a-zA-Z0-9_.-]',
+        '',
+        request.args.get('utm_source') or request.args.get('src') or 'direct'
+    )[:100] or 'direct'
+
+    db.session.add(PageView(page_id=page.id, source=source))
+    db.session.commit()
+
+    session['tp_attribution'] = {
+        'source': source,
+        'event_source_url': request.url[:1500],
+        'fbclid': request.args.get('fbclid', '')[:500],
+        'utm_campaign': request.args.get('utm_campaign', '')[:250],
+        'utm_medium': request.args.get('utm_medium', '')[:250],
+        'utm_content': request.args.get('utm_content', '')[:250]
+    }
+
+    try:
+        page.sections = json.loads(page.sections_json or '[]')
+    except (ValueError, TypeError):
+        page.sections = []
+
+    bot = TelegramBot.query.filter_by(
+        user_id=page.user_id,
+        connected=True
+    ).first()
+
+    return render_template(
+        'public_page.html',
+        page=page,
+        telegram_connected=bool(bot)
+    )
 
 @app.post('/tracking-consent')
 def tracking_consent():
