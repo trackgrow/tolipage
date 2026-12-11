@@ -473,7 +473,7 @@ def send_meta_join_request(request_event, invite):
     if invite.fbp: user_data['fbp'] = invite.fbp
     if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
     if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
-    body = {'data': [{'event_name': 'Lead', 'event_time': int(datetime.now(timezone.utc).timestamp()),
+    body = {'data': [{'event_name': 'Subscribe', 'event_time': int(datetime.now(timezone.utc).timestamp()),
         'event_id': request_event.event_id, 'action_source': 'website',
         'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
         'custom_data': {'content_name': 'Telegram Join Request', 'content_category': 'telegram_join_request'}}]}
