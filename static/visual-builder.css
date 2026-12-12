@@ -138,3 +138,48 @@
 .tp-template-card:has(input:checked){border-color:#6857ed;box-shadow:0 0 0 2px #6857ed20;background:#f8f7ff}
 .tp-template-card input{position:absolute;right:10px;top:10px}.tp-template-icon{font-size:22px;color:#6857ed}.tp-template-card b{font-size:13px}.tp-template-card small{font-size:10px;color:#778198}
 @media(max-width:600px){.tp-template-grid{grid-template-columns:1fr 1fr}}
+/* Tolipage: Professional device preview */
+.visual-builder .vb-canvas-wrap {
+    transition: all .25s ease;
+}
+
+.visual-builder .vb-canvas.mobile-mode {
+    width: 390px;
+    max-width: 100%;
+    min-height: 700px;
+    border: 7px solid #252b3b;
+    border-radius: 28px;
+    box-shadow: 0 15px 45px rgba(20, 28, 50, .22);
+    margin: 10px auto;
+}
+
+.visual-builder .vb-canvas.mobile-mode .vb-page-brand {
+    padding: 18px 16px;
+}
+
+.visual-builder .vb-canvas.mobile-mode .vb-hero {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    padding: 28px 18px;
+    min-height: 420px;
+    gap: 15px;
+}
+
+.visual-builder .vb-canvas.mobile-mode .vb-hero-copy {
+    width: 100%;
+}
+
+.visual-builder .vb-canvas.mobile-mode .vb-hero-image-wrap {
+    width: 100%;
+    max-width: 230px;
+}
+
+.visual-builder .vb-canvas.mobile-mode .vb-hero h1 {
+    font-size: 29px;
+}
+
+.visual-builder .vb-canvas.mobile-mode .vb-preview-section {
+    margin: 12px;
+    padding: 20px 15px;
+}
