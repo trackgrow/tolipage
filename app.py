@@ -266,6 +266,35 @@ def my_pages():
         page.metrics = page_stats(page)
 
     return render_template('my_pages.html', pages=pages)
+    
+@app.post('/page/<slug>/delete')
+@login_required
+def delete_page(slug):
+    page = Page.query.filter_by(
+        slug=slug,
+        user_id=current_user.id
+    ).first_or_404()
+
+    try:
+        JoinRequestEvent.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        JoinEvent.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        TelegramInvite.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        UploadedAsset.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        PageView.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        PageClick.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+
+        db.session.delete(page)
+        db.session.commit()
+
+        flash('Landing page deleted successfully.', 'success')
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception('Page deletion failed')
+        flash('Could not delete landing page.', 'danger')
+
+    return redirect(url_for('my_pages'))
+    
 @app.route('/pages/new', methods=['GET', 'POST'])
 @login_required
 def new_page():
