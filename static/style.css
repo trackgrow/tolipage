@@ -30,3 +30,52 @@
     gap: 10px;
     flex-wrap: wrap;
 }
+/* Mobile Landing Pages Table Fix */
+.table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #e9ebf2;
+    border-radius: 12px;
+}
+
+.table-wrap table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
+
+.table-wrap th,
+.table-wrap td {
+    white-space: nowrap;
+}
+
+.table-wrap td:last-child {
+    min-width: 190px;
+}
+
+.table-wrap td:last-child .table-action {
+    display: inline-block;
+    margin: 5px 8px 5px 0;
+}
+
+@media (max-width: 650px) {
+    .table-wrap {
+        margin-bottom: 15px;
+    }
+
+    .table-wrap table {
+        min-width: 850px;
+    }
+
+    .table-wrap th,
+    .table-wrap td {
+        padding: 13px 12px;
+    }
+
+    .table-wrap td:last-child {
+        min-width: 190px;
+    }
+}
