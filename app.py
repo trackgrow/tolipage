@@ -269,7 +269,7 @@ def my_pages():
     
 @app.post('/page/<slug>/delete')
 @login_required
-def delete_page(slug):
+def delete_landing_page(slug):
     page = Page.query.filter_by(
         slug=slug,
         user_id=current_user.id
