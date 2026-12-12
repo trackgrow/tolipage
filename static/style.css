@@ -24,3 +24,9 @@
     background: #e2e8f0;
     color: #1e293b;
 }
+.dashboard-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
