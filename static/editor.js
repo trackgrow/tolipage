@@ -129,7 +129,14 @@ $('#section-image-upload')?.addEventListener('change', e => {
     URL.revokeObjectURL(localUrl);
   });
 });
+form.addEventListener('submit', (e) => {
+  syncHidden();
 
-  form.addEventListener('submit', () => syncHidden());
-  render();
+  document.querySelectorAll('.vb-save').forEach(btn => {
+    btn.textContent = 'Saving...';
+    btn.disabled = true;
+  });
+
+  const status = $('.vb-status');
+  if (status) status.textContent = 'Saving...';
 });
