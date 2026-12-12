@@ -79,7 +79,15 @@
             <a class="table-action" href="{{ url_for('edit_page', slug=page.slug) }}">
               Edit →
             </a>
-
+<form method="POST"
+      action="{{ url_for('duplicate_landing_page', slug=page.slug) }}"
+      style="display:inline;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="table-action"
+          style="border:0;background:none;color:#2563eb;cursor:pointer;">
+    Duplicate ⧉
+  </button>
+</form>
             {% if page.status == 'published' %}
             <a class="table-action" href="{{ url_for('public_page', slug=page.slug) }}" target="_blank">
               View ↗
