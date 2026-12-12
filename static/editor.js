@@ -86,12 +86,50 @@ document.addEventListener('DOMContentLoaded', () => {
       onDone(result.url); fileInput.value='';
     } catch (err) { alert(err.message || 'Image upload failed. Please try again.'); }
   }
-  $('#hero-image-upload')?.addEventListener('change', e => uploadImage(e.target, url => {
-    const field = document.querySelector('[name="image_url"]'); field.value=url; field.dispatchEvent(new Event('input',{bubbles:true}));
-  }));
-  $('#section-image-upload')?.addEventListener('change', e => uploadImage(e.target, url => {
-    if (selected >= 0) { updateSelected('image_url', url); $('#selected-image-url').value=url; }
-  }));
+
+$('#hero-image-upload')?.addEventListener('change', e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const localUrl = URL.createObjectURL(file);
+  const wrap = $('#hero-image-wrap');
+  const img = $('#hero-image');
+
+  wrap.hidden = false;
+  img.src = localUrl;
+
+  uploadImage(e.target, url => {
+    const field = document.querySelector('[name="image_url"]');
+    field.value = url;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    URL.revokeObjectURL(localUrl);
+  });
+});
+
+$('#section-image-upload')?.addEventListener('change', e => {
+  const file = e.target.files?.[0];
+  if (!file || selected < 0) return;
+
+  const localUrl = URL.createObjectURL(file);
+  const article = preview.querySelector(`[data-index="${selected}"]`);
+
+  if (article) {
+    let img = article.querySelector('.vb-section-preview-image');
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'vb-section-preview-image';
+      article.append(img);
+    }
+    img.src = localUrl;
+  }
+
+  uploadImage(e.target, url => {
+    updateSelected('image_url', url);
+    $('#selected-image-url').value = url;
+    URL.revokeObjectURL(localUrl);
+  });
+});
+
   form.addEventListener('submit', () => syncHidden());
   render();
 });
