@@ -257,7 +257,15 @@ def dashboard():
         for key in totals: totals[key] += page.metrics[key]
     totals['rate'] = round(totals['joins'] / totals['views'] * 100, 1) if totals['views'] else 0
     return render_template('dashboard.html', pages=pages, totals=totals)
+@app.get('/my-pages')
+@login_required
+def my_pages():
+    pages = Page.query.filter_by(user_id=current_user.id).order_by(Page.created_at.desc()).all()
 
+    for page in pages:
+        page.metrics = page_stats(page)
+
+    return render_template('my_pages.html', pages=pages)
 @app.route('/pages/new', methods=['GET', 'POST'])
 @login_required
 def new_page():
