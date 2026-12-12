@@ -85,6 +85,20 @@
               View ↗
             </a>
             {% endif %}
+
+            <form method="POST"
+                  action="{{ url_for('delete_page', slug=page.slug) }}"
+                  onsubmit="return confirm('Are you sure you want to permanently delete this landing page and its tracking data?');"
+                  style="display:inline;">
+
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <button type="submit"
+                      class="table-action"
+                      style="border:0;background:none;color:#dc2626;cursor:pointer;">
+                Delete ✕
+              </button>
+            </form>
           </td>
         </tr>
         {% endfor %}
