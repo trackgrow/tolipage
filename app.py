@@ -380,6 +380,73 @@ def page_asset(asset_id):
     if not asset: abort(404)
     return send_file(BytesIO(asset.data), mimetype=asset.content_type, download_name=asset.filename, max_age=86400)
 
+@app.post('/pages/<slug>/duplicate')
+@login_required
+def duplicate_landing_page(slug):
+    original = owned_page(slug)
+
+    try:
+        copy_title = f'{original.title} Copy'[:120]
+
+        duplicate = Page(
+            user_id=current_user.id,
+            title=copy_title,
+            slug=unique_slug(copy_title),
+            template=original.template,
+            headline=original.headline,
+            description=original.description,
+            button_text=original.button_text,
+            button_url=original.button_url,
+            background=original.background,
+            accent=original.accent,
+            image_url=original.image_url or '',
+            pixel_id=original.pixel_id or '',
+            sections_json=original.sections_json or '[]',
+            status='draft',
+            published_at=None
+        )
+
+        db.session.add(duplicate)
+        db.session.flush()
+
+        # Copy uploaded images with new asset IDs
+        assets = UploadedAsset.query.filter_by(
+            page_id=original.id
+        ).all()
+
+        for old_asset in assets:
+            new_asset = UploadedAsset(
+                page_id=duplicate.id,
+                filename=old_asset.filename,
+                content_type=old_asset.content_type,
+                data=old_asset.data
+            )
+
+            db.session.add(new_asset)
+            db.session.flush()
+
+            old_url = f'/media/{old_asset.id}'
+            new_url = f'/media/{new_asset.id}'
+
+            duplicate.image_url = (
+                duplicate.image_url or ''
+            ).replace(old_url, new_url)
+
+            duplicate.sections_json = (
+                duplicate.sections_json or '[]'
+            ).replace(old_url, new_url)
+
+        db.session.commit()
+
+        flash('Page duplicated successfully. Edit your new draft.', 'success')
+        return redirect(url_for('edit_page', slug=duplicate.slug))
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception('Page duplication failed')
+        flash('Could not duplicate this page.', 'danger')
+        return redirect(url_for('my_pages'))
+        
 @app.post('/pages/<slug>/publish')
 @login_required
 def publish_page(slug):
