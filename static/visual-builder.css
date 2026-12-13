@@ -183,3 +183,104 @@
     margin: 12px;
     padding: 20px 15px;
 }
+/* Tolipage editor: responsive sticky preview improvements */
+
+/* Desktop: keep the preview and inspector usable while scrolling */
+@media (min-width: 701px) {
+  .visual-builder .vb-canvas-area {
+    min-width: 0;
+  }
+
+  .visual-builder .vb-right {
+    position: sticky;
+    top: 66px;
+    align-self: start;
+    max-height: calc(100vh - 66px);
+    overflow: hidden;
+  }
+
+  .visual-builder .vb-inspector-scroll {
+    min-height: 0;
+    max-height: calc(100vh - 230px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Mobile: preview stays visible while properties are being edited */
+@media (max-width: 700px) {
+  .visual-builder .vb-workspace {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .visual-builder .vb-canvas-area {
+    position: sticky;
+    top: 58px;
+    z-index: 15;
+    width: 100%;
+    padding: 10px 9px;
+    background: #f3f5fa;
+    border-bottom: 1px solid #e5e8f0;
+  }
+
+  .visual-builder .vb-canvas-toolbar {
+    margin-bottom: 8px;
+  }
+
+  .visual-builder .vb-canvas-wrap {
+    min-height: 0;
+    max-height: 46vh;
+    overflow: auto;
+    align-items: flex-start;
+    padding: 0 0 5px;
+    overscroll-behavior: contain;
+  }
+
+  .visual-builder .vb-canvas {
+    min-height: 390px;
+    flex-shrink: 0;
+  }
+
+  .visual-builder .vb-canvas.mobile-mode {
+    width: 390px;
+    max-width: calc(100% - 8px);
+    min-height: 500px;
+    margin: 4px auto;
+    border: 5px solid #252b3b;
+    border-radius: 23px;
+  }
+
+  .visual-builder .vb-canvas.mobile-mode .vb-hero {
+    min-height: 350px;
+    padding: 22px 14px;
+  }
+
+  .visual-builder .vb-canvas.mobile-mode .vb-hero h1 {
+    font-size: 27px;
+  }
+
+  .visual-builder .vb-right {
+    position: relative;
+    z-index: 1;
+    display: block;
+    overflow: visible;
+    padding: 16px;
+  }
+
+  .visual-builder .vb-inspector-scroll {
+    display: block;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .visual-builder .vb-left {
+    position: relative;
+    z-index: 1;
+  }
+
+  .visual-builder .vb-status {
+    display: none;
+  }
+}
