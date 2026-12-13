@@ -10,13 +10,48 @@ document.addEventListener('DOMContentLoaded', () => {
   try { sections = JSON.parse(hidden.value || '[]'); } catch (_) { sections = []; }
   let selected = sections.length ? 0 : -1;
   const fields = {title:'.vb-page-brand', headline:'[data-live="headline"]', description:'[data-live="description"]', button:'[data-live="button"]'};
-  document.querySelectorAll('[data-preview]').forEach(el => el.addEventListener('input', () => {
-    const key = el.dataset.preview;
-    if (fields[key]) { const node = $(fields[key]); if (node) node.textContent = key === 'title' ? `✦ ${el.value}` : (key === 'button' ? `${el.value} ↗` : el.value); }
-    if (key === 'background') $('#live-preview').style.setProperty('--preview-bg', el.value);
-    if (key === 'accent') $('#live-preview').style.setProperty('--preview-accent', el.value);
-    if (key === 'image') { const wrap = $('#hero-image-wrap'), img = $('#hero-image'); wrap.hidden = !el.value; img.src = el.value; }
-  }));
+
+const fields = {
+  title: '.vb-page-brand',
+  headline: '[data-live="headline"]',
+  description: '[data-live="description"]',
+  button: '[data-live="button"]'
+};
+
+form.addEventListener('input', e => {
+  const el = e.target;
+  const key = el.dataset.preview;
+  if (!key) return;
+
+  if (fields[key]) {
+    const node = $(fields[key]);
+    if (node) {
+      node.textContent = key === 'title'
+        ? `✦ ${el.value}`
+        : key === 'button'
+          ? `${el.value} ↗`
+          : el.value;
+    }
+  }
+
+  if (key === 'background') {
+    $('#live-preview')?.style.setProperty('--preview-bg', el.value);
+  }
+
+  if (key === 'accent') {
+    $('#live-preview')?.style.setProperty('--preview-accent', el.value);
+  }
+
+  if (key === 'image') {
+    const wrap = $('#hero-image-wrap');
+    const img = $('#hero-image');
+    if (wrap && img) {
+      wrap.hidden = !el.value;
+      img.src = el.value;
+    }
+  }
+});
+
   function syncHidden(){ hidden.value = JSON.stringify(sections); $('#section-count').textContent = `${sections.length}/20`; }
   function drawPreview(){
     preview.innerHTML = '';
