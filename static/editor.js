@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let sections = [];
   try { sections = JSON.parse(hidden.value || '[]'); } catch (_) { sections = []; }
   let selected = sections.length ? 0 : -1;
-  const fields = {title:'.vb-page-brand', headline:'[data-live="headline"]', description:'[data-live="description"]', button:'[data-live="button"]'};
 
 const fields = {
   title: '.vb-page-brand',
