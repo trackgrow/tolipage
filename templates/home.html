@@ -104,4 +104,169 @@
 })();
 </script>
 <section class="cta-section shell"><div><div class="eyebrow">YOUR NEXT CAMPAIGN STARTS HERE</div><h2>Make every landing page<br>work a little smarter.</h2><p>Create your Tolipage workspace and publish your first page.</p><a class="btn btn-light" href="{{ url_for('register') }}">Create free account ↗</a></div></section>
+
+/* TOLIPAGE HOME PAGE - PREMIUM DARK THEME */
+
+body:has(.hero) {
+    background: #0b1020 !important;
+    color: #e8edf8 !important;
+}
+
+body:has(.hero) .topbar {
+    background: #111a2d !important;
+    border-bottom: 1px solid #293750 !important;
+}
+
+body:has(.hero) .footer {
+    background: #0b1020 !important;
+    border-top: 1px solid #293750 !important;
+    color: #94a3bd !important;
+}
+
+body:has(.hero) .hero,
+body:has(.hero) .section,
+body:has(.hero) .logo-strip,
+body:has(.hero) .split-section,
+body:has(.hero) .cta-section {
+    background: transparent !important;
+    color: #e8edf8 !important;
+}
+
+body:has(.hero) .hero h1,
+body:has(.hero) .section-heading h2,
+body:has(.hero) .split h2,
+body:has(.hero) .cta-section h2 {
+    color: #f4f6ff !important;
+}
+
+body:has(.hero) .hero-lead,
+body:has(.hero) .section-heading p,
+body:has(.hero) .split p,
+body:has(.hero) .cta-section p {
+    color: #a6b3ca !important;
+}
+
+body:has(.hero) .eyebrow {
+    color: #a99cff !important;
+}
+
+body:has(.hero) .logo-strip {
+    border-top: 1px solid #293750 !important;
+    border-bottom: 1px solid #293750 !important;
+}
+
+body:has(.hero) .logo-strip > span {
+    color: #8998b2 !important;
+}
+
+body:has(.hero) .logo-strip b {
+    color: #dce5f5 !important;
+}
+
+body:has(.hero) .feature-card {
+    background: #111a2d !important;
+    border: 1px solid #293750 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 30px #00000020 !important;
+}
+
+body:has(.hero) .feature-card h3 {
+    color: #f0f3ff !important;
+}
+
+body:has(.hero) .feature-card p {
+    color: #9eacc5 !important;
+}
+
+body:has(.hero) .flow-card {
+    background: #111a2d !important;
+    border: 1px solid #293750 !important;
+    box-shadow: 0 15px 40px #00000025 !important;
+}
+
+body:has(.hero) .flow-step b {
+    color: #edf2ff !important;
+}
+
+body:has(.hero) .flow-step small {
+    color: #94a3bd !important;
+}
+
+body:has(.hero) .flow-line {
+    background: #34435d !important;
+}
+
+body:has(.hero) .text-link {
+    color: #a99cff !important;
+}
+
+/* Pricing cards */
+body:has(.hero) #pricing .tp-price-card {
+    background: #111a2d !important;
+    border-color: #34435d !important;
+    color: #e8edf8 !important;
+}
+
+body:has(.hero) #pricing .tp-price-card.tp-recommended {
+    background: linear-gradient(180deg,#25234b,#111a2d) !important;
+    border-color: #8878ff !important;
+}
+
+body:has(.hero) #pricing .tp-price,
+body:has(.hero) #pricing .tp-plan-name {
+    color: #f4f6ff !important;
+}
+
+body:has(.hero) #pricing .tp-plan-desc,
+body:has(.hero) #pricing .tp-billed,
+body:has(.hero) #pricing .tp-pricing-note {
+    color: #a6b3ca !important;
+}
+
+body:has(.hero) #pricing .tp-price-card li {
+    color: #dce5f5 !important;
+    border-color: #293750 !important;
+}
+
+body:has(.hero) #pricing .tp-billing-switch {
+    background: #172238 !important;
+    border-color: #34435d !important;
+}
+
+body:has(.hero) #pricing .tp-billing-btn {
+    color: #dce5f5 !important;
+}
+
+body:has(.hero) #pricing .tp-billing-btn.active {
+    background: #6857ed !important;
+    color: #fff !important;
+}
+
+/* Hero dashboard preview */
+body:has(.hero) .dash-window {
+    box-shadow: 0 25px 70px #00000055 !important;
+}
+
+body:has(.hero) .cta-section {
+    background: linear-gradient(120deg,#211c49,#172b48) !important;
+    border: 1px solid #454078 !important;
+    border-radius: 22px !important;
+    padding: 45px !important;
+}
+
+body:has(.hero) .btn-ghost {
+    color: #e8edf8 !important;
+    border-color: #52617c !important;
+}
+
+body:has(.hero) .btn-ghost:hover {
+    background: #26334b !important;
+}
+
+@media(max-width:700px) {
+    body:has(.hero) .cta-section {
+        padding: 25px 18px !important;
+    }
+}
+
 {% endblock %}
