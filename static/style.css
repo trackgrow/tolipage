@@ -424,3 +424,48 @@ td small {
     border-color: #263149;
   }
 }
+/* ADMIN PANEL DARK BACKGROUND FIX */
+.app-shell.admin-dark {
+    background: #0b1020 !important;
+    color: #e8edf8 !important;
+    min-height: 100vh;
+    padding: 28px !important;
+    border-radius: 14px;
+}
+
+.app-shell.admin-dark .page-heading,
+.app-shell.admin-dark .content-heading {
+    color: #f4f6ff !important;
+}
+
+.app-shell.admin-dark .page-heading h1,
+.app-shell.admin-dark .content-heading h2 {
+    color: #f4f6ff !important;
+}
+
+.app-shell.admin-dark .table-wrap {
+    background: #111a2d !important;
+    border-color: #293750 !important;
+}
+
+.app-shell.admin-dark table,
+.app-shell.admin-dark tbody,
+.app-shell.admin-dark tr {
+    background: transparent !important;
+}
+
+.app-shell.admin-dark td {
+    color: #dce5f5 !important;
+    border-color: #293750 !important;
+}
+
+.app-shell.admin-dark th {
+    background: #17243a !important;
+    color: #aab8d0 !important;
+}
+
+@media(max-width:650px) {
+    .app-shell.admin-dark {
+        padding: 16px !important;
+    }
+}
