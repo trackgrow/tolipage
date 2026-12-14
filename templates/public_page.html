@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page.title|e }}</title>
     <meta name="description" content="{{ page.description|e }}">
+
+    {% set template = page.template|default('telegram')|lower %}
+    {% set is_telegram = template == 'telegram' %}
+    {% set cta_url = url_for('telegram_join', slug=page.slug) if is_telegram else (page.button_url or '#') %}
 
     {% if page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
     <script>
@@ -26,244 +29,155 @@
     {% endif %}
 
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Inter,Arial,sans-serif;background:{{ page.background|default('#f5f7fb') }};color:#172033}
+    .public-page{min-height:100vh;padding:35px 18px 60px}
+    .public-brand{max-width:1100px;margin:0 auto 35px;font-size:20px;font-weight:800}
+    .public-card{max-width:1050px;margin:auto;padding:55px 45px;border-radius:24px;background:#fff;box-shadow:0 15px 55px rgba(0,0,0,.08);display:flex;align-items:center;gap:40px}
+    .public-copy{flex:1}
+    .public-image{display:block;width:100%;max-width:440px;max-height:430px;object-fit:cover;border-radius:20px}
+    .public-eyebrow{font-size:12px;font-weight:800;letter-spacing:1.5px;color:{{ page.accent|default('#2563eb') }};margin-bottom:18px}
+    h1{font-size:clamp(32px,5vw,54px);line-height:1.12;margin-bottom:20px;letter-spacing:-1.5px}
+    .public-card p{font-size:17px;line-height:1.8;color:#647084;margin-bottom:28px}
+    .public-cta{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:16px 27px;border-radius:12px;background:{{ page.accent|default('#2563eb') }};color:white;text-decoration:none;font-weight:800;font-size:16px;transition:.2s}
+    .public-cta:hover{opacity:.88;transform:translateY(-2px)}
+    .public-trust{margin-top:22px;font-size:12px;color:#8791a2}
+    .public-extra-section{max-width:1050px;margin:22px auto;padding:35px;background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.05)}
+    .public-extra-section h2{font-size:27px;margin-bottom:13px}
+    .public-extra-section p{font-size:16px;color:#647084;line-height:1.8;margin-bottom:20px}
+    .public-extra-section .public-image{max-width:100%;max-height:350px;margin:20px auto}
+    .consent-panel{max-width:1050px;margin:25px auto 0;padding:22px;background:#fff;border:1px solid #e5e7eb;border-radius:15px}
+    .consent-panel p{font-size:14px;color:#647084;line-height:1.6;margin-bottom:15px}
+    .consent-buttons{display:flex;gap:10px;flex-wrap:wrap}
+    .consent-buttons button{padding:11px 22px;border:0;border-radius:9px;font-weight:700;cursor:pointer}
+    .consent-allow{background:{{ page.accent|default('#2563eb') }};color:#fff}
+    .consent-decline{background:#eef0f5;color:#30394b}
+    .public-footer{text-align:center;margin:35px auto 0;color:#8791a2;font-size:12px}
 
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            background: {{ page.background|default('#f5f7fb') }};
-            color: #172033;
-        }
+    /* TELEGRAM COMMUNITY */
+    .template-telegram .public-card{background:#101b30;color:#fff;border:1px solid #263958}
+    .template-telegram .public-card p{color:#bdc9dc}
+    .template-telegram .public-cta{border-radius:50px}
+    .template-telegram .public-trust{color:#a9b8ce}
 
-        .public-page {
-            min-height: 100vh;
-            padding: 35px 18px;
-            background: {{ page.background|default('#f5f7fb') }};
-        }
+    /* DIGITAL PRODUCT */
+    .template-digital .public-card{flex-direction:row-reverse;border-radius:8px}
+    .template-digital .public-cta{border-radius:6px}
+    .template-digital .public-extra-section{border-radius:8px;border-left:4px solid {{ page.accent|default('#2563eb') }}}
 
-        .public-brand {
-            max-width: 850px;
-            margin: 0 auto 25px;
-            font-size: 18px;
-            font-weight: 800;
-            text-align: center;
-        }
+    /* ONLINE COURSE */
+    .template-course .public-card{display:block;text-align:center;max-width:900px}
+    .template-course .public-card .public-image{margin:0 auto 30px;max-width:600px}
+    .template-course .public-copy{max-width:700px;margin:auto}
+    .template-course .public-extra-section{text-align:center;max-width:900px;border-radius:22px}
 
-        .public-card {
-            max-width: 650px;
-            margin: 0 auto;
-            padding: 35px 25px;
-            border-radius: 20px;
-            background: #ffffff;
-            text-align: center;
-            box-shadow: 0 12px 45px rgba(0,0,0,.08);
-        }
+    /* AGENCY */
+    .template-agency .public-card{background:#111827;color:#fff;border-radius:5px}
+    .template-agency .public-card p{color:#c4cbd7}
+    .template-agency .public-cta{border-radius:5px}
+    .template-agency .public-extra-section{border-radius:5px;border-left:4px solid {{ page.accent|default('#2563eb') }}}
 
-        .public-image {
-            display: block;
-            width: 100%;
-            max-height: 400px;
-            object-fit: cover;
-            border-radius: 14px;
-            margin-bottom: 25px;
-        }
+    /* BLANK PAGE */
+    .template-blank .public-card{box-shadow:none;border:1px solid #e5e7eb;border-radius:12px}
+    .template-blank .public-extra-section{box-shadow:none;border:1px solid #e5e7eb}
 
-        .public-eyebrow {
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-            margin-bottom: 15px;
-            opacity: .7;
-        }
-
-        h1 {
-            font-size: clamp(28px, 6vw, 44px);
-            line-height: 1.2;
-            margin-bottom: 16px;
-        }
-
-        .public-card > p {
-            font-size: 16px;
-            line-height: 1.7;
-            color: #647084;
-            margin-bottom: 25px;
-        }
-
-        .public-cta {
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            gap: 12px;
-            padding: 15px 27px;
-            border-radius: 10px;
-            background: {{ page.accent|default('#2563eb') }};
-            color: #ffffff;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 16px;
-            border: none;
-            cursor: pointer;
-        }
-
-        .public-cta:hover {
-            opacity: .9;
-        }
-
-        .public-trust {
-            margin-top: 22px;
-            font-size: 12px;
-            color: #8791a2;
-        }
-
-        .public-extra-section {
-            max-width: 650px;
-            margin: 22px auto;
-            padding: 30px 25px;
-            background: #ffffff;
-            border-radius: 18px;
-            text-align: center;
-            box-shadow: 0 8px 30px rgba(0,0,0,.05);
-        }
-
-        .public-extra-section h2 {
-            font-size: 25px;
-            margin-bottom: 12px;
-        }
-
-        .public-extra-section p {
-            color: #647084;
-            line-height: 1.7;
-            margin-bottom: 18px;
-        }
-
-        .consent-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        @media(max-width: 480px) {
-            .public-page {
-                padding: 22px 13px;
-            }
-
-            .public-card {
-                padding: 25px 18px;
-            }
-
-            .public-extra-section {
-                padding: 24px 18px;
-            }
-        }
+    @media(max-width:700px){
+        .public-page{padding:22px 13px 40px}
+        .public-brand{margin-bottom:22px}
+        .public-card,.template-digital .public-card{display:flex;flex-direction:column;padding:28px 20px;gap:25px;text-align:center}
+        .public-copy{width:100%}
+        .public-card .public-image{max-width:100%;max-height:300px}
+        h1{font-size:35px}
+        .public-card p{font-size:15px}
+        .public-extra-section{padding:25px 19px}
+        .public-extra-section h2{font-size:23px}
+        .public-cta{width:100%}
+    }
     </style>
 </head>
 
 <body>
+<section class="public-page template-{{ template if template in ['telegram','digital','course','agency','blank'] else 'telegram' }}">
 
-<section class="public-page">
+    <div class="public-brand">✦ {{ page.title|e }}</div>
 
-    <div class="public-brand">
-        ✦ {{ page.title }}
-    </div>
+    <main class="public-card">
 
-    <div class="public-card">
+        <div class="public-copy">
+            <div class="public-eyebrow">
+                {% if template == 'telegram' %}
+                    PRIVATE COMMUNITY · JOIN THE CONVERSATION
+                {% elif template == 'digital' %}
+                    DIGITAL PRODUCT · INSTANT ACCESS
+                {% elif template == 'course' %}
+                    ONLINE LEARNING · YOUR NEXT STEP
+                {% elif template == 'agency' %}
+                    CREATIVE PARTNER · GROW YOUR BUSINESS
+                {% else %}
+                    YOUR BRAND · YOUR STORY
+                {% endif %}
+            </div>
+
+            <h1>{{ page.headline|e }}</h1>
+            <p>{{ page.description|e }}</p>
+
+            <a class="public-cta" href="{{ cta_url|e }}"
+               {% if not is_telegram and page.button_url %}target="_blank" rel="noopener noreferrer"{% endif %}>
+                {{ page.button_text|e }} <span>↗</span>
+            </a>
+
+            <div class="public-trust">
+                {% if is_telegram %}
+                    Secure access · Community updates · Stay connected
+                {% elif template == 'digital' %}
+                    Digital access · Easy delivery · Learn at your pace
+                {% elif template == 'course' %}
+                    Learn step by step · Practical knowledge · Keep growing
+                {% elif template == 'agency' %}
+                    Professional service · Creative solutions · Let's work together
+                {% else %}
+                    Welcome · Explore · Get started
+                {% endif %}
+            </div>
+        </div>
 
         {% if page.image_url %}
-        <img class="public-image"
-             src="{{ page.image_url }}"
-             alt="">
+        <img class="public-image" src="{{ page.image_url|e }}" alt="{{ page.title|e }}">
         {% endif %}
 
-        <div class="public-eyebrow">
-            WELCOME · YOU'RE IN THE RIGHT PLACE
-        </div>
-
-        <h1>{{ page.headline }}</h1>
-
-        <p>{{ page.description }}</p>
-
-        <a class="public-cta"
-           href="{{ url_for('telegram_join', slug=page.slug) }}">
-            {{ page.button_text }}
-            <span>↗</span>
-        </a>
-
-        <div class="public-trust">
-            Simple access · Community updates · Stay connected
-        </div>
-
-    </div>
+    </main>
 
     {% for section in page.sections %}
-
     <article class="public-extra-section">
-
-        <span class="public-eyebrow">
-            {{ section.type|upper }}
-        </span>
-
-        <h2>{{ section.title }}</h2>
-
-        <p>{{ section.body }}</p>
+        <div class="public-eyebrow">{{ section.type|upper|e }}</div>
+        <h2>{{ section.title|e }}</h2>
+        <p>{{ section.body|e }}</p>
 
         {% if section.image_url %}
-        <img class="public-image"
-             src="{{ section.image_url }}"
-             alt="{{ section.title|e }}">
+        <img class="public-image" src="{{ section.image_url|e }}" alt="{{ section.title|e }}">
         {% endif %}
 
         {% if section.button_text %}
-        <a class="public-cta"
-           href="{{ url_for('telegram_join', slug=page.slug) }}">
-            {{ section.button_text }} ↗
+        <a class="public-cta" href="{{ cta_url|e }}"
+           {% if not is_telegram and page.button_url %}target="_blank" rel="noopener noreferrer"{% endif %}>
+            {{ section.button_text|e }} ↗
         </a>
         {% endif %}
-
     </article>
-
     {% endfor %}
 
-    
-{% if request.cookies.get('tp_tracking_consent') not in ['yes', 'no'] %}
+    {% if request.cookies.get('tp_tracking_consent') not in ['yes','no'] %}
+    <div class="consent-panel">
+        <p>We use optional advertising measurement to understand campaign performance. You can choose whether to allow it.</p>
+        <form method="post" action="{{ url_for('tracking_consent') }}" class="consent-buttons">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="consent-allow" name="consent" value="yes" type="submit">Allow</button>
+            <button class="consent-decline" name="consent" value="no" type="submit">No thanks</button>
+        </form>
+    </div>
+    {% endif %}
 
-<div class="consent-panel">
-    <p>
-        We use optional advertising measurement to understand
-        campaign performance. You can choose whether to allow it.
-    </p>
-
-    <form method="post"
-          action="{{ url_for('tracking_consent') }}"
-          class="consent-buttons">
-
-        <input type="hidden"
-               name="csrf_token"
-               value="{{ csrf_token() }}">
-
-        <button class="consent-allow"
-                name="consent"
-                value="yes"
-                type="submit">
-            Allow
-        </button>
-
-        <button class="consent-decline"
-                name="consent"
-                value="no"
-                type="submit">
-            No thanks
-        </button>
-    </form>
-</div>
-
-{% endif %}
-
-
+    <footer class="public-footer">Powered by Tolipage</footer>
 </section>
-
 </body>
 </html>
