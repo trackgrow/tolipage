@@ -284,3 +284,47 @@
     display: none;
   }
 }
+/* FINAL FIX: Dedicated full-screen Tolipage editor */
+body:has(.visual-builder) > .topbar {
+  display: none !important;
+}
+
+body:has(.visual-builder) > .footer {
+  display: none !important;
+}
+
+.visual-builder .vb-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+@media (max-width: 700px) {
+  .visual-builder .vb-canvas-area {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 58px;
+    z-index: 90;
+    align-self: stretch;
+    max-width: 100%;
+  }
+
+  .visual-builder .vb-canvas-wrap {
+    max-height: min(38vh, 280px);
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .visual-builder .vb-canvas {
+    min-height: 360px;
+  }
+
+  .visual-builder .vb-canvas.mobile-mode {
+    min-height: 450px;
+  }
+
+  .visual-builder .vb-right {
+    position: relative;
+    z-index: 1;
+  }
+}
