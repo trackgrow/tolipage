@@ -1,0 +1,47 @@
+/* Tolipage template-specific preview skins. Existing editor controls are untouched. */
+.visual-builder .vb-canvas.template-telegram .vb-hero {
+  background: radial-gradient(ellipse at 82% 20%, color-mix(in srgb, var(--preview-accent) 30%, transparent), transparent 42%);
+}
+.visual-builder .vb-canvas.template-telegram .vb-kicker { color: #9edcff; }
+.visual-builder .vb-canvas.template-telegram .vb-preview-cta { border-radius: 999px; }
+.visual-builder .vb-canvas.template-telegram .vb-preview-section.is-feature { border-radius: 18px; }
+
+.visual-builder .vb-canvas.template-digital .vb-hero {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--preview-accent) 22%, transparent), transparent 68%);
+}
+.visual-builder .vb-canvas.template-digital .vb-hero-copy { max-width: 570px; }
+.visual-builder .vb-canvas.template-digital .vb-preview-cta { border-radius: 5px; box-shadow: 0 8px 24px color-mix(in srgb, var(--preview-accent) 28%, transparent); }
+.visual-builder .vb-canvas.template-digital .vb-preview-section { text-align: left; border-radius: 8px; }
+
+.visual-builder .vb-canvas.template-course .vb-hero {
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--preview-accent) 25%, transparent), transparent 65%);
+  text-align: center;
+}
+.visual-builder .vb-canvas.template-course .vb-hero-copy { margin: 0 auto; }
+.visual-builder .vb-canvas.template-course .vb-preview-section { max-width: 650px; border-radius: 18px; }
+.visual-builder .vb-canvas.template-course .vb-preview-section.is-feature { text-align: left; }
+
+.visual-builder .vb-canvas.template-agency .vb-hero {
+  justify-content: flex-start;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--preview-accent) 20%, transparent), transparent 72%);
+}
+.visual-builder .vb-canvas.template-agency .vb-kicker { color: #c4b5fd; }
+.visual-builder .vb-canvas.template-agency .vb-preview-cta { border-radius: 4px; }
+.visual-builder .vb-canvas.template-agency .vb-preview-section { text-align: left; border-radius: 8px; }
+
+.visual-builder .vb-canvas.template-blank .vb-hero {
+  min-height: 330px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--preview-accent) 12%, transparent), transparent);
+}
+.visual-builder .vb-canvas.template-blank .vb-kicker { opacity: .7; }
+
+/* Keep each template layout readable in the narrow device preview. */
+@media (max-width: 700px) {
+  .visual-builder .vb-canvas.template-agency .vb-hero,
+  .visual-builder .vb-canvas.template-course .vb-hero {
+    text-align: center;
+    justify-content: center;
+  }
+  .visual-builder .vb-canvas.template-agency .vb-preview-section,
+  .visual-builder .vb-canvas.template-digital .vb-preview-section { text-align: center; }
+}
