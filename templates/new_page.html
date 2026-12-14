@@ -1,8 +1,380 @@
-{% extends "base.html" %}{% block title %}Create a page — Tolipage{% endblock %}
-{% block content %}<section class="app-shell narrow"><div class="page-heading"><div><div class="eyebrow">PAGE BUILDER</div><h1>Create a landing page</h1><p>Choose a starting layout. You can customize the content next.</p></div><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Cancel</a></div><form method="post" class="panel form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Page name<input name="title" maxlength="120" placeholder="e.g. Trading Community" required></label><div class="tp-template-picker"><span class="tp-template-title">Choose a starting layout</span><div class="tp-template-grid">
-<label class="tp-template-card"><input type="radio" name="template" value="telegram" checked><span class="tp-template-icon">✈</span><b>Telegram</b><small>Community & channel</small></label>
-<label class="tp-template-card"><input type="radio" name="template" value="digital"><span class="tp-template-icon">✦</span><b>Digital product</b><small>eBooks & downloads</small></label>
-<label class="tp-template-card"><input type="radio" name="template" value="course"><span class="tp-template-icon">▣</span><b>Online course</b><small>Lessons & learning</small></label>
-<label class="tp-template-card"><input type="radio" name="template" value="agency"><span class="tp-template-icon">◈</span><b>Agency</b><small>Services & leads</small></label>
-<label class="tp-template-card"><input type="radio" name="template" value="blank"><span class="tp-template-icon">＋</span><b>Blank page</b><small>Start from scratch</small></label>
-</div></div><button class="btn btn-primary" type="submit">Create page →</button></form></section>{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Create Page · Tolipage{% endblock %}
+{% block content %}
+
+<style>
+.tp-create {
+    max-width: 1180px;
+    margin: 35px auto 65px;
+    padding: 0 22px;
+    color: #edf0ff;
+}
+.tp-create-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 25px 10px 38px;
+}
+.tp-create-hero:after {
+    content: "✧";
+    position: absolute;
+    right: 8%;
+    top: 0;
+    font-size: 150px;
+    color: #6650ef;
+    opacity: .12;
+    pointer-events: none;
+}
+.tp-create-tag {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 30px;
+    background: #211b43;
+    color: #c19aff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+.tp-create-hero h1 {
+    margin: 18px 0 10px;
+    font-size: clamp(32px,5vw,52px);
+    line-height: 1.12;
+    letter-spacing: -2px;
+    color: #fff;
+}
+.tp-create-hero h1 span {
+    background: linear-gradient(90deg,#8066ff,#db65ed);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.tp-create-hero p {
+    color: #aab5d0;
+    font-size: 16px;
+    margin: 0;
+}
+.tp-create-cancel {
+    float: right;
+    padding: 11px 18px;
+    border: 1px solid #35415f;
+    border-radius: 11px;
+    color: #e1e7f8;
+    text-decoration: none;
+    background: #151e33;
+}
+.tp-create-panel {
+    padding: 27px;
+    border: 1px solid #293653;
+    border-radius: 22px;
+    background: linear-gradient(145deg,#121c32,#0e172a);
+    box-shadow: 0 20px 55px #0003;
+    margin-bottom: 15px;
+}
+.tp-create-step {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.tp-create-number {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg,#6335d9,#963fff);
+    color: white;
+    font-size: 20px;
+    font-weight: 800;
+}
+.tp-create-step h2 {
+    color: #f5f6ff;
+    font-size: 20px;
+    margin: 0 0 5px;
+}
+.tp-create-step p {
+    color: #9ba9c5;
+    font-size: 13px;
+    margin: 0;
+}
+.tp-create-input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 58px;
+    padding: 0 19px;
+    border: 1px solid #39486a;
+    border-radius: 15px;
+    outline: none;
+    background: #0b1428;
+    color: #fff;
+    font-size: 15px;
+}
+.tp-create-input:focus {
+    border-color: #9874ff;
+    box-shadow: 0 0 0 3px #9270ff20;
+}
+.tp-create-input::placeholder {
+    color: #8290b0;
+}
+.tp-create-divider {
+    height: 1px;
+    background: #293653;
+    margin: 27px 0;
+}
+.tp-create-grid {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 13px;
+}
+.tp-create-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 205px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 17px 10px;
+    box-sizing: border-box;
+    border: 1px solid #354367;
+    border-radius: 17px;
+    background: linear-gradient(145deg,#1a2340,#111a30);
+    cursor: pointer;
+    overflow: hidden;
+    transition: .2s ease;
+}
+.tp-create-card:hover {
+    transform: translateY(-4px);
+    border-color: #8d70ff;
+}
+.tp-create-card:has(input:checked) {
+    border: 2px solid #a64dff;
+    background: linear-gradient(145deg,#25265a,#171d42);
+    box-shadow: 0 0 0 3px #974cff20,0 12px 35px #5429b733;
+}
+.tp-create-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+.tp-create-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    margin-bottom: 15px;
+    border-radius: 17px;
+    background: #272b5d;
+    color: #a9a1ff;
+    font-size: 30px;
+}
+.tp-create-card:nth-child(2) .tp-create-icon {
+    background: #302052;
+    color: #c17cff;
+}
+.tp-create-card:nth-child(3) .tp-create-icon {
+    background: #183a69;
+    color: #63a6ff;
+}
+.tp-create-card:nth-child(4) .tp-create-icon {
+    background: #10414d;
+    color: #48e0df;
+}
+.tp-create-card:nth-child(5) .tp-create-icon {
+    background: #3b3024;
+    color: #ffc36b;
+}
+.tp-create-card b {
+    color: #f6f6ff;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+.tp-create-card small {
+    color: #b0bbd5;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.tp-create-check {
+    display: none;
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    background: #9149ff;
+    color: #fff;
+    font-weight: 800;
+    line-height: 25px;
+}
+.tp-create-card:has(input:checked) .tp-create-check {
+    display: block;
+}
+.tp-create-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 20px 25px;
+    border: 1px solid #293653;
+    border-radius: 18px;
+    background: #111b30;
+}
+.tp-create-bottom p {
+    color: #aab5ce;
+    font-size: 13px;
+    margin: 0;
+}
+.tp-create-submit {
+    border: 0;
+    border-radius: 13px;
+    padding: 15px 24px;
+    background: linear-gradient(110deg,#6638ef,#a13cff);
+    color: white;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 8px 25px #7543ed45;
+}
+.tp-create-submit:hover {
+    filter: brightness(1.12);
+    transform: translateY(-2px);
+}
+@media(max-width:850px) {
+    .tp-create-grid {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+}
+@media(max-width:560px) {
+    .tp-create {
+        padding: 0 12px;
+        margin-top: 20px;
+    }
+    .tp-create-hero {
+        padding: 15px 3px 25px;
+    }
+    .tp-create-hero h1 {
+        font-size: 32px;
+        letter-spacing: -1px;
+    }
+    .tp-create-hero p {
+        font-size: 13px;
+        max-width: 270px;
+    }
+    .tp-create-panel {
+        padding: 19px 13px;
+    }
+    .tp-create-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 10px;
+    }
+    .tp-create-card {
+        min-height: 165px;
+        padding: 13px 7px;
+    }
+    .tp-create-bottom {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 18px;
+    }
+    .tp-create-submit {
+        width: 100%;
+    }
+}
+</style>
+
+<section class="tp-create">
+
+    <div class="tp-create-hero">
+        <a class="tp-create-cancel" href="{{ url_for('dashboard') }}">Cancel</a>
+        <div class="tp-create-tag">✦ PAGE BUILDER</div>
+        <h1>Create a <span>landing page</span></h1>
+        <p>Bring your ideas to life. Choose a design and customize your page.</p>
+    </div>
+
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="tp-create-panel">
+            <div class="tp-create-step">
+                <div class="tp-create-number">01</div>
+                <div>
+                    <h2>Name your page</h2>
+                    <p>Give your landing page a name that helps you identify it.</p>
+                </div>
+            </div>
+
+            <input class="tp-create-input"
+                   name="title"
+                   maxlength="120"
+                   placeholder="✎  e.g. Trading Community"
+                   required>
+
+            <div class="tp-create-divider"></div>
+
+            <div class="tp-create-step">
+                <div class="tp-create-number">02</div>
+                <div>
+                    <h2>Choose your starting layout</h2>
+                    <p>Select a template. You can customize everything in the editor later.</p>
+                </div>
+            </div>
+
+            <div class="tp-create-grid">
+
+                <label class="tp-create-card">
+                    <input type="radio" name="template" value="telegram" checked>
+                    <span class="tp-create-check">✓</span>
+                    <span class="tp-create-icon">✈</span>
+                    <b>Telegram</b>
+                    <small>Community & channels</small>
+                </label>
+
+                <label class="tp-create-card">
+                    <input type="radio" name="template" value="digital">
+                    <span class="tp-create-check">✓</span>
+                    <span class="tp-create-icon">✦</span>
+                    <b>Digital Product</b>
+                    <small>eBooks & downloads</small>
+                </label>
+
+                <label class="tp-create-card">
+                    <input type="radio" name="template" value="course">
+                    <span class="tp-create-check">✓</span>
+                    <span class="tp-create-icon">▶</span>
+                    <b>Online Course</b>
+                    <small>Lessons & learning</small>
+                </label>
+
+                <label class="tp-create-card">
+                    <input type="radio" name="template" value="agency">
+                    <span class="tp-create-check">✓</span>
+                    <span class="tp-create-icon">◇</span>
+                    <b>Agency</b>
+                    <small>Services & leads</small>
+                </label>
+
+                <label class="tp-create-card">
+                    <input type="radio" name="template" value="blank">
+                    <span class="tp-create-check">✓</span>
+                    <span class="tp-create-icon">＋</span>
+                    <b>Blank Page</b>
+                    <small>Build from scratch</small>
+                </label>
+
+            </div>
+        </div>
+
+        <div class="tp-create-bottom">
+            <p>✦ You can change your content in the next step.</p>
+            <button class="tp-create-submit" type="submit">
+                Continue to Editor →
+            </button>
+        </div>
+
+    </form>
+</section>
+
+{% endblock %}
