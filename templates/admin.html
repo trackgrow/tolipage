@@ -1,2 +1,242 @@
-{% extends "base.html" %}{% block title %}Admin — Tolipage{% endblock %}
-{% block content %}<section class="app-shell"><div class="page-heading"><div><div class="eyebrow">CONTROL CENTER</div><h1>Admin dashboard</h1><p>Manage early access users and pages.</p></div><span class="status published">ADMIN</span></div><div class="content-heading"><div><h2>Users</h2><p>{{ users|length }} registered accounts</p></div></div><div class="table-wrap"><table><thead><tr><th>NAME</th><th>EMAIL</th><th>ROLE</th><th>JOINED</th><th>UPDATE ROLE</th></tr></thead><tbody>{% for user in users %}<tr><td>{{ user.name }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td><td>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</td><td>{% if user.id != current_user.id %}<form method="post" action="{{ url_for('admin_role', user_id=user.id) }}" class="role-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="role"><option value="user" {{ 'selected' if user.role == 'user' }}>User</option><option value="admin" {{ 'selected' if user.role == 'admin' }}>Admin</option></select><button class="btn btn-small btn-ghost">Save</button></form>{% else %}Current account{% endif %}</td></tr>{% endfor %}</tbody></table></div><div class="content-heading"><div><h2>Pages</h2><p>{{ pages|length }} pages across all accounts</p></div></div><div class="table-wrap"><table><thead><tr><th>PAGE</th><th>OWNER</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{% for page in pages %}<tr><td>{{ page.title }}<br><small>{{ page.slug }}</small></td><td>{{ page.owner.email }}</td><td><span class="status {{ page.status }}">{{ page.status }}</span></td><td>{{ page.created_at.strftime('%d %b %Y') if page.created_at else '—' }}</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Tolipage{% endblock %}
+
+{% block head %}
+<style>
+.admin-dark {
+    color: #e8edf8;
+    padding-bottom: 35px;
+}
+.admin-dark .page-heading {
+    margin-bottom: 28px;
+}
+.admin-dark .page-heading h1 {
+    color: #f4f6ff;
+}
+.admin-dark .page-heading p,
+.admin-dark .content-heading p {
+    color: #94a3bd;
+}
+.admin-dark .eyebrow {
+    color: #a99cff;
+}
+.admin-dark .status.published {
+    background: #173b37;
+    color: #55dfb0;
+    border: 1px solid #286052;
+}
+.admin-dark .admin-stat {
+    background: linear-gradient(135deg,#17233a,#111a2d);
+    border: 1px solid #293750;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 22px;
+}
+.admin-dark .admin-stat small {
+    color: #96a5bf;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+.admin-dark .admin-stat h2 {
+    color: #f4f6ff;
+    font-size: 29px;
+    margin: 9px 0 0;
+}
+.admin-dark .content-heading {
+    margin: 28px 0 14px;
+}
+.admin-dark .content-heading h2 {
+    color: #f0f3ff;
+}
+.admin-dark .table-wrap {
+    background: #111a2d;
+    border: 1px solid #293750;
+    border-radius: 13px;
+    overflow-x: auto;
+}
+.admin-dark table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 720px;
+}
+.admin-dark th {
+    background: #17243a;
+    color: #9eacc5;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-align: left;
+    padding: 15px;
+    border-bottom: 1px solid #293750;
+}
+.admin-dark td {
+    color: #dce5f5;
+    font-size: 12px;
+    padding: 15px;
+    border-bottom: 1px solid #25334a;
+}
+.admin-dark tbody tr:last-child td {
+    border-bottom: 0;
+}
+.admin-dark tbody tr:hover {
+    background: #18263d;
+}
+.admin-dark td small {
+    color: #8494b0;
+}
+.admin-dark .role-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.admin-dark select {
+    background: #0b1425;
+    color: #e8edf8;
+    border: 1px solid #394a66;
+    border-radius: 7px;
+    padding: 8px;
+    font-size: 11px;
+}
+.admin-dark .role-form button {
+    background: #6857ed;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    padding: 9px 13px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.admin-dark .role-form button:hover {
+    background: #7969ff;
+}
+.admin-dark .status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #26334b;
+    color: #cbd5e8;
+    font-size: 10px;
+    font-weight: 800;
+}
+.admin-dark .empty-row {
+    text-align: center;
+    color: #94a3bd;
+    padding: 25px;
+}
+@media(max-width:650px) {
+    .admin-dark .page-heading h1 {
+        font-size: 25px;
+    }
+    .admin-dark .admin-stat {
+        padding: 16px;
+    }
+    .admin-dark .table-wrap {
+        margin-bottom: 18px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="app-shell admin-dark">
+
+    <div class="page-heading">
+        <div>
+            <div class="eyebrow">CONTROL CENTER / ADMIN</div>
+            <h1>Admin dashboard</h1>
+            <p>Manage users, permissions and all landing pages.</p>
+        </div>
+        <span class="status published">ADMIN ACCESS</span>
+    </div>
+
+    <div class="admin-stat">
+        <small>TOTAL REGISTERED USERS</small>
+        <h2>{{ users|length }}</h2>
+    </div>
+
+    <div class="content-heading">
+        <div>
+            <h2>Users Management</h2>
+            <p>{{ users|length }} registered accounts</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>NAME</th>
+                    <th>EMAIL</th>
+                    <th>ROLE</th>
+                    <th>JOINED</th>
+                    <th>UPDATE ROLE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.email }}</td>
+                    <td><span class="status">{{ user.role }}</span></td>
+                    <td>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</td>
+                    <td>
+                        {% if user.id != current_user.id %}
+                        <form method="post" action="{{ url_for('admin_role', user_id=user.id) }}" class="role-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="role">
+                                <option value="user" {{ 'selected' if user.role == 'user' }}>User</option>
+                                <option value="admin" {{ 'selected' if user.role == 'admin' }}>Admin</option>
+                            </select>
+                            <button type="submit">Save</button>
+                        </form>
+                        {% else %}
+                        <span>Current account</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-row">No users found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="content-heading">
+        <div>
+            <h2>All Landing Pages</h2>
+            <p>{{ pages|length }} pages across all accounts</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>PAGE</th>
+                    <th>OWNER</th>
+                    <th>STATUS</th>
+                    <th>CREATED</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for page in pages %}
+                <tr>
+                    <td>
+                        <strong>{{ page.title }}</strong><br>
+                        <small>{{ page.slug }}</small>
+                    </td>
+                    <td>{{ page.owner.email }}</td>
+                    <td><span class="status {{ page.status }}">{{ page.status }}</span></td>
+                    <td>{{ page.created_at.strftime('%d %b %Y') if page.created_at else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty-row">No pages found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+{% endblock %}
