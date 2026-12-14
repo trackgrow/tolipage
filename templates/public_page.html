@@ -1,183 +1,448 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page.title|e }}</title>
-    <meta name="description" content="{{ page.description|e }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page.title|e }}</title>
+  <meta name="description" content="{{ page.description|e }}">
+  <meta name="theme-color" content="#080d1b">
 
-    {% set template = page.template|default('telegram')|lower %}
-    {% set is_telegram = template == 'telegram' %}
-    {% set cta_url = url_for('telegram_join', slug=page.slug) if is_telegram else (page.button_url or '#') %}
-
-    {% if page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
-    <script>
+  {% if page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
+  <script>
     !function(f,b,e,v,n,t,s){
-        if(f.fbq)return;
-        n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;
-        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
-        t=b.createElement(e);t.async=!0;t.src=v;
-        s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s)
+      if(f.fbq)return;
+      n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;
+      n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];
+      t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)
     }(window,document,'script',
     'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init','{{ page.pixel_id|e }}');
-    fbq('track','PageView');
-    </script>
-    {% endif %}
 
-    <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Inter,Arial,sans-serif;background:{{ page.background|default('#f5f7fb') }};color:#172033}
-    .public-page{min-height:100vh;padding:35px 18px 60px}
-    .public-brand{max-width:1100px;margin:0 auto 35px;font-size:20px;font-weight:800}
-    .public-card{max-width:1050px;margin:auto;padding:55px 45px;border-radius:24px;background:#fff;box-shadow:0 15px 55px rgba(0,0,0,.08);display:flex;align-items:center;gap:40px}
-    .public-copy{flex:1}
-    .public-image{display:block;width:100%;max-width:440px;max-height:430px;object-fit:cover;border-radius:20px}
-    .public-eyebrow{font-size:12px;font-weight:800;letter-spacing:1.5px;color:{{ page.accent|default('#2563eb') }};margin-bottom:18px}
-    h1{font-size:clamp(32px,5vw,54px);line-height:1.12;margin-bottom:20px;letter-spacing:-1.5px}
-    .public-card p{font-size:17px;line-height:1.8;color:#647084;margin-bottom:28px}
-    .public-cta{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:16px 27px;border-radius:12px;background:{{ page.accent|default('#2563eb') }};color:white;text-decoration:none;font-weight:800;font-size:16px;transition:.2s}
-    .public-cta:hover{opacity:.88;transform:translateY(-2px)}
-    .public-trust{margin-top:22px;font-size:12px;color:#8791a2}
-    .public-extra-section{max-width:1050px;margin:22px auto;padding:35px;background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.05)}
-    .public-extra-section h2{font-size:27px;margin-bottom:13px}
-    .public-extra-section p{font-size:16px;color:#647084;line-height:1.8;margin-bottom:20px}
-    .public-extra-section .public-image{max-width:100%;max-height:350px;margin:20px auto}
-    .consent-panel{max-width:1050px;margin:25px auto 0;padding:22px;background:#fff;border:1px solid #e5e7eb;border-radius:15px}
-    .consent-panel p{font-size:14px;color:#647084;line-height:1.6;margin-bottom:15px}
-    .consent-buttons{display:flex;gap:10px;flex-wrap:wrap}
-    .consent-buttons button{padding:11px 22px;border:0;border-radius:9px;font-weight:700;cursor:pointer}
-    .consent-allow{background:{{ page.accent|default('#2563eb') }};color:#fff}
-    .consent-decline{background:#eef0f5;color:#30394b}
-    .public-footer{text-align:center;margin:35px auto 0;color:#8791a2;font-size:12px}
+    fbq('init', '{{ page.pixel_id|e }}');
+    fbq('track', 'PageView');
+  </script>
+  {% endif %}
 
-    /* TELEGRAM COMMUNITY */
-    .template-telegram .public-card{background:#101b30;color:#fff;border:1px solid #263958}
-    .template-telegram .public-card p{color:#bdc9dc}
-    .template-telegram .public-cta{border-radius:50px}
-    .template-telegram .public-trust{color:#a9b8ce}
+  {% set template = page.template|default('telegram')|lower %}
+  {% set is_telegram = template == 'telegram' %}
+  {% set cta_url = url_for('telegram_join', slug=page.slug) if is_telegram else (page.button_url or '#') %}
+
+  <style>
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:Inter,Arial,sans-serif;
+      background:#080d1b;
+      color:#f8fafc;
+      min-height:100vh;
+    }
+    a{color:inherit;text-decoration:none}
+    button{font:inherit}
+    .page{
+      min-height:100vh;
+      overflow:hidden;
+      position:relative;
+      background:
+        radial-gradient(ellipse at 15% 5%,rgba(109,93,252,.22),transparent 38%),
+        radial-gradient(ellipse at 90% 70%,rgba(14,165,233,.12),transparent 35%),
+        #080d1b;
+    }
+    .topbar{
+      width:min(1120px,92%);
+      margin:auto;
+      padding:25px 0;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .brand{
+      font-size:19px;
+      font-weight:850;
+      letter-spacing:-.5px;
+    }
+    .brand-mark{
+      display:inline-grid;
+      place-items:center;
+      width:34px;height:34px;
+      border-radius:11px;
+      margin-right:8px;
+      background:linear-gradient(135deg,#806bff,#4c39d9);
+      vertical-align:middle;
+    }
+    .top-label{
+      color:#aab4c8;
+      font-size:12px;
+      border:1px solid #27324a;
+      padding:8px 12px;
+      border-radius:30px;
+    }
+    .hero{
+      width:min(900px,92%);
+      margin:55px auto 75px;
+      text-align:center;
+      position:relative;
+    }
+    .eyebrow{
+      display:inline-block;
+      padding:9px 15px;
+      border:1px solid rgba(139,124,255,.35);
+      background:rgba(109,93,252,.12);
+      color:#bdb4ff;
+      border-radius:30px;
+      font-size:12px;
+      font-weight:750;
+      letter-spacing:1.3px;
+      text-transform:uppercase;
+      margin-bottom:24px;
+    }
+    h1{
+      max-width:850px;
+      margin:0 auto;
+      font-size:clamp(38px,7vw,70px);
+      line-height:1.06;
+      letter-spacing:-2.8px;
+      font-weight:900;
+    }
+    .gradient-text{
+      background:linear-gradient(90deg,#a99cff,#63d5ff);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+    .description{
+      max-width:650px;
+      margin:24px auto 0;
+      color:#aab5ca;
+      font-size:17px;
+      line-height:1.8;
+    }
+    .hero-image{
+      display:block;
+      width:min(680px,100%);
+      max-height:390px;
+      object-fit:cover;
+      margin:35px auto 0;
+      border-radius:22px;
+      border:1px solid #29344c;
+      box-shadow:0 25px 80px rgba(0,0,0,.35);
+    }
+    .main-cta{
+      display:inline-flex;
+      justify-content:center;
+      align-items:center;
+      gap:10px;
+      margin-top:32px;
+      padding:17px 29px;
+      border-radius:13px;
+      color:#fff;
+      background:var(--accent,#6d5dfc);
+      font-size:16px;
+      font-weight:800;
+      box-shadow:0 12px 35px rgba(109,93,252,.25);
+      transition:.2s;
+    }
+    .main-cta:hover{
+      transform:translateY(-3px);
+      filter:brightness(1.12);
+    }
+    .trust{
+      margin-top:17px;
+      color:#77849c;
+      font-size:12px;
+    }
+    .sections{
+      width:min(900px,92%);
+      margin:0 auto 80px;
+      display:grid;
+      gap:18px;
+    }
+    .section-card{
+      padding:30px;
+      border:1px solid #27334b;
+      border-radius:20px;
+      background:rgba(18,27,46,.82);
+      text-align:left;
+    }
+    .section-card h2{
+      margin:0 0 12px;
+      font-size:25px;
+      letter-spacing:-.6px;
+    }
+    .section-card p{
+      color:#aab5ca;
+      line-height:1.8;
+      margin:0;
+      white-space:pre-line;
+    }
+    .section-image{
+      width:100%;
+      max-height:340px;
+      object-fit:cover;
+      border-radius:14px;
+      margin:18px 0;
+    }
+    .section-cta{
+      display:inline-block;
+      margin-top:20px;
+      padding:12px 20px;
+      background:var(--accent,#6d5dfc);
+      color:white;
+      border-radius:10px;
+      font-weight:750;
+    }
+    .footer{
+      text-align:center;
+      padding:25px 15px 35px;
+      color:#64718a;
+      font-size:12px;
+      border-top:1px solid #202b40;
+    }
+    .footer strong{color:#9ba8c0}
 
     /* DIGITAL PRODUCT */
-    .template-digital .public-card{flex-direction:row-reverse;border-radius:8px}
-    .template-digital .public-cta{border-radius:6px}
-    .template-digital .public-extra-section{border-radius:8px;border-left:4px solid {{ page.accent|default('#2563eb') }}}
+    .page.digital{
+      background:
+        radial-gradient(ellipse at 50% 0%,rgba(16,185,129,.18),transparent 45%),
+        #071411;
+    }
+    .digital .eyebrow{
+      color:#6ee7b7;
+      background:rgba(16,185,129,.1);
+      border-color:rgba(16,185,129,.3);
+    }
+    .digital h1{font-size:clamp(38px,6vw,64px)}
+    .digital .main-cta,.digital .section-cta{
+      background:linear-gradient(135deg,#059669,#10b981);
+    }
+    .digital .section-card{
+      background:#0d211b;
+      border-color:#1d4939;
+    }
 
     /* ONLINE COURSE */
-    .template-course .public-card{display:block;text-align:center;max-width:900px}
-    .template-course .public-card .public-image{margin:0 auto 30px;max-width:600px}
-    .template-course .public-copy{max-width:700px;margin:auto}
-    .template-course .public-extra-section{text-align:center;max-width:900px;border-radius:22px}
+    .page.course{
+      background:
+        radial-gradient(ellipse at 85% 10%,rgba(245,158,11,.17),transparent 40%),
+        #15100a;
+    }
+    .course .eyebrow{
+      color:#fcd34d;
+      background:rgba(245,158,11,.1);
+      border-color:rgba(245,158,11,.3);
+    }
+    .course .gradient-text{
+      background:linear-gradient(90deg,#fbbf24,#fb923c);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+    .course .main-cta,.course .section-cta{
+      background:linear-gradient(135deg,#d97706,#f59e0b);
+      color:#211406;
+    }
+    .course .section-card{
+      background:#21190e;
+      border-color:#59401e;
+    }
 
     /* AGENCY */
-    .template-agency .public-card{background:#111827;color:#fff;border-radius:5px}
-    .template-agency .public-card p{color:#c4cbd7}
-    .template-agency .public-cta{border-radius:5px}
-    .template-agency .public-extra-section{border-radius:5px;border-left:4px solid {{ page.accent|default('#2563eb') }}}
+    .page.agency{
+      background:
+        radial-gradient(ellipse at 10% 5%,rgba(14,165,233,.2),transparent 40%),
+        #07111c;
+    }
+    .agency .eyebrow{
+      color:#7dd3fc;
+      background:rgba(14,165,233,.1);
+      border-color:rgba(14,165,233,.3);
+    }
+    .agency .gradient-text{
+      background:linear-gradient(90deg,#38bdf8,#818cf8);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+    .agency .main-cta,.agency .section-cta{
+      background:linear-gradient(135deg,#0284c7,#4f46e5);
+    }
+    .agency .section-card{
+      background:#0c1d2c;
+      border-color:#24435b;
+    }
 
     /* BLANK PAGE */
-    .template-blank .public-card{box-shadow:none;border:1px solid #e5e7eb;border-radius:12px}
-    .template-blank .public-extra-section{box-shadow:none;border:1px solid #e5e7eb}
-
-    @media(max-width:700px){
-        .public-page{padding:22px 13px 40px}
-        .public-brand{margin-bottom:22px}
-        .public-card,.template-digital .public-card{display:flex;flex-direction:column;padding:28px 20px;gap:25px;text-align:center}
-        .public-copy{width:100%}
-        .public-card .public-image{max-width:100%;max-height:300px}
-        h1{font-size:35px}
-        .public-card p{font-size:15px}
-        .public-extra-section{padding:25px 19px}
-        .public-extra-section h2{font-size:23px}
-        .public-cta{width:100%}
+    .page.blank{
+      background:var(--page-background,#080d1b);
     }
-    </style>
+    .blank .eyebrow{display:none}
+    .blank .hero{margin-top:80px}
+
+    .consent{
+      position:fixed;
+      z-index:50;
+      bottom:16px;
+      left:16px;
+      right:16px;
+      max-width:560px;
+      margin:auto;
+      padding:20px;
+      border:1px solid #34415b;
+      border-radius:17px;
+      background:#111a2b;
+      box-shadow:0 20px 70px rgba(0,0,0,.55);
+    }
+    .consent h3{margin:0 0 8px;font-size:16px}
+    .consent p{
+      margin:0 0 14px;
+      color:#aab5ca;
+      font-size:13px;
+      line-height:1.6;
+    }
+    .consent-actions{display:flex;gap:10px}
+    .consent button{
+      flex:1;
+      border:0;
+      border-radius:9px;
+      padding:11px;
+      font-weight:750;
+      cursor:pointer;
+    }
+    .accept{background:#6d5dfc;color:#fff}
+    .decline{background:#263249;color:#e2e8f0}
+
+    @media(max-width:600px){
+      .topbar{padding:18px 0}
+      .hero{margin:38px auto 55px}
+      h1{letter-spacing:-1.5px}
+      .description{font-size:15px}
+      .main-cta{width:100%;padding:16px}
+      .section-card{padding:22px}
+      .section-card h2{font-size:21px}
+      .consent-actions{flex-direction:column}
+    }
+  </style>
 </head>
 
 <body>
-<section class="public-page template-{{ template if template in ['telegram','digital','course','agency','blank'] else 'telegram' }}">
+  <div class="page {{ template }}" style="--accent:{{ page.accent|default('#6d5dfc')|e }};--page-background:{{ page.background|default('#080d1b')|e }}">
 
-    <div class="public-brand">✦ {{ page.title|e }}</div>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">✦</span>
+        {{ page.title|e }}
+      </div>
+      <div class="top-label">
+        {% if is_telegram %}Telegram Community{% elif template == 'digital' %}Digital Product{% elif template == 'course' %}Online Learning{% elif template == 'agency' %}Professional Services{% else %}Welcome{% endif %}
+      </div>
+    </header>
 
-    <main class="public-card">
-
-        <div class="public-copy">
-            <div class="public-eyebrow">
-                {% if template == 'telegram' %}
-                    PRIVATE COMMUNITY · JOIN THE CONVERSATION
-                {% elif template == 'digital' %}
-                    DIGITAL PRODUCT · INSTANT ACCESS
-                {% elif template == 'course' %}
-                    ONLINE LEARNING · YOUR NEXT STEP
-                {% elif template == 'agency' %}
-                    CREATIVE PARTNER · GROW YOUR BUSINESS
-                {% else %}
-                    YOUR BRAND · YOUR STORY
-                {% endif %}
-            </div>
-
-            <h1>{{ page.headline|e }}</h1>
-            <p>{{ page.description|e }}</p>
-
-            <a class="public-cta" href="{{ cta_url|e }}"
-               {% if not is_telegram and page.button_url %}target="_blank" rel="noopener noreferrer"{% endif %}>
-                {{ page.button_text|e }} <span>↗</span>
-            </a>
-
-            <div class="public-trust">
-                {% if is_telegram %}
-                    Secure access · Community updates · Stay connected
-                {% elif template == 'digital' %}
-                    Digital access · Easy delivery · Learn at your pace
-                {% elif template == 'course' %}
-                    Learn step by step · Practical knowledge · Keep growing
-                {% elif template == 'agency' %}
-                    Professional service · Creative solutions · Let's work together
-                {% else %}
-                    Welcome · Explore · Get started
-                {% endif %}
-            </div>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">
+          {% if is_telegram %}
+            ✈ JOIN OUR COMMUNITY
+          {% elif template == 'digital' %}
+            ✦ DIGITAL PRODUCT
+          {% elif template == 'course' %}
+            ◈ LEARN SOMETHING NEW
+          {% elif template == 'agency' %}
+            ✧ LET'S GROW TOGETHER
+          {% else %}
+            WELCOME
+          {% endif %}
         </div>
 
-        {% if page.image_url %}
-        <img class="public-image" src="{{ page.image_url|e }}" alt="{{ page.title|e }}">
+        <h1>
+          <span class="gradient-text">{{ page.headline|default(page.title)|e }}</span>
+        </h1>
+
+        {% if page.description %}
+        <p class="description">{{ page.description|e }}</p>
         {% endif %}
 
+        {% if page.image_url %}
+        <img class="hero-image" src="{{ page.image_url|e }}" alt="{{ page.title|e }}">
+        {% endif %}
+
+        <a class="main-cta" href="{{ cta_url|e }}"
+           {% if not is_telegram %}target="_blank" rel="noopener noreferrer"{% endif %}>
+          {{ page.button_text|default('Continue')|e }}
+          <span>→</span>
+        </a>
+
+        <div class="trust">
+          {% if is_telegram %}
+            Secure Telegram join request
+          {% elif template == 'digital' %}
+            Get access to the digital resource
+          {% elif template == 'course' %}
+            Start your learning journey
+          {% elif template == 'agency' %}
+            Let's discuss your requirements
+          {% else %}
+            Discover more
+          {% endif %}
+        </div>
+      </section>
+
+      {% if page.sections %}
+      <section class="sections">
+        {% for section in page.sections %}
+        <article class="section-card">
+          {% if section.title %}
+          <h2>{{ section.title|e }}</h2>
+          {% endif %}
+
+          {% if section.body %}
+          <p>{{ section.body|e }}</p>
+          {% endif %}
+
+          {% if section.image_url %}
+          <img class="section-image" src="{{ section.image_url|e }}" alt="{{ section.title|default(page.title)|e }}">
+          {% endif %}
+
+          {% if section.button_text %}
+          <a class="section-cta" href="{{ cta_url|e }}"
+             {% if not is_telegram %}target="_blank" rel="noopener noreferrer"{% endif %}>
+            {{ section.button_text|e }} →
+          </a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </section>
+      {% endif %}
     </main>
 
-    {% for section in page.sections %}
-    <article class="public-extra-section">
-        <div class="public-eyebrow">{{ section.type|upper|e }}</div>
-        <h2>{{ section.title|e }}</h2>
-        <p>{{ section.body|e }}</p>
+    <footer class="footer">
+      <strong>{{ page.title|e }}</strong>
+      <div style="margin-top:7px">Powered by Tolipage</div>
+    </footer>
+  </div>
 
-        {% if section.image_url %}
-        <img class="public-image" src="{{ section.image_url|e }}" alt="{{ section.title|e }}">
-        {% endif %}
-
-        {% if section.button_text %}
-        <a class="public-cta" href="{{ cta_url|e }}"
-           {% if not is_telegram and page.button_url %}target="_blank" rel="noopener noreferrer"{% endif %}>
-            {{ section.button_text|e }} ↗
-        </a>
-        {% endif %}
-    </article>
-    {% endfor %}
-
-    {% if request.cookies.get('tp_tracking_consent') not in ['yes','no'] %}
-    <div class="consent-panel">
-        <p>We use optional advertising measurement to understand campaign performance. You can choose whether to allow it.</p>
-        <form method="post" action="{{ url_for('tracking_consent') }}" class="consent-buttons">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="consent-allow" name="consent" value="yes" type="submit">Allow</button>
-            <button class="consent-decline" name="consent" value="no" type="submit">No thanks</button>
-        </form>
-    </div>
-    {% endif %}
-
-    <footer class="public-footer">Powered by Tolipage</footer>
-</section>
+  {% if not request.cookies.get('tp_tracking_consent') %}
+  <div class="consent" id="tracking-consent">
+    <h3>Your privacy matters</h3>
+    <p>
+      We use cookies and tracking technologies to understand visits and
+      improve campaign measurement. You can accept or decline tracking.
+    </p>
+    <form method="post" action="{{ url_for('tracking_consent') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="consent-actions">
+        <button class="accept" type="submit" name="consent" value="yes">
+          Accept
+        </button>
+        <button class="decline" type="submit" name="consent" value="no">
+          Decline
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
 </body>
 </html>
