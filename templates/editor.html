@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}"><script defer src="{{ url_for('static', filename='editor.js') }}"></script>{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261214">
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
+{% endblock %}
+
 {% block content %}
 <section class="visual-builder" data-upload-url="{{ url_for('upload_page_image', slug=page.slug) }}">
   <form method="post" id="builder-form">
