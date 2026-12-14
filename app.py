@@ -59,6 +59,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), default='user', nullable=False)
     meta_access_token_enc = db.Column(db.Text, default='')
+    meta_pixel_id = db.Column(db.String(40), default='')
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     pages = db.relationship('Page', backref='owner', lazy=True, cascade='all, delete-orphan')
     def set_password(self, password): self.password_hash = generate_password_hash(password)
@@ -563,8 +564,22 @@ def telegram_connect():
     if request.method == 'POST':
         token = request.form.get('bot_token', '').strip(); channel_id = request.form.get('channel_id', '').strip()
         meta_token = request.form.get('meta_access_token', '').strip()
-        if not token or not channel_id: flash('Bot token and channel ID are required.', 'error')
-        elif not re.fullmatch(r'-?\d{5,25}', channel_id): flash('Channel ID format is invalid. Private channel IDs usually start with -100.', 'error')
+        meta_pixel_id = request.form.get('meta_pixel_id', '').strip()
+        if meta_pixel_id and not re.fullmatch(r'\d{5,30}', meta_pixel_id):
+            flash('Meta Pixel ID must contain 5 to 30 digits.', 'error')
+        elif not token and bot and bot.connected:
+            # Meta settings can be saved independently without reconnecting Telegram.
+            if meta_token:
+                current_user.meta_access_token_enc = encrypt_secret(meta_token)
+            if meta_pixel_id:
+                current_user.meta_pixel_id = meta_pixel_id
+            db.session.commit()
+            flash('Meta settings saved successfully.', 'success')
+            return redirect(url_for('telegram_connect'))
+        elif not token or not channel_id:
+            flash('Bot token and channel ID are required for a new Telegram connection.', 'error')
+        elif not re.fullmatch(r'-?\d{5,25}', channel_id):
+            flash('Channel ID format is invalid. Private channel IDs usually start with -100.', 'error')
         else:
             try:
                 me = tg_call(token, 'getMe'); chat = tg_call(token, 'getChat', {'chat_id': channel_id})
@@ -587,11 +602,13 @@ def telegram_connect():
                         channel_id=channel_id, channel_title=chat.get('title', ''), webhook_key=new_key, webhook_secret=new_secret, connected=True)
                     db.session.add(bot)
                 if meta_token: current_user.meta_access_token_enc = encrypt_secret(meta_token)
+                if meta_pixel_id: current_user.meta_pixel_id = meta_pixel_id
                 db.session.commit(); flash('Telegram channel connected successfully.', 'success'); return redirect(url_for('telegram_connect'))
             except (requests.RequestException, ValueError, RuntimeError, KeyError) as exc:
                 db.session.rollback(); app.logger.warning('Telegram connection failed for user %s: %s', current_user.id, str(exc))
                 flash(f'Connection failed: {str(exc)[:250]}', 'error')
-    return render_template('telegram_connect.html', bot=bot, meta_configured=bool(current_user.meta_access_token_enc))
+    return render_template('telegram_connect.html', bot=bot, meta_configured=bool(current_user.meta_access_token_enc),
+                           pixel_configured=bool(current_user.meta_pixel_id), meta_pixel_id=current_user.meta_pixel_id or '')
 
 @app.post('/telegram/disconnect')
 @login_required
@@ -683,7 +700,7 @@ def send_meta_join(event, invite):
     page = db.session.get(Page, event.page_id)
     if not page: event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
-    pixel_id = (page.pixel_id or '').strip()
+    pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not pixel_id or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
     user_data = {}
     if invite.fbc: user_data['fbc'] = invite.fbc
@@ -709,7 +726,7 @@ def send_meta_join_request(request_event, invite):
         request_event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id)
     access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
-    pixel_id = (page.pixel_id or '').strip()
+    pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not pixel_id or not access_token:
         request_event.meta_status = 'not_configured'; db.session.commit(); return
     user_data = {}
@@ -885,7 +902,7 @@ def bootstrap():
         db.create_all()
         from sqlalchemy import inspect
         migrations = {
-            'user': {'meta_access_token_enc': "TEXT DEFAULT ''"},
+            'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
             'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'"},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
