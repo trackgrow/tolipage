@@ -369,3 +369,190 @@ body:has(.visual-builder) > .footer {
     display: none;
   }
 }
+
+/* TOlIPAGE EDITOR - PREMIUM DARK THEME */
+.visual-builder {
+    background: #0b1020 !important;
+    color: #e5eaf5 !important;
+}
+
+/* Top editor bar */
+.visual-builder .vb-topbar {
+    background: #111a2d !important;
+    border-bottom: 1px solid #26334b !important;
+}
+
+.visual-builder .vb-back,
+.visual-builder .vb-brand,
+.visual-builder .vb-canvas-toolbar b {
+    color: #edf2ff !important;
+}
+
+.visual-builder .vb-brand small,
+.visual-builder .vb-canvas-toolbar span {
+    color: #8998b2 !important;
+}
+
+/* Left and right panels */
+.visual-builder .vb-left,
+.visual-builder .vb-right {
+    background: #111a2d !important;
+    border-color: #26334b !important;
+}
+
+.visual-builder .vb-side-title,
+.visual-builder .vb-property-group label,
+.visual-builder .vb-property-group h3,
+.visual-builder .vb-delete-page b {
+    color: #cbd5e8 !important;
+}
+
+.visual-builder .vb-hint,
+.visual-builder .vb-inspector-head p,
+.visual-builder .vb-property-group label small,
+.visual-builder .vb-delete-page small {
+    color: #8998b2 !important;
+}
+
+.visual-builder .vb-inspector-head,
+.visual-builder .vb-property-group,
+.visual-builder .vb-delete-page {
+    border-color: #26334b !important;
+}
+
+/* Tool buttons */
+.visual-builder .vb-tool,
+.visual-builder .vb-section-row {
+    background: #172238 !important;
+    border-color: #293750 !important;
+    color: #dce5f5 !important;
+}
+
+.visual-builder .vb-tool:hover,
+.visual-builder .vb-section-row:hover,
+.visual-builder .vb-section-row.active {
+    background: #25264a !important;
+    border-color: #6857ed !important;
+}
+
+.visual-builder .vb-row-copy b {
+    color: #edf2ff !important;
+}
+
+.visual-builder .vb-row-copy small,
+.visual-builder .vb-row-arrow {
+    color: #91a0ba !important;
+}
+
+.visual-builder .vb-row-icon {
+    background: #29264e !important;
+    color: #b5aaff !important;
+}
+
+.visual-builder .vb-divider {
+    background: #26334b !important;
+}
+
+.visual-builder .vb-list-empty,
+.visual-builder .vb-left-note {
+    background: #172238 !important;
+    color: #9baac3 !important;
+}
+
+/* Device switch */
+.visual-builder .vb-device-switch {
+    background: #202c42 !important;
+}
+
+.visual-builder .vb-device-switch button {
+    color: #aab7ce !important;
+}
+
+.visual-builder .vb-device-switch button.active {
+    background: #6857ed !important;
+    color: #fff !important;
+    box-shadow: none !important;
+}
+
+/* Editor input fields */
+.visual-builder .vb-property-group input,
+.visual-builder .vb-property-group textarea,
+.visual-builder .vb-property-group select {
+    background: #0b1425 !important;
+    color: #edf2ff !important;
+    border-color: #34435d !important;
+}
+
+.visual-builder .vb-property-group input::placeholder,
+.visual-builder .vb-property-group textarea::placeholder {
+    color: #71819c !important;
+}
+
+.visual-builder .vb-property-group input:focus,
+.visual-builder .vb-property-group textarea:focus,
+.visual-builder .vb-property-group select:focus {
+    border-color: #887cf0 !important;
+    box-shadow: 0 0 0 3px #887cf022 !important;
+}
+
+/* Upload area */
+.visual-builder .vb-upload-label {
+    background: #172238 !important;
+    border-color: #465574 !important;
+    color: #dce5f5 !important;
+}
+
+.visual-builder .vb-upload-label small,
+.visual-builder .vb-drag-help {
+    color: #9baac3 !important;
+}
+
+/* Publish box */
+.visual-builder .vb-publish-box {
+    background: #172238 !important;
+    border-color: #34435d !important;
+}
+
+.visual-builder .vb-publish-box b {
+    color: #edf2ff !important;
+}
+
+.visual-builder .vb-publish-box p {
+    color: #9baac3 !important;
+}
+
+/* Delete section */
+.visual-builder .vb-delete-section {
+    background: #44232e !important;
+    color: #ffb4bd !important;
+}
+
+/* Canvas surrounding area - preview itself remains unchanged */
+.visual-builder .vb-canvas-area {
+    background: #0b1020 !important;
+}
+
+.visual-builder .vb-canvas-foot {
+    color: #8998b2 !important;
+}
+
+.visual-builder .vb-canvas-foot span:first-child {
+    color: #35d49a !important;
+}
+
+/* Mobile editor */
+@media (max-width: 700px) {
+    .visual-builder .vb-canvas-area {
+        background: #0b1020 !important;
+        border-bottom-color: #26334b !important;
+    }
+
+    .visual-builder .vb-left {
+        border-bottom-color: #26334b !important;
+    }
+
+    .visual-builder .vb-right {
+        background: #111a2d !important;
+    }
+}
+
