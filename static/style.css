@@ -79,3 +79,348 @@
         min-width: 190px;
     }
 }
+
+/* =================================================
+   TOLIPAGE PREMIUM DARK THEME
+   Dashboard, My Pages, Create Page, Editor, Settings
+   ================================================= */
+
+:root {
+  --ink: #edf1ff;
+  --muted: #9aa6bf;
+  --line: #263149;
+  --surface: #111a2e;
+  --bg: #0b1020;
+  --purple: #8b7cff;
+  color-scheme: dark;
+}
+
+/* App pages */
+body:has(.app-shell),
+body:has(.auth-shell) {
+  background: #0b1020;
+  color: #edf1ff;
+}
+
+/* Navigation */
+body:has(.app-shell) .topbar,
+body:has(.auth-shell) .topbar {
+  background: rgba(11,16,32,.96);
+  border-bottom: 1px solid #263149;
+}
+
+body:has(.app-shell) .brand,
+body:has(.auth-shell) .brand {
+  color: #f4f6ff;
+}
+
+body:has(.app-shell) .brand-accent,
+body:has(.auth-shell) .brand-accent {
+  color: #9b8eff;
+}
+
+body:has(.app-shell) .nav-links,
+body:has(.auth-shell) .nav-links {
+  color: #aab5cc;
+}
+
+body:has(.app-shell) .nav-logout,
+body:has(.auth-shell) .nav-logout {
+  color: #aab5cc;
+}
+
+body:has(.app-shell) .nav-cta,
+body:has(.auth-shell) .nav-cta {
+  background: linear-gradient(110deg,#7668f5,#5547cf);
+  color: #fff !important;
+}
+
+/* Footer */
+body:has(.app-shell) .footer,
+body:has(.auth-shell) .footer {
+  background: #0b1020;
+  border-top-color: #263149;
+  color: #8794ae;
+}
+
+body:has(.app-shell) .footer .brand,
+body:has(.auth-shell) .footer .brand {
+  color: #edf1ff;
+}
+
+/* Main dashboard */
+.app-shell {
+  color: #edf1ff;
+}
+
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4,
+.app-shell .page-heading h1,
+.app-shell .content-heading h2,
+.app-shell .panel-title h2 {
+  color: #f1f4ff;
+}
+
+.app-shell .page-heading p,
+.app-shell .content-heading p,
+.app-shell .panel-title p,
+.app-shell small {
+  color: #9aa6bf;
+}
+
+/* Cards and panels */
+.stat-card,
+.panel,
+.publish-panel,
+.table-wrap,
+.empty-state,
+.section-edit-card,
+.notice {
+  background: #111a2e;
+  border: 1px solid #263149;
+  color: #edf1ff;
+  box-shadow: 0 12px 32px rgba(0,0,0,.12);
+}
+
+.stat-card span,
+.stat-card small,
+.panel-title p,
+.publish-panel small,
+.empty-state p {
+  color: #9aa6bf;
+}
+
+.stat-card strong {
+  color: #f5f7ff;
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 13px;
+  border-color: #263149;
+}
+
+table {
+  color: #e9edfa;
+}
+
+th {
+  background: #172239;
+  color: #aab6cf;
+  border-bottom: 1px solid #263149;
+}
+
+td {
+  color: #c4cde0;
+  border-top-color: #263149;
+}
+
+.table-title {
+  color: #f0f3ff;
+}
+
+td small {
+  color: #8f9bb5;
+}
+
+/* Status and links */
+.status.published {
+  background: rgba(26,185,129,.14);
+  color: #55d6a5;
+}
+
+.status.draft {
+  background: #202b42;
+  color: #b0bad0;
+}
+
+.table-action,
+.text-link {
+  color: #a99cff;
+}
+
+.count-pill {
+  color: #c0b8ff;
+  background: rgba(117,101,244,.16);
+  border: 1px solid rgba(139,124,255,.22);
+}
+
+/* Empty state */
+.empty-state {
+  border-style: dashed;
+}
+
+.empty-icon {
+  background: rgba(117,101,244,.17);
+  color: #b3a9ff;
+}
+
+/* Notices */
+.notice {
+  background: #151d38;
+  border-color: #34345f;
+}
+
+.notice b {
+  color: #c0b8ff;
+}
+
+.notice span {
+  color: #a4afc7;
+}
+
+/* Buttons */
+.btn-ghost {
+  background: #1a2540;
+  border: 1px solid #34415d;
+  color: #e8edff;
+}
+
+.btn-danger {
+  background: rgba(220,75,85,.14);
+  color: #ff9b9f;
+  border: 1px solid rgba(220,75,85,.22);
+}
+
+.danger-zone {
+  border-color: rgba(220,75,85,.3);
+}
+
+.app-shell .btn-primary,
+.auth-shell .btn-primary {
+  background: linear-gradient(110deg,#8173ff,#5b4bd7);
+  color: white;
+}
+
+/* Forms and inputs */
+.app-shell input,
+.app-shell textarea,
+.app-shell select,
+.auth-shell input,
+.auth-shell textarea,
+.auth-shell select {
+  background: #0d1629;
+  color: #edf1ff;
+  border: 1px solid #34415d;
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder,
+.auth-shell input::placeholder {
+  color: #7886a2;
+}
+
+.app-shell input:focus,
+.app-shell textarea:focus,
+.app-shell select:focus,
+.auth-shell input:focus {
+  border-color: #8b7cff;
+  box-shadow: 0 0 0 3px rgba(139,124,255,.16);
+  outline: none;
+}
+
+.app-shell label,
+.auth-shell label {
+  color: #c8d1e5;
+}
+
+/* Editor */
+.app-shell .editor-form label {
+  color: #c8d1e5;
+}
+
+.app-shell .preview-toolbar {
+  color: #dce3f5;
+}
+
+.app-shell .preview-toolbar span {
+  color: #9aa6bf;
+}
+
+.app-shell .publish-panel b {
+  color: #f0f3ff;
+}
+
+.app-shell .section-builder-head {
+  border-top-color: #263149;
+}
+
+.app-shell .section-builder-head p {
+  color: #9aa6bf;
+}
+
+.app-shell .remove-section {
+  color: #ff969b;
+}
+
+/* Authentication pages */
+.auth-shell {
+  background:
+    radial-gradient(circle at 50% 20%,rgba(104,87,237,.18),transparent 45%),
+    #0b1020;
+}
+
+.auth-card {
+  background: #111a2e;
+  border-color: #263149;
+  color: #edf1ff;
+  box-shadow: 0 22px 70px rgba(0,0,0,.28);
+}
+
+.auth-card h1 {
+  color: #f2f5ff;
+}
+
+.auth-card > p,
+.auth-switch,
+.back-link,
+.fine-print {
+  color: #9aa6bf;
+}
+
+.auth-switch a {
+  color: #aa9fff;
+}
+
+/* Flash messages */
+.flash-wrap .flash.success {
+  background: rgba(25,180,125,.15);
+  color: #6ce0b3;
+  border: 1px solid rgba(25,180,125,.25);
+}
+
+.flash-wrap .flash.error {
+  background: rgba(220,75,85,.14);
+  color: #ff9b9f;
+  border: 1px solid rgba(220,75,85,.24);
+}
+
+/* Consent buttons */
+.consent-allow {
+  background: #6d5df0;
+  color: white;
+}
+
+.consent-decline {
+  background: #263149;
+  color: #dce4f5;
+}
+
+/* Mobile */
+@media(max-width:650px) {
+  body:has(.app-shell) .topbar,
+  body:has(.auth-shell) .topbar {
+    background: rgba(11,16,32,.97);
+  }
+
+  .app-shell .stat-card {
+    background: #111a2e;
+  }
+
+  .app-shell .table-wrap {
+    border-color: #263149;
+  }
+}
