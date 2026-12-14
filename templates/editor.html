@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
-
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261214">
+<link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
+
 <script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
+<script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
 {% endblock %}
 
 {% block content %}
