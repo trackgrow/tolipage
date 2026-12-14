@@ -2,44 +2,84 @@
 {% block title %}Analytics · Tolipage{% endblock %}
 {% block content %}
 <style>
-.tp-analytics{--a-bg:#0b1220;--a-panel:#111d2e;--a-line:#26374e;--a-muted:#9aabc2;max-width:1180px;margin:28px auto 60px;padding:0 18px;color:#edf4ff}
-.tp-analytics *{box-sizing:border-box}.tp-analytics .a-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}.tp-analytics .a-kicker{font-size:12px;letter-spacing:.16em;font-weight:800;color:#39d6d0;margin:0 0 8px}.tp-analytics h1{font-size:clamp(28px,4vw,38px);margin:0 0 8px;line-height:1.1}.tp-analytics .a-sub{color:var(--a-muted);margin:0;font-size:14px}.tp-analytics .a-filter{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#111d2e;border:1px solid var(--a-line);padding:9px;border-radius:12px}.tp-analytics select{background:#0b1727;color:#eaf2ff;border:1px solid #344961;border-radius:8px;padding:10px 12px}.tp-analytics .a-btn{background:linear-gradient(100deg,#20c9c3,#39dc9b);color:#071523;border:0;border-radius:8px;padding:10px 15px;font-weight:900;cursor:pointer}.tp-analytics .a-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.tp-analytics .a-card{background:linear-gradient(145deg,#142238,#101a2a);border:1px solid var(--a-line);border-radius:16px;padding:18px;min-width:0;box-shadow:0 12px 32px #0208172b}.tp-analytics .a-label{color:#9fb1c9;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tp-analytics .a-value{font-size:30px;font-weight:850;letter-spacing:-.03em;margin:8px 0 3px;font-variant-numeric:tabular-nums}.tp-analytics .a-hint{font-size:12px;color:#8296b0}.tp-analytics .a-two{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.tp-analytics h2{font-size:17px;margin:0 0 15px}.tp-analytics .a-funnel-row{margin:14px 0}.tp-analytics .a-funnel-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:7px;color:#cbd8e9}.tp-analytics .a-track{height:9px;background:#0a1423;border-radius:20px;overflow:hidden;border:1px solid #23364c}.tp-analytics .a-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#20c9c3,#39dc9b);min-width:0}.tp-analytics .a-table-wrap{overflow-x:auto;border:1px solid var(--a-line);border-radius:14px}.tp-analytics table{width:100%;border-collapse:collapse;min-width:680px;background:#101b2b}.tp-analytics th,.tp-analytics td{text-align:left;padding:14px 13px;border-bottom:1px solid #26364b;font-size:13px;white-space:nowrap}.tp-analytics th{font-size:11px;color:#91a5bf;letter-spacing:.07em;text-transform:uppercase;background:#142238}.tp-analytics td{color:#d9e5f4}.tp-analytics tr:last-child td{border-bottom:0}.tp-analytics .a-status{display:inline-block;border:1px solid #267d67;color:#65e3b2;background:#0d2927;border-radius:20px;padding:4px 9px;font-size:11px}.tp-analytics .a-empty{padding:24px;text-align:center;color:var(--a-muted)}.tp-analytics .a-note{color:#8fa3bc;font-size:12px;margin:12px 2px 0;line-height:1.6}.tp-analytics .a-accent{color:#42ded0}.tp-analytics a{color:#50ddd4;text-decoration:none}.tp-analytics a:hover{text-decoration:underline}
-@media(max-width:850px){.tp-analytics .a-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-analytics .a-two{grid-template-columns:1fr}}
-@media(max-width:480px){.tp-analytics{padding:0 12px;margin-top:18px}.tp-analytics .a-grid{gap:9px}.tp-analytics .a-card{padding:14px}.tp-analytics .a-value{font-size:25px}.tp-analytics .a-filter{width:100%}.tp-analytics .a-filter select{flex:1;min-width:0}}
+.tp-analytics{--bg:#07111f;--panel:#0d1b2c;--panel2:#102239;--line:#203650;--muted:#8ea4bf;--text:#edf5ff;--cyan:#20d4d0;--green:#39e3a0;max-width:1240px;margin:30px auto 70px;padding:0 20px;color:var(--text)}
+.tp-analytics *{box-sizing:border-box}.tp-analytics .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:24px}.tp-analytics .eyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.2em;margin:0 0 10px}.tp-analytics h1{font-size:clamp(30px,4vw,43px);letter-spacing:-.045em;line-height:1.05;margin:0}.tp-analytics .sub{color:var(--muted);font-size:14px;margin:10px 0 0}.tp-analytics .filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;background:#0c1b2b;border:1px solid var(--line);border-radius:15px}.tp-analytics .filter label{font-size:10px;letter-spacing:.14em;color:#a9bbd0;font-weight:900}.tp-analytics select{min-width:150px;background:#071625;color:var(--text);border:1px solid #29435f;border-radius:10px;padding:11px 13px;font:inherit}.tp-analytics .btn{border:0;border-radius:10px;padding:12px 18px;background:linear-gradient(110deg,var(--cyan),var(--green));color:#061522;font-weight:900;cursor:pointer}.tp-analytics .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.tp-analytics .panel,.tp-analytics .stat{background:linear-gradient(145deg,#11243a,#0b1929);border:1px solid var(--line);border-radius:19px;box-shadow:0 15px 38px #0003}.tp-analytics .stat{padding:20px;position:relative;overflow:hidden}.tp-analytics .stat:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-45px;top:-55px;background:#20d4d012}.tp-analytics .stat-label{font-size:10px;letter-spacing:.15em;font-weight:900;color:#9bb0c9;text-transform:uppercase}.tp-analytics .stat-value{font-size:clamp(27px,3vw,36px);font-weight:900;letter-spacing:-.05em;margin:12px 0 4px;font-variant-numeric:tabular-nums}.tp-analytics .stat-hint{font-size:12px;color:var(--muted)}.tp-analytics .accent{color:var(--cyan)}.tp-analytics .content-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:15px}.tp-analytics .panel{padding:22px;min-width:0}.tp-analytics h2{font-size:17px;letter-spacing:-.02em;margin:0 0 5px}.tp-analytics .panel-sub{font-size:12px;color:var(--muted);margin:0 0 20px}.tp-analytics .funnel-item{margin:18px 0}.tp-analytics .funnel-head{display:flex;justify-content:space-between;gap:14px;font-size:13px;color:#d5e2f2;margin-bottom:9px}.tp-analytics .funnel-head strong{font-variant-numeric:tabular-nums}.tp-analytics .track{height:10px;border-radius:30px;background:#061321;border:1px solid #233c55;overflow:hidden}.tp-analytics .fill{height:100%;border-radius:30px;background:linear-gradient(90deg,var(--cyan),var(--green));box-shadow:0 0 15px #20d4d044}.tp-analytics .health-list{display:grid;gap:12px}.tp-analytics .health-row{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid #203650;background:#0a1726;border-radius:13px}.tp-analytics .health-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#123b42;color:var(--cyan);font-size:16px}.tp-analytics .health-row b{display:block;font-size:13px;margin:1px 0 4px}.tp-analytics .health-row span{display:block;font-size:11px;color:var(--muted);line-height:1.5}.tp-analytics .health-link{display:inline-flex;margin-top:16px;color:var(--cyan);font-size:13px;font-weight:800;text-decoration:none}.tp-analytics .health-link:hover{text-decoration:underline}.tp-analytics .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:17px}.tp-analytics .section-head .panel-sub{margin:5px 0 0}.tp-analytics .page-list{display:grid;gap:12px}.tp-analytics .page-row{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(65px,.55fr));gap:12px;align-items:center;padding:14px;border:1px solid #203650;background:#0a1726;border-radius:14px}.tp-analytics .page-name{min-width:0}.tp-analytics .page-name b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.tp-analytics .page-name small{display:block;color:var(--muted);font-size:11px;margin-top:5px;overflow:hidden;text-overflow:ellipsis}.tp-analytics .metric small{display:block;color:var(--muted);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}.tp-analytics .metric strong{font-size:14px;font-variant-numeric:tabular-nums}.tp-analytics .page-status{display:inline-block;padding:4px 8px;border-radius:30px;background:#102f2c;border:1px solid #216957;color:#71e4b8;font-size:10px;font-weight:800;margin-top:7px}.tp-analytics .page-bar{height:5px;background:#14283d;border-radius:10px;overflow:hidden;margin-top:9px}.tp-analytics .page-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:10px}.tp-analytics .empty{padding:34px 18px;text-align:center;color:var(--muted);border:1px dashed #29435d;border-radius:14px}.tp-analytics .note{font-size:11px;color:var(--muted);line-height:1.6;margin:15px 2px 0}.tp-analytics a{color:var(--cyan)}
+@media(max-width:900px){.tp-analytics .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-analytics .content-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.tp-analytics{padding:0 12px;margin-top:18px}.tp-analytics .hero{align-items:stretch}.tp-analytics .filter{width:100%}.tp-analytics .filter label{width:100%}.tp-analytics .filter select{flex:1;min-width:0}.tp-analytics .panel{padding:16px}.tp-analytics .stat{padding:15px}.tp-analytics .page-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tp-analytics .page-name{grid-column:1/-1}.tp-analytics .metric strong{font-size:13px}}
 </style>
 {% set ns = namespace(views=0, clicks=0, requests=0, joins=0) %}
-{% for row in rows %}{% set ns.views = ns.views + row.views %}{% set ns.clicks = ns.clicks + row.clicks %}{% set ns.requests = ns.requests + row.join_requests %}{% set ns.joins = ns.joins + row.joins %}{% endfor %}
+{% for row in rows %}
+  {% set ns.views = ns.views + row.views %}
+  {% set ns.clicks = ns.clicks + row.clicks %}
+  {% set ns.requests = ns.requests + row.join_requests %}
+  {% set ns.joins = ns.joins + row.joins %}
+{% endfor %}
 {% set click_rate = (ns.clicks / ns.views * 100) if ns.views else 0 %}
 {% set request_rate = (ns.requests / ns.views * 100) if ns.views else 0 %}
 {% set join_rate = (ns.joins / ns.views * 100) if ns.views else 0 %}
+{% set max_views = (rows|map(attribute='views')|max) if rows else 1 %}
 <div class="tp-analytics">
-  <div class="a-top"><div><p class="a-kicker">PERFORMANCE OVERVIEW</p><h1>Analytics</h1><p class="a-sub">Your landing-page traffic and verified Telegram growth · {{ period_label }}</p></div>
-    <form class="a-filter" method="get" action="{{ url_for('analytics') }}"><label for="period" class="a-label">Date range</label><select id="period" name="period"><option value="today" {% if period == 'today' %}selected{% endif %}>Today</option><option value="yesterday" {% if period == 'yesterday' %}selected{% endif %}>Yesterday</option><option value="7" {% if period == '7' %}selected{% endif %}>Last 7 Days</option><option value="30" {% if period == '30' %}selected{% endif %}>Last 30 Days</option><option value="all" {% if period == 'all' %}selected{% endif %}>All Time</option></select><button class="a-btn" type="submit">Apply</button></form>
-  </div>
-  <div class="a-grid">
-    <div class="a-card"><div class="a-label">Page views</div><div class="a-value">{{ '{:,}'.format(ns.views) }}</div><div class="a-hint">Landing-page visits</div></div>
-    <div class="a-card"><div class="a-label">Button clicks</div><div class="a-value">{{ '{:,}'.format(ns.clicks) }}</div><div class="a-hint">{{ '%.1f'|format(click_rate) }}% of page views</div></div>
-    <div class="a-card"><div class="a-label">Join requests</div><div class="a-value">{{ '{:,}'.format(ns.requests) }}</div><div class="a-hint">Telegram requests received</div></div>
-    <div class="a-card"><div class="a-label">Verified joins</div><div class="a-value a-accent">{{ '{:,}'.format(ns.joins) }}</div><div class="a-hint">{{ '%.1f'|format(join_rate) }}% view-to-join rate</div></div>
-  </div>
-  <div class="a-two">
-    <section class="a-card"><h2>Conversion funnel</h2>
-      <div class="a-funnel-row"><div class="a-funnel-head"><span>Page views</span><b>{{ '{:,}'.format(ns.views) }}</b></div><div class="a-track"><div class="a-fill" style="width:100%"></div></div></div>
-      <div class="a-funnel-row"><div class="a-funnel-head"><span>Button clicks</span><b>{{ '{:,}'.format(ns.clicks) }} · {{ '%.1f'|format(click_rate) }}%</b></div><div class="a-track"><div class="a-fill" style="width:{{ [click_rate,100]|min }}%"></div></div></div>
-      <div class="a-funnel-row"><div class="a-funnel-head"><span>Join requests</span><b>{{ '{:,}'.format(ns.requests) }} · {{ '%.1f'|format(request_rate) }}%</b></div><div class="a-track"><div class="a-fill" style="width:{{ [request_rate,100]|min }}%"></div></div></div>
-      <div class="a-funnel-row"><div class="a-funnel-head"><span>Verified joins</span><b>{{ '{:,}'.format(ns.joins) }} · {{ '%.1f'|format(join_rate) }}%</b></div><div class="a-track"><div class="a-fill" style="width:{{ [join_rate,100]|min }}%"></div></div></div>
-      <p class="a-note">A join request is not counted as a verified join. Telegram membership confirmation is tracked separately.</p>
-    </section>
-    <section class="a-card"><h2>Tracking health</h2>
-      <p class="a-note">Your Telegram bot, channel, Meta Pixel ID and CAPI token are managed in one place. Open settings to review or update the connection.</p>
-      <p class="a-note">Meta events are sent only when visitor consent is recorded and valid Pixel and CAPI credentials are configured. Join requests and verified memberships remain separate events.</p>
-      <p style="margin:18px 0 0"><a href="{{ url_for('telegram_connect') }}">Open Telegram &amp; Meta settings →</a></p>
-    </section>
-  </div>
-  <section class="a-card" style="margin-top:14px"><h2>Landing page performance</h2>
-    {% if rows %}<div class="a-table-wrap"><table><thead><tr><th>Landing page</th><th>Status</th><th>Views</th><th>Clicks</th><th>Requests</th><th>Verified joins</th><th>Conversion</th></tr></thead><tbody>
-      {% for row in rows %}<tr><td><b>{{ row.page.title }}</b><br><span style="font-size:11px;color:#8fa3bc">/p/{{ row.page.slug }}</span></td><td><span class="a-status">{{ row.page.status|title }}</span></td><td>{{ '{:,}'.format(row.views) }}</td><td>{{ '{:,}'.format(row.clicks) }}</td><td>{{ '{:,}'.format(row.join_requests) }}</td><td>{{ '{:,}'.format(row.joins) }}</td><td>{{ '%.1f'|format(row.rate) }}%</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<div class="a-empty">No landing pages yet. Create your first page to start tracking performance.</div>{% endif %}
+  <header class="hero">
+    <div><p class="eyebrow">TOLIPAGE / PERFORMANCE CENTER</p><h1>Analytics overview</h1><p class="sub">Measure landing-page traffic and real Telegram growth · {{ period_label }}</p></div>
+    <form class="filter" method="get" action="{{ url_for('analytics') }}">
+      <label for="period">REPORTING PERIOD</label>
+      <select id="period" name="period">
+        <option value="today" {% if period == 'today' %}selected{% endif %}>Today</option>
+        <option value="yesterday" {% if period == 'yesterday' %}selected{% endif %}>Yesterday</option>
+        <option value="7" {% if period == '7' %}selected{% endif %}>Last 7 days</option>
+        <option value="30" {% if period == '30' %}selected{% endif %}>Last 30 days</option>
+        <option value="all" {% if period == 'all' %}selected{% endif %}>All time</option>
+      </select>
+      <button class="btn" type="submit">Apply period ↗</button>
+    </form>
+  </header>
+
+  <section class="stats">
+    <article class="stat"><div class="stat-label">Total page views</div><div class="stat-value">{{ '{:,}'.format(ns.views) }}</div><div class="stat-hint">Landing-page visits in this period</div></article>
+    <article class="stat"><div class="stat-label">Button clicks</div><div class="stat-value">{{ '{:,}'.format(ns.clicks) }}</div><div class="stat-hint">{{ '%.1f'|format(click_rate) }}% click-through from views</div></article>
+    <article class="stat"><div class="stat-label">Join requests</div><div class="stat-value">{{ '{:,}'.format(ns.requests) }}</div><div class="stat-hint">Telegram requests received</div></article>
+    <article class="stat"><div class="stat-label">Verified joins</div><div class="stat-value accent">{{ '{:,}'.format(ns.joins) }}</div><div class="stat-hint">{{ '%.1f'|format(join_rate) }}% view-to-verified-join rate</div></article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel">
+      <h2>Conversion funnel</h2><p class="panel-sub">How visitors move from a page view to a verified Telegram member.</p>
+      <div class="funnel-item"><div class="funnel-head"><span>Page views</span><strong>{{ '{:,}'.format(ns.views) }}</strong></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
+      <div class="funnel-item"><div class="funnel-head"><span>Button clicks</span><strong>{{ '{:,}'.format(ns.clicks) }} · {{ '%.1f'|format(click_rate) }}%</strong></div><div class="track"><div class="fill" style="width:{{ [click_rate,100]|min }}%"></div></div></div>
+      <div class="funnel-item"><div class="funnel-head"><span>Join requests</span><strong>{{ '{:,}'.format(ns.requests) }} · {{ '%.1f'|format(request_rate) }}%</strong></div><div class="track"><div class="fill" style="width:{{ [request_rate,100]|min }}%"></div></div></div>
+      <div class="funnel-item"><div class="funnel-head"><span>Verified joins</span><strong>{{ '{:,}'.format(ns.joins) }} · {{ '%.1f'|format(join_rate) }}%</strong></div><div class="track"><div class="fill" style="width:{{ [join_rate,100]|min }}%"></div></div></div>
+      <p class="note">Join requests and verified channel memberships are separate events. A request is not counted as a verified join.</p>
+    </article>
+
+    <article class="panel">
+      <h2>Tracking health</h2><p class="panel-sub">Your connected growth tools and event tracking configuration.</p>
+      <div class="health-list">
+        <div class="health-row"><div class="health-icon">↗</div><div><b>Telegram connection</b><span>Manage your bot, channel and tracked invite links from one place.</span></div></div>
+        <div class="health-row"><div class="health-icon">◎</div><div><b>Meta Conversions API</b><span>Configure your Pixel ID and encrypted CAPI access token. Events require recorded visitor consent.</span></div></div>
+        <div class="health-row"><div class="health-icon">✓</div><div><b>Event separation</b><span>Subscribe records a join request; CompleteRegistration records verified membership.</span></div></div>
+      </div>
+      <a class="health-link" href="{{ url_for('telegram_connect') }}">Open Telegram &amp; Meta settings →</a>
+    </article>
+  </section>
+
+  <section class="panel" style="margin-top:15px">
+    <div class="section-head"><div><h2>Landing page performance</h2><p class="panel-sub">Compare views, clicks and Telegram conversions across your pages.</p></div><span class="panel-sub">{{ rows|length }} page(s)</span></div>
+    {% if rows %}
+      <div class="page-list">
+      {% for row in rows %}
+        <article class="page-row">
+          <div class="page-name"><b>{{ row.page.title }}</b><small>/p/{{ row.page.slug }}</small><span class="page-status">{{ row.page.status|title }}</span><div class="page-bar"><i style="width:{{ (row.views / max_views * 100) if max_views else 0 }}%"></i></div></div>
+          <div class="metric"><small>Views</small><strong>{{ '{:,}'.format(row.views) }}</strong></div>
+          <div class="metric"><small>Clicks</small><strong>{{ '{:,}'.format(row.clicks) }}</strong></div>
+          <div class="metric"><small>Requests</small><strong>{{ '{:,}'.format(row.join_requests) }}</strong></div>
+          <div class="metric"><small>Verified joins</small><strong class="accent">{{ '{:,}'.format(row.joins) }}</strong></div>
+        </article>
+      {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">No landing pages yet. Create your first page to start measuring performance.</div>
+    {% endif %}
+    <p class="note">Page bars compare views between your pages for the selected date range. This report uses recorded Tolipage events; it does not estimate missing traffic.</p>
   </section>
 </div>
 {% endblock %}
