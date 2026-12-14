@@ -914,7 +914,7 @@ def bootstrap():
                 if table not in insp.get_table_names(): continue
                 present = {c['name'] for c in insp.get_columns(table)}
                 for col, definition in additions.items():
-                    if col not in present: conn.execute(db.text(f'ALTER TABLE {table} ADD COLUMN {col} {definition}'))
+                    if col not in present: conn.execute(db.text(f'ALTER TABLE "{table}" ADD COLUMN "{col}" {definition}'))
         admin_email, admin_password = os.environ.get('ADMIN_EMAIL', '').strip().lower(), os.environ.get('ADMIN_PASSWORD', '')
         if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
             user = User(name='Tolipage Admin', email=admin_email, role='admin'); user.set_password(admin_password); db.session.add(user); db.session.commit()
