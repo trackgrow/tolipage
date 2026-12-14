@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<section class="visual-builder" data-upload-url="{{ url_for('upload_page_image', slug=page.slug) }}">
+<section class="visual-builder" data-template="{{ page.template|default('telegram') }}" data-upload-url="{{ url_for('upload_page_image', slug=page.slug) }}">
   <form method="post" id="builder-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="vb-csrf">
     <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
