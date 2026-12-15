@@ -96,6 +96,13 @@
               <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
               <p>Adjust the image here. The same settings will appear on your live page after saving.</p>
             </div>
+            <div class="vb-property-group" style="margin-top:14px;padding:14px;border:1px solid #d9d5ff;border-radius:12px;background:#f8f7ff">
+              <h3 style="margin:0 0 8px">Smart Tracking <small style="font-weight:600;color:#6857ed">FREE · 1 PAGE</small></h3>
+              <p style="font-size:12px;line-height:1.5;color:#65708a;margin:0 0 10px">Enable Meta Pixel + Conversions API for this landing page. Free Plan includes Smart Tracking on only one page. Visitor consent is still required.</p>
+              <input type="hidden" name="smart_tracking" value="0">
+              <label style="display:flex;align-items:center;gap:9px"><input type="checkbox" name="smart_tracking" value="1" {% if page.smart_tracking %}checked{% endif %}> Enable Smart Tracking on this page</label>
+              {% if page.smart_tracking %}<small style="color:#16834a">Smart Tracking is ON for this page.</small>{% else %}<small style="color:#65708a">Smart Tracking is OFF for this page.</small>{% endif %}
+            </div>
             <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
           </div>
           <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
