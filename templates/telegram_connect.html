@@ -1,74 +1,59 @@
 {% extends "base.html" %}
-{% block title %}Connect Telegram · Tolipage{% endblock %}
+{% block title %}Telegram & Meta Integrations · Tolipage{% endblock %}
 {% block content %}
 <style>
-.tp-connect{--bg:#07111f;--panel:#0e1d30;--line:#203751;--muted:#91a7c1;--text:#edf5ff;--cyan:#25d5d0;--green:#39e0a0;max-width:1080px;margin:30px auto 70px;padding:0 20px;color:var(--text)}
-.tp-connect *{box-sizing:border-box}.tp-connect .hero{padding:26px 28px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(circle at 90% 0%,#1a596044,transparent 35%),linear-gradient(135deg,#10243a,#091727);margin-bottom:17px}.tp-connect .eyebrow{font-size:11px;font-weight:900;letter-spacing:.18em;color:var(--cyan);margin:0 0 11px}.tp-connect h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.04em;line-height:1.08;margin:0}.tp-connect .hero p:last-child{font-size:14px;line-height:1.7;color:#a9bad0;max-width:720px;margin:12px 0 0}.tp-connect .status{display:inline-flex;align-items:center;gap:8px;border:1px solid #286b5b;background:#0d302b;color:#78e8bd;border-radius:30px;padding:8px 12px;font-size:11px;font-weight:900;margin-top:17px}.tp-connect .status.off{border-color:#725b36;background:#302616;color:#f2c77b}.tp-connect .flash-list{display:grid;gap:8px;margin:14px 0}.tp-connect .flash{padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:#10243a;color:#dceaff;font-size:13px}.tp-connect .flash.success{border-color:#286b5b;background:#0d302b}.tp-connect .flash.error,.tp-connect .flash.danger{border-color:#78434a;background:#321b25}.tp-connect .layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.tp-connect .card{background:linear-gradient(145deg,#102239,#0b1929);border:1px solid var(--line);border-radius:19px;padding:22px;box-shadow:0 14px 36px #0003;min-width:0}.tp-connect .card-head{display:flex;gap:13px;align-items:center;margin-bottom:17px}.tp-connect .icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:#123b45;color:var(--cyan);font-size:20px;font-weight:900}.tp-connect .card h2{font-size:18px;margin:0 0 4px}.tp-connect .card-head p{font-size:11px;color:var(--muted);margin:0}.tp-connect .connected-box{padding:15px;border:1px solid #286b5b;background:#0b2928;border-radius:13px;margin-bottom:17px}.tp-connect .connected-box b{display:block;color:#75e8bb;font-size:13px;margin-bottom:9px}.tp-connect .connected-box p{font-size:12px;line-height:1.6;color:#c5d8e5;margin:4px 0;overflow-wrap:anywhere}.tp-connect .steps{display:grid;gap:10px;margin:4px 0 19px;padding:0;list-style:none}.tp-connect .steps li{display:flex;gap:10px;color:#b7c7d9;font-size:12px;line-height:1.55}.tp-connect .step-no{width:22px;height:22px;flex:0 0 22px;border-radius:7px;background:#18334b;color:var(--cyan);display:grid;place-items:center;font-weight:900;font-size:11px}.tp-connect .field{margin:15px 0}.tp-connect label{display:block;color:#dce8f7;font-size:12px;font-weight:800;margin-bottom:7px}.tp-connect input{display:block;width:100%;background:#071625;border:1px solid #2b4560;border-radius:10px;padding:13px 14px;color:#f0f6ff;font:inherit;font-size:14px;outline:none}.tp-connect input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #25d5d018}.tp-connect input::placeholder{color:#647d98}.tp-connect .help{font-size:11px;line-height:1.55;color:var(--muted);margin:7px 1px 0}.tp-connect .btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;width:100%;border:0;border-radius:11px;padding:13px 16px;background:linear-gradient(110deg,var(--cyan),var(--green));color:#061522;font-size:13px;font-weight:950;cursor:pointer;text-decoration:none}.tp-connect .btn:hover{filter:brightness(1.05)}.tp-connect .btn.secondary{background:#172b40;color:#dce9f7;border:1px solid #304961}.tp-connect .disconnect{margin-top:10px}.tp-connect .note{padding:14px 16px;border:1px solid #29425b;background:#0a1827;border-radius:13px;color:#9eb2ca;font-size:11px;line-height:1.65;margin-top:16px}.tp-connect .note strong{color:#dce8f7}.tp-connect .back{display:inline-flex;margin-top:18px;color:var(--cyan);font-size:13px;font-weight:800;text-decoration:none}.tp-connect .back:hover{text-decoration:underline}
-@media(max-width:760px){.tp-connect{padding:0 12px;margin-top:18px}.tp-connect .layout{grid-template-columns:1fr}.tp-connect .hero{padding:21px 18px}.tp-connect .card{padding:18px}}
+.tg-page{--line:#263a55;--muted:#9aadc5;max-width:1080px;margin:30px auto 60px;padding:0 18px;color:#edf4ff}
+.tg-page *{box-sizing:border-box}.tg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+.tg-kicker{font-size:11px;letter-spacing:.18em;font-weight:900;color:#8c9bff;margin:0 0 10px}.tg-head h1{font-size:clamp(27px,5vw,40px);line-height:1.1;letter-spacing:-1.2px;margin:0 0 11px}.tg-lead{color:var(--muted);font-size:14px;line-height:1.7;max-width:670px;margin:0}
+.tg-state{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:#111d30;border-radius:14px;padding:12px 15px;font-size:12px;font-weight:850}.tg-dot{width:9px;height:9px;border-radius:50%;background:#e6a34b}.tg-dot.on{background:#37d6a0;box-shadow:0 0 13px #37d6a088}
+.tg-flash{padding:12px 14px;border:1px solid #40536e;background:#14243a;color:#eaf3ff;border-radius:12px;margin:0 0 14px;font-size:13px;line-height:1.5}.tg-flash.success{border-color:#237c65;background:#0d2b29}.tg-flash.error,.tg-flash.danger{border-color:#9b4d5a;background:#321b28}
+.tg-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:start}.tg-card{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:22px;background:radial-gradient(circle at 100% 0,rgba(98,91,235,.14),transparent 38%),linear-gradient(145deg,#15243a,#101a2b);box-shadow:0 20px 55px #02081738}.tg-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#7065ff,#38d6c2)}
+.tg-card-head{display:flex;gap:12px;align-items:center;margin-bottom:8px}.tg-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#6658ed2b;font-size:22px}.tg-card h2{font-size:18px;margin:0 0 5px}.tg-card .tg-sub{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 18px}
+.tg-connected{padding:15px;border:1px solid #237c65;border-radius:14px;background:linear-gradient(120deg,#0d302d,#102a31);margin:16px 0}.tg-connected b{color:#70e8ba;font-size:13px}.tg-connected p{font-size:12px;color:#c5d9e8;margin:7px 0 0;overflow-wrap:anywhere}
+.tg-steps{padding:14px 15px 14px 34px;margin:15px 0;border:1px solid #2c405c;border-radius:13px;background:#0c1829;color:#c2d2e6;font-size:12px;line-height:1.85}.tg-steps b{color:#fff}
+.tg-label{display:block;font-size:12px;font-weight:800;color:#dce8f8;margin:15px 0 7px}.tg-input{width:100%;min-height:47px;border:1px solid #344a68;border-radius:11px;background:#0a1525;color:#f5f8ff;padding:11px 13px;font:inherit;font-size:13px;outline:none}.tg-input:focus{border-color:#7770ff;box-shadow:0 0 0 3px #7770ff22}.tg-input::placeholder{color:#71859f}.tg-help{font-size:11px;color:#91a6c0;line-height:1.55;margin:6px 0 0}
+.tg-btn{display:inline-flex;align-items:center;justify-content:center;min-height:45px;border:0;border-radius:11px;padding:11px 17px;background:linear-gradient(100deg,#6c5cf4,#348de8);color:#fff!important;font-size:12px;font-weight:900;text-decoration:none;cursor:pointer;margin-top:18px;box-shadow:0 9px 22px #4f46e533}.tg-btn:hover{filter:brightness(1.08)}.tg-btn.secondary{background:#1b2d45;border:1px solid #3b5270;box-shadow:none;color:#dceaff!important;margin-top:0}
+.tg-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.tg-actions form{margin:0}.tg-note{border:1px solid #354a66;border-radius:13px;background:#0c192a;padding:13px;color:#aebfd3;font-size:11px;line-height:1.65;margin-top:17px}.tg-note b{color:#dbe8f8}.tg-footer{margin:22px 2px 0;font-size:12px}.tg-footer a{color:#9eacff;text-decoration:none}
+@media(max-width:760px){.tg-page{margin:18px auto 40px}.tg-grid{grid-template-columns:1fr}.tg-card{padding:18px}.tg-head{display:block}.tg-state{display:inline-flex;margin-top:15px}}
 </style>
-<div class="tp-connect">
-  <header class="hero">
-    <p class="eyebrow">INTEGRATIONS / TELEGRAM + META</p>
-    <h1>Connect your growth channels</h1>
-    <p>Connect your own Telegram bot and Meta Conversions API. Tolipage creates tracked join-request links for your landing pages and records verified channel memberships separately.</p>
-    {% if bot and bot.connected %}
-      <span class="status">● Telegram connected</span>
-    {% else %}
-      <span class="status off">● Telegram not connected</span>
-    {% endif %}
+<div class="tg-page">
+  <header class="tg-head">
+    <div><p class="tg-kicker">WORKSPACE / INTEGRATIONS</p><h1>Connect your growth channels</h1><p class="tg-lead">Connect one Telegram channel for all your landing pages. Tolipage creates a unique tracked join-request link for each page, so you can measure which page brings the joins.</p></div>
+    <div class="tg-state"><span class="tg-dot {% if bot and bot.connected %}on{% endif %}"></span>{% if bot and bot.connected %}Telegram connected{% else %}Telegram not connected{% endif %}</div>
   </header>
-
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}<div class="flash-list">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
-  {% endwith %}
-
-  <div class="layout">
-    <section class="card">
-      <div class="card-head"><div class="icon">↗</div><div><h2>Telegram connection</h2><p>Your bot and private channel integration</p></div></div>
-
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="tg-flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+  <div class="tg-grid">
+    <section class="tg-card">
+      <div class="tg-card-head"><span class="tg-icon">✈</span><div><h2>Telegram connection</h2><p class="tg-sub" style="margin:0">One shared bot and channel · unique links per page</p></div></div>
       {% if bot and bot.connected %}
-        <div class="connected-box">
-          <b>✓ Connected successfully</b>
-          <p><strong>Bot:</strong> @{{ bot.bot_username or 'your bot' }}</p>
-          <p><strong>Channel:</strong> {{ bot.channel_title or bot.channel_id }}</p>
-          <p><strong>Channel ID:</strong> {{ bot.channel_id }}</p>
-        </div>
-        <p class="help">To replace the connected bot, enter the new bot token and channel ID below. Leave both blank when saving Meta settings in the separate panel.</p>
+      <div class="tg-connected"><b>✓ Connection verified successfully</b><p><strong>Bot:</strong> @{{ bot.bot_username or 'your bot' }}</p><p><strong>Channel:</strong> {{ bot.channel_title or bot.channel_id }}</p><p><strong>Channel ID:</strong> {{ bot.channel_id }}</p></div>
+      <div class="tg-actions"><form method="post" action="{{ url_for('telegram_disconnect') }}" onsubmit="return confirm('Disconnect this Telegram bot? Existing tracked links may stop working.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tg-btn secondary" type="submit">Disconnect Telegram</button></form></div>
       {% else %}
-        <ol class="steps">
-          <li><span class="step-no">1</span><span>Create a bot with Telegram's official <strong>@BotFather</strong>.</span></li>
-          <li><span class="step-no">2</span><span>Add your bot as an administrator to your Telegram channel.</span></li>
-          <li><span class="step-no">3</span><span>Allow it to invite users using invite links, then copy the bot token and channel ID.</span></li>
-        </ol>
+      <ol class="tg-steps"><li>Create a bot using Telegram's official <b>@BotFather</b>.</li><li>Add your bot as an administrator to your Telegram channel.</li><li>Allow it to invite users using invite links.</li><li>Copy the bot token and your channel ID.</li></ol>
       {% endif %}
-
-      <form method="post" action="{{ url_for('telegram_connect') }}">
+      <form method="post" autocomplete="off">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="bot_token">Telegram bot token</label><input id="bot_token" name="bot_token" type="password" autocomplete="off" placeholder="{% if bot and bot.connected %}Enter only to replace current bot{% else %}Paste your BotFather token{% endif %}"><p class="help">Your token is encrypted before storage and is never displayed again.</p></div>
-        <div class="field"><label for="channel_id">Telegram channel ID</label><input id="channel_id" name="channel_id" type="text" value="{{ bot.channel_id if bot and bot.connected else '' }}" placeholder="-1001234567890"><p class="help">Private channel IDs usually begin with -100. When replacing a bot, enter the channel ID it will manage.</p></div>
-        <button class="btn" type="submit">Verify &amp; save Telegram connection →</button>
+        <label class="tg-label" for="bot_token">Telegram bot token</label><input class="tg-input" id="bot_token" name="bot_token" type="password" autocomplete="new-password" {% if not (bot and bot.connected) %}required{% endif %} placeholder="{% if bot and bot.connected %}Enter only if replacing your bot{% else %}Paste your BotFather token{% endif %}">
+        <p class="tg-help">Your token is encrypted before storage and is never displayed again. Leave blank to keep the connected bot while saving Meta settings.</p>
+        <label class="tg-label" for="channel_id">Telegram channel ID</label><input class="tg-input" id="channel_id" name="channel_id" type="text" {% if not (bot and bot.connected) %}required{% endif %} value="{{ bot.channel_id if bot and bot.connected else '' }}" placeholder="-1001234567890">
+        <p class="tg-help">Private channel IDs usually start with -100. The bot must be an administrator with invite-link permission.</p>
+        <button class="tg-btn" type="submit">{% if bot and bot.connected %}Verify & update Telegram ↗{% else %}Verify & connect Telegram ↗{% endif %}</button>
       </form>
-
-      {% if bot and bot.connected %}
-        <form class="disconnect" method="post" action="{{ url_for('telegram_disconnect') }}" onsubmit="return confirm('Disconnect Telegram tracking for this account?')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn secondary" type="submit">Disconnect Telegram</button>
-        </form>
-      {% endif %}
     </section>
-
-    <section class="card">
-      <div class="card-head"><div class="icon">◎</div><div><h2>Meta Conversions API</h2><p>Server-side conversion event settings</p></div></div>
-      <p class="help" style="margin:0 0 17px">Add your Pixel ID and CAPI access token. A page-level Pixel ID configured in its editor takes priority over this account-level default.</p>
-      <form method="post" action="{{ url_for('telegram_connect') }}">
+    <aside class="tg-card">
+      <div class="tg-card-head"><span class="tg-icon">◉</span><div><h2>Meta Conversions API</h2><p class="tg-sub" style="margin:0">Measure consented campaign events</p></div></div>
+      <p class="tg-sub">Add your Pixel ID and CAPI access token. A Pixel ID saved inside an individual page editor takes priority over this account-level default.</p>
+      <form method="post" autocomplete="off">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="meta_pixel_id">Meta Pixel ID</label><input id="meta_pixel_id" name="meta_pixel_id" type="text" inputmode="numeric" pattern="[0-9]{5,30}" value="{{ meta_pixel_id or '' }}" placeholder="Enter your Pixel ID"><p class="help">Digits only. Used as the default Pixel ID for your landing pages.</p></div>
-        <div class="field"><label for="meta_access_token">Meta CAPI access token</label><input id="meta_access_token" name="meta_access_token" type="password" autocomplete="new-password" placeholder="{% if meta_configured %}Saved token exists — leave blank to keep it{% else %}Paste your Meta access token{% endif %}"><p class="help">{% if meta_configured %}A token is already saved securely. Leave this blank to keep it unchanged.{% else %}Your token is encrypted before it is stored.{% endif %}</p></div>
-        <button class="btn" type="submit">Save Meta settings →</button>
+        <label class="tg-label" for="meta_pixel_id">Meta Pixel ID</label><input class="tg-input" id="meta_pixel_id" name="meta_pixel_id" inputmode="numeric" value="{{ meta_pixel_id or '' }}" placeholder="Example: 123456789012345">
+        <p class="tg-help">Enter 5 to 30 digits. This becomes the default Pixel ID for your pages.</p>
+        <label class="tg-label" for="meta_access_token">Meta CAPI access token</label><input class="tg-input" id="meta_access_token" name="meta_access_token" type="password" autocomplete="new-password" placeholder="{% if meta_configured %}Saved token exists — leave blank to keep it{% else %}Paste your Meta access token{% endif %}">
+        <p class="tg-help">{% if meta_configured %}A token is already saved securely. Leave blank to keep it.{% else %}The access token is encrypted before storage.{% endif %}</p>
+        <button class="tg-btn" type="submit">Save Meta settings ↗</button>
       </form>
-      <div class="note"><strong>Tracking &amp; consent:</strong> Meta events are sent only when visitor tracking consent is recorded and valid Pixel/CAPI credentials are configured. <strong>Subscribe</strong> represents a Telegram join request; <strong>CompleteRegistration</strong> represents verified channel membership. These are separate events.</div>
-    </section>
+      <div class="tg-note"><b>Privacy & event tracking</b><br>Meta events are sent only after the visitor gives tracking consent. <b>Subscribe</b> represents a Telegram join request; <b>CompleteRegistration</b> represents a verified channel membership. These are separate events.</div>
+    </aside>
   </div>
-  <a class="back" href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+  <p class="tg-footer"><a href="{{ url_for('dashboard') }}">← Back to dashboard</a></p>
 </div>
 {% endblock %}
