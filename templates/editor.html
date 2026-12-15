@@ -6,6 +6,7 @@
 
 <script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
 <script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
+<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
 {% endblock %}
 
@@ -15,6 +16,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="vb-csrf">
     <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
     <input type="hidden" name="image_style_json" id="image-style-json" value='{{ page.image_style|default({"shape":"rounded","size":"medium","custom_width":520,"zoom":1,"x":50,"y":50,"fit":"cover"})|tojson|forceescape }}'>
+    <input type="hidden" name="design_json" id="design-json" value='{{ page.design|default({})|tojson|forceescape }}'>
     <header class="vb-topbar">
       <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
       <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
@@ -57,6 +59,22 @@
             <label>Description<textarea name="description" rows="4" maxlength="3000" data-preview="description">{{ page.description }}</textarea></label>
             <label>Button text<input name="button_text" value="{{ page.button_text }}" maxlength="60" data-preview="button"></label>
             <label>Button destination URL<input name="button_url" type="url" value="{{ page.button_url }}" placeholder="https://t.me/yourchannel"></label>
+          </div>
+          <div class="vb-property-group tp-design-panel" id="tp-design-panel"><h3>Background & Colors</h3>
+            <div class="tp-design-tabs"><button type="button" class="active" data-design-tab="background">Background</button><button type="button" data-design-tab="colors">Colors</button><button type="button" data-design-tab="sections">Sections</button></div>
+            <div data-design-pane="background" class="tp-design-pane">
+              <label>Background type<select id="design-bg-type"><option value="solid">Solid color</option><option value="gradient">Gradient</option><option value="image">Background image</option></select></label>
+              <label class="tp-design-field" data-bg-field="solid">Background color<input id="design-bg-color" type="color"></label>
+              <div class="tp-design-gradient" data-bg-field="gradient"><label>Gradient color 1<input id="design-gradient1" type="color"></label><label>Gradient color 2<input id="design-gradient2" type="color"></label><label>Gradient angle <span id="design-angle-value">135°</span><input id="design-gradient-angle" type="range" min="0" max="360" value="135"></label></div>
+              <label data-bg-field="image">Background image URL<input id="design-bg-image" type="url" placeholder="https://example.com/background.jpg"></label>
+            </div>
+            <div data-design-pane="colors" class="tp-design-pane" hidden>
+              <div class="tp-color-grid"><label>Heading<input id="design-heading-color" type="color"></label><label>Paragraph<input id="design-text-color" type="color"></label><label>Button<input id="design-button-color" type="color"></label><label>Button text<input id="design-button-text-color" type="color"></label></div>
+            </div>
+            <div data-design-pane="sections" class="tp-design-pane" hidden>
+              <div class="tp-color-grid"><label>Hero section<input id="design-hero-bg" type="color"></label><label>Features section<input id="design-features-bg" type="color"></label><label>Pricing section<input id="design-pricing-bg" type="color"></label><label>Footer section<input id="design-footer-bg" type="color"></label></div>
+            </div>
+            <p class="tp-design-note">Changes appear in the preview immediately and are saved with your page.</p>
           </div>
           <div class="vb-property-group"><h3>Design & style</h3>
             <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
