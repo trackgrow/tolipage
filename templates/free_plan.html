@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Free Plan · Tolipage{% endblock %}
+
+{% block content %}
+<style>
+.free-plan-page {
+  max-width: 900px;
+  margin: 55px auto 70px;
+  padding: 0 18px;
+  color: #edf4ff;
+}
+.free-plan-page * { box-sizing: border-box; }
+.free-plan-card {
+  max-width: 650px;
+  margin: 28px auto 0;
+  padding: 34px;
+  border: 1px solid #293b55;
+  border-radius: 22px;
+  background: linear-gradient(145deg,#142238,#0e192a);
+  box-shadow: 0 20px 55px #02081755;
+}
+.free-plan-kicker {
+  color: #39d6d0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.free-plan-page h1 {
+  margin: 10px 0;
+  font-size: clamp(30px,5vw,44px);
+  line-height: 1.12;
+}
+.free-plan-intro {
+  color: #a9bad0;
+  line-height: 1.7;
+  margin: 12px 0 25px;
+}
+.free-plan-label {
+  color: #39d6d0;
+  font-weight: 800;
+  font-size: 13px;
+}
+.free-plan-price {
+  font-size: 42px;
+  font-weight: 900;
+  margin: 8px 0;
+}
+.free-plan-price small {
+  font-size: 14px;
+  color: #a9bad0;
+  font-weight: 500;
+}
+.free-plan-description {
+  color: #a9bad0;
+  line-height: 1.65;
+  margin-bottom: 22px;
+}
+.free-plan-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+}
+.free-plan-features li {
+  padding: 12px 0;
+  border-bottom: 1px solid #293b55;
+  color: #e4edf9;
+  line-height: 1.5;
+}
+.free-plan-features li::before {
+  content: "✓";
+  color: #39d6a0;
+  font-weight: 900;
+  margin-right: 12px;
+}
+.free-plan-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 50px;
+  border-radius: 11px;
+  background: linear-gradient(100deg,#20c9c3,#39dc9b);
+  color: #071523 !important;
+  text-decoration: none !important;
+  font-weight: 900;
+}
+.free-plan-login {
+  text-align: center;
+  color: #a9bad0;
+  margin: 20px 0 0;
+  font-size: 14px;
+}
+.free-plan-login a {
+  color: #39d6d0;
+  font-weight: 800;
+  text-decoration: none;
+}
+@media(max-width:600px) {
+  .free-plan-page { margin-top: 30px; }
+  .free-plan-card { padding: 23px 19px; }
+}
+</style>
+
+<section class="free-plan-page">
+  <div class="free-plan-kicker">Simple and transparent</div>
+  <h1>Start free. Build your growth.</h1>
+  <p class="free-plan-intro">
+    Use Tolipage to create landing pages and track Telegram join activity.
+    You can get started without entering payment details.
+  </p>
+
+  <div class="free-plan-card">
+    <div class="free-plan-label">Available now</div>
+    <div class="free-plan-price">Free <small>₹0 / no payment</small></div>
+    <p class="free-plan-description">
+      A free starting plan for setting up your Tolipage account and
+      exploring the platform.
+    </p>
+
+    <ul class="free-plan-features">
+      <li>Create your Tolipage account</li>
+      <li>Build and publish landing pages using the available editor</li>
+      <li>Connect Telegram tracking for your pages</li>
+      <li>View available page and join analytics</li>
+      <li>No card or online payment required</li>
+    </ul>
+
+    <a class="free-plan-button" href="{{ url_for('register') }}">
+      Create free account →
+    </a>
+
+    <p class="free-plan-login">
+      Already have an account?
+      <a href="{{ url_for('login') }}">Log in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}
