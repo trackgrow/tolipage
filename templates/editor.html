@@ -88,6 +88,38 @@
             .tp-telegram-help{font-size:12px;line-height:1.55;color:#667085;margin:10px 0}
             .tp-telegram-manage{display:inline-flex;align-items:center;padding:9px 12px;border-radius:9px;background:#6555ec;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none}
           </style>
+          <div class="vb-property-group tp-smart-tracking" id="tp-smart-tracking-card">
+            <div class="tp-smart-head">
+              <div class="tp-smart-icon" aria-hidden="true">↗</div>
+              <div class="tp-smart-title"><h3>Smart Tracking</h3><p>Understand your page performance.</p></div>
+              <span class="tp-smart-state" id="tp-smart-state">{{ 'ON' if page.smart_tracking else 'OFF' }}</span>
+            </div>
+            <p class="tp-smart-copy">Measure landing-page views and button clicks, use your Meta Pixel, and send eligible join events to Meta when visitors give tracking consent.</p>
+            <div class="tp-smart-toggle-row">
+              <div><strong>Enable Smart Tracking</strong><small>Applies to this page only.</small></div>
+              <input type="hidden" name="smart_tracking" value="0">
+              <label class="tp-switch" aria-label="Enable Smart Tracking">
+                <input type="checkbox" name="smart_tracking" value="1" {% if page.smart_tracking %}checked{% endif %} id="tp-smart-toggle">
+                <span class="tp-switch-track"></span>
+              </label>
+            </div>
+            <div class="tp-smart-foot"><span class="tp-smart-dot"></span><span id="tp-smart-foot-text">{{ 'Tracking is enabled for this page.' if page.smart_tracking else 'Tracking is paused for this page.' }}</span></div>
+          </div>
+          <style>
+            .tp-smart-tracking{border:1px solid #dce6f2!important;border-radius:16px!important;padding:16px!important;margin:0 0 16px!important;background:linear-gradient(145deg,#f8fbff 0%,#fff 72%)!important;box-shadow:0 5px 18px rgba(26,54,93,.045)}
+            .tp-smart-head{display:flex;align-items:center;gap:11px}.tp-smart-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#e9f7ef;color:#13834e;font-size:23px;font-weight:800}.tp-smart-title{min-width:0;flex:1}.tp-smart-title h3{margin:0!important;font-size:14px!important;color:#17243a}.tp-smart-title p{margin:3px 0 0!important;font-size:11px;color:#758197}.tp-smart-state{font-size:10px;font-weight:800;letter-spacing:.7px;padding:5px 8px;border-radius:20px;background:#e8f7ef;color:#13834e}.tp-smart-tracking.is-off .tp-smart-icon{background:#f1f3f6;color:#667085}.tp-smart-tracking.is-off .tp-smart-state{background:#eef0f3;color:#667085}.tp-smart-copy{font-size:12px;line-height:1.6;color:#68758a;margin:13px 0}.tp-smart-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e7edf5;border-radius:12px;background:#fff}.tp-smart-toggle-row strong,.tp-smart-toggle-row small{display:block}.tp-smart-toggle-row strong{font-size:12px;color:#26344a}.tp-smart-toggle-row small{font-size:10px;color:#8a94a6;margin-top:3px}.tp-switch{position:relative;display:inline-flex;width:44px;height:25px;flex:0 0 44px}.tp-switch input{position:absolute;opacity:0;width:1px;height:1px}.tp-switch-track{position:absolute;inset:0;border-radius:30px;background:#cbd2dc;transition:.2s;cursor:pointer}.tp-switch-track:before{content:'';position:absolute;width:19px;height:19px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:.2s}.tp-switch input:checked+.tp-switch-track{background:#16a36a}.tp-switch input:checked+.tp-switch-track:before{transform:translateX(19px)}.tp-switch input:focus-visible+.tp-switch-track{outline:3px solid #9ac7ff;outline-offset:2px}.tp-smart-foot{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:10px;color:#778397}.tp-smart-dot{width:7px;height:7px;border-radius:50%;background:#16a36a}.tp-smart-tracking.is-off .tp-smart-dot{background:#98a2b3}
+          </style>
+          <script>
+            document.addEventListener('DOMContentLoaded',function(){
+              const card=document.getElementById('tp-smart-tracking-card');
+              const toggle=document.getElementById('tp-smart-toggle');
+              const state=document.getElementById('tp-smart-state');
+              const note=document.getElementById('tp-smart-foot-text');
+              if(!card||!toggle)return;
+              function sync(){const on=toggle.checked;card.classList.toggle('is-off',!on);state.textContent=on?'ON':'OFF';note.textContent=on?'Tracking is enabled for this page.':'Tracking is paused for this page.';}
+              toggle.addEventListener('change',sync);sync();
+            });
+          </script>
           <div class="vb-property-group"><h3>Page content</h3>
             <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
             <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>

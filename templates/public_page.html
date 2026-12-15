@@ -7,7 +7,7 @@
   <meta name="description" content="{{ page.description|e }}">
   <meta name="theme-color" content="#080d1b">
 
-  {% if page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
+  {% if page.smart_tracking and page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
   <script>
     !function(f,b,e,v,n,t,s){
       if(f.fbq)return;
@@ -225,7 +225,7 @@
     <footer class="footer"><strong>{{ page.title|e }}</strong><div style="margin-top:7px">Powered by Tolipage</div></footer>
   </div>
 
-  {% if not request.cookies.get('tp_tracking_consent') %}
+  {% if page.smart_tracking and not request.cookies.get('tp_tracking_consent') %}
   <div class="consent" id="tracking-consent">
     <h3>Your privacy matters</h3>
     <p>We use cookies and tracking technologies to understand visits and improve campaign measurement. You can accept or decline tracking.</p>
