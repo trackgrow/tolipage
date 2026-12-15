@@ -45,6 +45,9 @@
     .desc{color:#aab6ca;font-size:17px;line-height:1.8;margin:22px 0 0;white-space:pre-line}
     .cta{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:16px 23px;border-radius:13px;background:var(--accent);color:#fff;font-size:15px;font-weight:850;box-shadow:0 13px 32px rgba(0,0,0,.25);transition:transform .2s,filter .2s;margin-top:28px}
     .cta:hover{transform:translateY(-3px);filter:brightness(1.1)}
+    .join-form{display:flex;flex-direction:column;align-items:center;gap:13px;margin-top:28px}
+    .join-form .cta{margin-top:0;cursor:pointer;border:0}
+    .tracking-consent-note{max-width:460px;text-align:center;color:#aab6ca;font-size:11px;line-height:1.5;margin:0 auto}
     .cta-arrow{font-size:19px;line-height:1}
     .trust{font-size:12px;color:#8190a8;margin-top:15px}
     .hero-image{width:100%;max-height:440px;object-fit:cover;border:1px solid rgba(148,163,184,.2);border-radius:22px;display:block}
@@ -208,7 +211,16 @@
         <h1><span class="gradient">{{ headline|e }}</span></h1>
         {% if page.description %}<p class="desc">{{ page.description|e }}</p>{% endif %}
         {% if page.button_text or template != 'blank' %}
-          <a class="cta" href="{{ cta_url|e }}" {% if not is_telegram %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ button_text|e }} <span class="cta-arrow">→</span></a>
+          {% if is_telegram %}
+            <form class="join-form" method="post" action="{{ cta_url|e }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <p class="tracking-consent-note">By clicking Join, you agree that limited device and ad-click information may be shared with Meta to measure Telegram join activity.</p>
+              <input type="hidden" name="tracking_consent" value="yes">
+              <button class="cta" type="submit">{{ button_text|e }} <span class="cta-arrow">→</span></button>
+            </form>
+          {% else %}
+            <a class="cta" href="{{ cta_url|e }}" target="_blank" rel="noopener noreferrer">{{ button_text|e }} <span class="cta-arrow">→</span></a>
+          {% endif %}
         {% endif %}
 
         {% if template == 'telegram' %}
@@ -230,7 +242,18 @@
           {% if section.title %}<h2>{{ section.title|e }}</h2>{% endif %}
           {% if section.body %}<p>{{ section.body|e }}</p>{% endif %}
           {% if section.image_url %}<img class="section-image" src="{{ section.image_url|e }}" alt="{{ section.title|default(page.title)|e }}">{% endif %}
-          {% if section.button_text %}<a class="section-cta" href="{{ cta_url|e }}" {% if not is_telegram %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ section.button_text|e }} →</a>{% endif %}
+          {% if section.button_text %}
+            {% if is_telegram %}
+              <form class="join-form" method="post" action="{{ cta_url|e }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <p class="tracking-consent-note">By clicking Join, you agree that limited device and ad-click information may be shared with Meta to measure Telegram join activity.</p>
+                <input type="hidden" name="tracking_consent" value="yes">
+                <button class="section-cta" type="submit">{{ section.button_text|e }} →</button>
+              </form>
+            {% else %}
+              <a class="section-cta" href="{{ cta_url|e }}" target="_blank" rel="noopener noreferrer">{{ section.button_text|e }} →</a>
+            {% endif %}
+          {% endif %}
         </article>
         {% endfor %}
       </section>
@@ -240,18 +263,5 @@
     <footer class="footer"><strong>{{ page.title|e }}</strong><div style="margin-top:7px">Powered by Tolipage</div></footer>
   </div>
 
-  {% if not request.cookies.get('tp_tracking_consent') %}
-  <div class="consent" id="tracking-consent">
-    <h3>Your privacy matters</h3>
-    <p>We use cookies and tracking technologies to understand visits and improve campaign measurement. You can accept or decline tracking.</p>
-    <form method="post" action="{{ url_for('tracking_consent') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="consent-actions">
-        <button class="accept" type="submit" name="consent" value="yes">Accept</button>
-        <button class="decline" type="submit" name="consent" value="no">Decline</button>
-      </div>
-    </form>
-  </div>
-  {% endif %}
 </body>
 </html>
