@@ -92,6 +92,7 @@ class Page(db.Model):
     accent = db.Column(db.String(20), default='#6d5dfc')
     image_url = db.Column(db.String(1000), default='')
     pixel_id = db.Column(db.String(40), default='')
+    smart_tracking = db.Column(db.Boolean, default=True, nullable=False)
     sections_json = db.Column(db.Text, default='[]', nullable=False)
     status = db.Column(db.String(20), default='draft')
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
@@ -322,6 +323,7 @@ def edit_page(slug):
         page.button_url = request.form.get('button_url', '').strip()[:500]
         page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
         page.image_url = request.form.get('image_url', '').strip()[:1000]; page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+        page.smart_tracking = '1' in request.form.getlist('smart_tracking')
         try:
             sections = json.loads(request.form.get('sections_json', '[]'))
             if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
@@ -482,8 +484,9 @@ def public_page(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    db.session.add(PageView(page_id=page.id, source=source))
-    db.session.commit()
+    if page.smart_tracking:
+        db.session.add(PageView(page_id=page.id, source=source))
+        db.session.commit()
 
     session['tp_attribution'] = {
         'source': source,
@@ -507,7 +510,8 @@ def public_page(slug):
     return render_template(
         'public_page.html',
         page=page,
-        telegram_connected=bool(bot)
+        telegram_connected=bool(bot),
+        smart_tracking_enabled=bool(page.smart_tracking)
     )
 
 
@@ -547,8 +551,9 @@ def page_click(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    db.session.add(PageClick(page_id=page.id, source=source))
-    db.session.commit()
+    if page.smart_tracking:
+        db.session.add(PageClick(page_id=page.id, source=source))
+        db.session.commit()
 
     destination = page.button_url or os.environ.get('DEFAULT_TELEGRAM_URL', '')
 
@@ -654,7 +659,7 @@ def telegram_join(slug):
             }
         )
 
-        consented = request.cookies.get('tp_tracking_consent') == 'yes'
+        consented = bool(page.smart_tracking) and request.cookies.get('tp_tracking_consent') == 'yes'
         attr = session.get('tp_attribution', {})
 
         fbclid = attr.get('fbclid', '') if consented else ''
@@ -904,7 +909,7 @@ def bootstrap():
         from sqlalchemy import inspect
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
-            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'"},
+            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT 1'},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
                 'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
