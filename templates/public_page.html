@@ -7,7 +7,7 @@
   <meta name="description" content="{{ page.description|e }}">
   <meta name="theme-color" content="#080d1b">
 
-  {% if page.smart_tracking and page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
+  {% if page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
   <script>
     !function(f,b,e,v,n,t,s){
       if(f.fbq)return;
@@ -24,7 +24,8 @@
 
   {% set template = page.template|default('telegram')|lower %}
   {% set is_telegram = template == 'telegram' %}
-  {% set cta_url = url_for('telegram_join', slug=page.slug) if is_telegram else (page.button_url or '#') %}
+  {% set tracked_telegram_cta = is_telegram or telegram_connected %}
+  {% set cta_url = url_for('telegram_join', slug=page.slug) if tracked_telegram_cta else (page.button_url or '#') %}
   {% set headline = page.headline|default(page.title) %}
   {% set button_text = page.button_text|default('Continue') %}
 
@@ -123,8 +124,7 @@
 
     /* Uploaded hero image first, then headline, description and CTA */
     .hero-vertical{display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;text-align:center!important;width:min(900px,calc(100% - 40px))!important;margin:54px auto 76px!important}
-    .hero-vertical .hero-image-frame{order:0;flex:0 0 auto}
-    .hero-vertical .hero-top-image{display:block;border:0;border-radius:0;background:transparent;margin:0!important}
+    .hero-vertical .hero-top-image{order:0;width:100%;max-width:820px;height:auto;max-height:520px;object-fit:contain;display:block;margin:0 auto 30px!important;border-radius:22px;background:rgba(15,23,42,.28)}
     .hero-vertical .hero-top-visual{order:0;width:100%;max-width:820px;min-height:0;margin:0 auto 30px;padding:20px}
     .hero-vertical .hero-top-visual .product-placeholder{transform:none;width:min(280px,100%);height:300px}
     .hero-vertical .hero-top-visual .agency-placeholder{min-height:250px}
@@ -141,8 +141,7 @@
 
     @media(max-width:760px){
       .hero-vertical{width:calc(100% - 32px)!important;margin:34px auto 54px!important;padding:0!important}
-      .hero-vertical .hero-image-frame{width:min(100%,{{ page.image_style_width }}px)!important;margin:0 auto 22px!important}
-      .hero-vertical .hero-top-image{width:100%;height:100%;max-height:none}
+      .hero-vertical .hero-top-image{width:100%;max-width:100%;height:auto;max-height:min(58vh,420px);object-fit:contain;border-radius:16px;margin:0 auto 22px!important}
       .hero-vertical h1{font-size:clamp(32px,9vw,48px);letter-spacing:-1.5px}
       .hero-vertical .desc{font-size:15px;line-height:1.65}
       .hero-vertical .cta{width:100%;max-width:420px}
@@ -158,22 +157,10 @@
       .main-cta,.cta{width:100%}.consent-actions{flex-direction:column}
       .blank .hero{margin:75px auto 80px}
     }
-
-    /* Customer-selected design settings */
-    .tp-custom-design{background:var(--tp-bg)!important;color:var(--tp-heading)}
-    .tp-custom-design h1,.tp-custom-design h2,.tp-custom-design h3{color:var(--tp-heading)}
-    .tp-custom-design .desc,.tp-custom-design .section-card p{color:var(--tp-text)}
-    .tp-custom-design .cta,.tp-custom-design .section-cta{background:var(--tp-button)!important;color:var(--tp-button-text)!important}
-    .tp-custom-design .hero{background:var(--tp-hero);border-radius:24px;padding:clamp(18px,3vw,34px)}
-    .tp-custom-design .sections .section-card{background:var(--tp-features);}
-    .tp-custom-design .footer{background:var(--tp-footer)}
-    .tp-custom-design[data-bg-type="gradient"]{background:linear-gradient(var(--tp-angle),var(--tp-g1),var(--tp-g2))!important}
-    .tp-custom-design[data-bg-type="image"]{background-image:var(--tp-bg-image)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important}
-    .tp-custom-design .topbar{background:transparent}
   </style>
 </head>
 <body>
-  <div class="page {{ template }} tp-custom-design" data-bg-type="{{ page.design.bg_type }}" style="--tp-bg:{{ page.design.bg_color }};--tp-g1:{{ page.design.gradient1 }};--tp-g2:{{ page.design.gradient2 }};--tp-angle:{{ page.design.gradient_angle }}deg;--tp-heading:{{ page.design.heading_color }};--tp-text:{{ page.design.text_color }};--tp-button:{{ page.design.button_color }};--tp-button-text:{{ page.design.button_text_color }};--tp-hero:{{ page.design.hero_bg }};--tp-features:{{ page.design.features_bg }};--tp-pricing:{{ page.design.pricing_bg }};--tp-footer:{{ page.design.footer_bg }};{% if page.design.bg_type == 'image' and page.design.bg_image %}--tp-bg-image:url('{{ page.design.bg_image|e }}');{% endif %}">
+  <div class="page {{ template }}">
     <header class="topbar wrap">
       <div class="brand"><span class="brand-mark">{% if is_telegram %}✈{% elif template == 'digital' %}✦{% elif template == 'course' %}▣{% elif template == 'agency' %}◈{% else %}✧{% endif %}</span>{{ page.title|e }}</div>
       <div class="top-pill">{% if is_telegram %}Telegram Community{% elif template == 'digital' %}Digital Product{% elif template == 'course' %}Online Learning{% elif template == 'agency' %}Professional Services{% else %}Welcome{% endif %}</div>
@@ -182,9 +169,7 @@
     <main>
       <section class="hero hero-vertical">
         {% if page.image_url %}
-          <div class="hero-image-frame" style="width:min({{ page.image_style_width }}px,100%);max-width:100%;aspect-ratio:1;overflow:hidden;border-radius:{% if page.image_style.shape == 'circle' %}50%{% elif page.image_style.shape == 'square' %}0{% else %}22px{% endif %};margin:0 auto 30px;background:rgba(15,23,42,.28)">
-            <img class="hero-image hero-top-image" src="{{ page.image_url|e }}" alt="{{ page.title|e }}" style="width:100%;height:100%;max-height:none;object-fit:{{ page.image_style.fit }};object-position:{{ page.image_style.x }}% {{ page.image_style.y }}%;transform:scale({{ page.image_style.zoom }});transform-origin:center">
-          </div>
+          <img class="hero-image hero-top-image" src="{{ page.image_url|e }}" alt="{{ page.title|e }}">
         {% elif template == 'digital' %}
           <div class="product-visual hero-top-visual"><div class="product-placeholder"><span>EXCLUSIVE RESOURCE</span><b>{{ page.title|e }}</b><span>YOUR NEXT STEP STARTS HERE</span></div></div>
         {% elif template == 'agency' %}
@@ -208,7 +193,7 @@
         <h1><span class="gradient">{{ headline|e }}</span></h1>
         {% if page.description %}<p class="desc">{{ page.description|e }}</p>{% endif %}
         {% if page.button_text or template != 'blank' %}
-          <a class="cta" href="{{ cta_url|e }}" {% if not is_telegram %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ button_text|e }} <span class="cta-arrow">→</span></a>
+          <a class="cta" href="{{ cta_url|e }}" {% if not tracked_telegram_cta %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ button_text|e }} <span class="cta-arrow">→</span></a>
         {% endif %}
 
         {% if template == 'telegram' %}
@@ -230,7 +215,7 @@
           {% if section.title %}<h2>{{ section.title|e }}</h2>{% endif %}
           {% if section.body %}<p>{{ section.body|e }}</p>{% endif %}
           {% if section.image_url %}<img class="section-image" src="{{ section.image_url|e }}" alt="{{ section.title|default(page.title)|e }}">{% endif %}
-          {% if section.button_text %}<a class="section-cta" href="{{ cta_url|e }}" {% if not is_telegram %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ section.button_text|e }} →</a>{% endif %}
+          {% if section.button_text %}<a class="section-cta" href="{{ cta_url|e }}" {% if not tracked_telegram_cta %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ section.button_text|e }} →</a>{% endif %}
         </article>
         {% endfor %}
       </section>

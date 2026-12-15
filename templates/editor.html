@@ -58,6 +58,36 @@
       <aside class="vb-right" data-editor-panel="properties">
         <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Customize your page design.</p></div>
         <div class="vb-inspector-scroll">
+          <div class="vb-property-group tp-telegram-connection">
+            <h3>Telegram Connection</h3>
+            {% if telegram_bot %}
+              <div class="tp-telegram-status is-connected">
+                <span class="tp-telegram-dot"></span>
+                <div><strong>Telegram channel connected</strong><small>{{ telegram_bot.channel_title or telegram_bot.channel_id }}</small></div>
+              </div>
+              <p class="tp-telegram-help">This page's Join button will use your connected channel and create a unique invite link for Gyuu/page-level join tracking.</p>
+              <a class="tp-telegram-manage" href="{{ url_for('telegram_connect') }}">Manage Telegram connection ↗</a>
+            {% else %}
+              <div class="tp-telegram-status is-disconnected">
+                <span class="tp-telegram-dot"></span>
+                <div><strong>Telegram not connected</strong><small>Connect one channel to use it across your pages.</small></div>
+              </div>
+              <p class="tp-telegram-help">Connect Telegram once. Each published page will get its own tracked invite link.</p>
+              <a class="tp-telegram-manage" href="{{ url_for('telegram_connect') }}">Connect Telegram ↗</a>
+            {% endif %}
+          </div>
+          <style>
+            .tp-telegram-connection{border:1px solid #dfe5f0;border-radius:14px;padding:15px;margin-bottom:16px;background:#fbfcff}
+            .tp-telegram-connection h3{margin-top:0}
+            .tp-telegram-status{display:flex;align-items:center;gap:10px;padding:11px;border-radius:10px;background:#fff;border:1px solid #e8edf5}
+            .tp-telegram-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#dc8b35}
+            .tp-telegram-status.is-connected .tp-telegram-dot{background:#16a36a;box-shadow:0 0 0 4px #e5f7ee}
+            .tp-telegram-status strong,.tp-telegram-status small{display:block}
+            .tp-telegram-status strong{font-size:13px;color:#182235}
+            .tp-telegram-status small{font-size:12px;color:#667085;margin-top:3px;overflow-wrap:anywhere}
+            .tp-telegram-help{font-size:12px;line-height:1.55;color:#667085;margin:10px 0}
+            .tp-telegram-manage{display:inline-flex;align-items:center;padding:9px 12px;border-radius:9px;background:#6555ec;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none}
+          </style>
           <div class="vb-property-group"><h3>Page content</h3>
             <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
             <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>
@@ -95,13 +125,6 @@
               <label>Vertical position <span id="image-y-value">50%</span><input id="image-position-y" type="range" min="0" max="100" value="50"></label>
               <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
               <p>Adjust the image here. The same settings will appear on your live page after saving.</p>
-            </div>
-            <div class="vb-property-group" style="margin-top:14px;padding:14px;border:1px solid #d9d5ff;border-radius:12px;background:#f8f7ff">
-              <h3 style="margin:0 0 8px">Smart Tracking <small style="font-weight:600;color:#6857ed">FREE · 1 PAGE</small></h3>
-              <p style="font-size:12px;line-height:1.5;color:#65708a;margin:0 0 10px">Enable Meta Pixel + Conversions API for this landing page. Free Plan includes Smart Tracking on only one page. Visitor consent is still required.</p>
-              <input type="hidden" name="smart_tracking" value="0">
-              <label style="display:flex;align-items:center;gap:9px"><input type="checkbox" name="smart_tracking" value="1" {% if page.smart_tracking %}checked{% endif %}> Enable Smart Tracking on this page</label>
-              {% if page.smart_tracking %}<small style="color:#16834a">Smart Tracking is ON for this page.</small>{% else %}<small style="color:#65708a">Smart Tracking is OFF for this page.</small>{% endif %}
             </div>
             <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
           </div>
