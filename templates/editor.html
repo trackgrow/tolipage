@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261214">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261215-pb1">
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
-<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261215-pb1"></script>
 <script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
+<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261215-pb1"></script>
 {% endblock %}
 
 {% block content %}
@@ -29,21 +30,57 @@
     </nav>
     <div class="vb-workspace">
       <aside class="vb-left" data-editor-panel="sections">
-        <div class="vb-side-title">ADD ELEMENTS</div>
-        <p class="vb-hint">Build your page with content blocks.</p>
-        <div class="vb-tool-grid">
-          <button type="button" class="vb-tool" data-add="text"><b>Ｔ</b><span>Text</span></button>
-          <button type="button" class="vb-tool" data-add="feature"><b>✧</b><span>Feature</span></button>
-          <button type="button" class="vb-tool" data-add="testimonial"><b>❝</b><span>Review</span></button>
-          <button type="button" class="vb-tool" data-add="cta"><b>↗</b><span>CTA</span></button>
+        <div class="pb-builder-heading"><strong>Build your page</strong><p>Drag an element onto the canvas. Click it to edit.</p></div>
+        <div class="pb-left-tabs" role="tablist" aria-label="Builder panels">
+          <button type="button" class="active" data-builder-tab="build">Build</button>
+          <button type="button" data-builder-tab="layers">Layers</button>
+          <button type="button" data-builder-tab="elements">Elements</button>
+          <button type="button" data-builder-tab="blocks">Blocks</button>
         </div>
+        <div class="pb-builder-pane active" data-builder-pane="build">
+          <div class="pb-category"><b>TEXT</b>
+            <div class="pb-element-grid">
+              <button type="button" class="vb-tool" data-add="text"><b>Ｔ</b><span>Text</span></button>
+              <button type="button" class="vb-tool" data-add="text"><b>H</b><span>Headline</span></button>
+              <button type="button" class="vb-tool" data-add="feature"><b>☷</b><span>Bulleted list</span></button>
+              <button type="button" class="vb-tool" data-add="text"><b>▤</b><span>Content box</span></button>
+            </div>
+          </div>
+          <div class="pb-category"><b>MEDIA</b><div class="pb-element-grid">
+            <button type="button" class="vb-tool" data-add="feature"><b>▧</b><span>Image / Media</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>▶</b><span>Video</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>♫</b><span>Audio</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>✦</b><span>Icon</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>▥</b><span>Carousel</span></button>
+          </div></div>
+          <div class="pb-category"><b>COLUMN LAYOUT</b><div class="pb-element-grid">
+            <button type="button" class="vb-tool" data-add="feature"><b>▥</b><span>4 columns</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>▥</b><span>3 columns</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>▥</b><span>2 columns</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>↔</b><span>Row</span></button>
+          </div></div>
+          <div class="pb-category"><b>SOCIAL</b><div class="pb-element-grid">
+            <button type="button" class="vb-tool" data-add="cta"><b>◎</b><span>Social links</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>☑</b><span>Survey</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>?</b><span>Questions</span></button>
+          </div></div>
+          <div class="pb-category"><b>OTHER</b><div class="pb-element-grid">
+            <button type="button" class="vb-tool" data-add="feature"><b>◷</b><span>Countdown</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>☰</b><span>Menu</span></button>
+            <button type="button" class="vb-tool" data-add="feature"><b>―</b><span>Horizontal line</span></button>
+            <button type="button" class="vb-tool" data-add="text"><b>&lt;/&gt;</b><span>Raw HTML</span></button>
+          </div></div>
+        </div>
+        <div class="pb-builder-pane" data-builder-pane="layers"><p class="pb-pane-help">Select or rearrange page elements in the layer tree.</p><div class="pb-layer-body">Body 1</div></div>
+        <div class="pb-builder-pane" data-builder-pane="elements"><p class="pb-pane-help">All available page elements are listed in Build.</p><button type="button" class="pb-secondary" data-builder-tab="build">Browse elements</button></div>
+        <div class="pb-builder-pane" data-builder-pane="blocks"><p class="pb-pane-help">Reusable content blocks</p><button type="button" class="vb-tool" data-add="feature"><b>✧</b><span>Feature block</span></button><button type="button" class="vb-tool" data-add="cta"><b>↗</b><span>Call to action</span></button></div>
         <div class="vb-divider"></div>
-        <div class="vb-side-title">PAGE SECTIONS <span id="section-count">0/20</span></div>
+        <div class="pb-section-heading"><div class="vb-side-title">PAGE LAYERS <span id="section-count">0/20</span></div></div>
         <div id="section-list" class="vb-section-list" aria-label="Page sections. Drag rows to reorder."></div><p class="vb-drag-help">↕ Drag sections to change their order.</p>
         <div class="vb-left-note">✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.</div>
       </aside>
       <main class="vb-canvas-area" data-editor-panel="preview">
-        <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">▰ Desktop</button><button type="button" data-device="mobile">▯ Mobile</button></div></div>
+        <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="pb-canvas-actions"><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">Desktop</button><button type="button" data-device="tablet">Tablet</button><button type="button" data-device="mobile">Mobile</button></div><button type="button" class="pb-icon-button" data-editor-undo title="Undo">↶</button><button type="button" class="pb-icon-button" data-editor-redo title="Redo">↷</button><button type="button" class="pb-icon-button" data-editor-outlines aria-pressed="false">Outlines</button></div></div>
         <div class="vb-canvas-wrap"><div class="vb-canvas" id="live-preview" style="--preview-bg:{{ page.background }};--preview-accent:{{ page.accent }}">
           <div class="vb-page-brand" data-live="title">✦ {{ page.title }}</div>
           <section class="vb-hero" id="preview-hero">
@@ -56,7 +93,8 @@
         <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
       </main>
       <aside class="vb-right" data-editor-panel="properties">
-        <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Customize your page design.</p></div>
+        <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Choose an element. Click text, an image or a button on your page. Its settings will appear here.</p></div>
+        <div class="pb-inspector-tabs" role="tablist"><button type="button" class="active" data-inspector-tab="content">Content</button><button type="button" data-inspector-tab="style">Style</button><button type="button" data-inspector-tab="advanced">Advanced</button></div>
         <div class="vb-inspector-scroll">
           <div class="vb-property-group tp-telegram-connection">
             <h3>Telegram Connection</h3>
@@ -88,44 +126,14 @@
             .tp-telegram-help{font-size:12px;line-height:1.55;color:#667085;margin:10px 0}
             .tp-telegram-manage{display:inline-flex;align-items:center;padding:9px 12px;border-radius:9px;background:#6555ec;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none}
           </style>
-          <div class="vb-property-group tp-smart-card">
-            <div class="tp-smart-head"><div><span class="tp-smart-kicker">ACCOUNT TRACKING</span><h3>Smart Tracking</h3><p>Track page views, CTA clicks and attributed Telegram joins.</p></div>
-              <span class="tp-smart-badge {{ 'is-on' if page.smart_tracking else 'is-off' }}">{{ 'ACTIVE' if page.smart_tracking else 'INACTIVE' }}</span>
-            </div>
-            {% if page.smart_tracking %}
-              <div class="tp-smart-note is-active">Smart Tracking is active on this landing page.</div>
-              <button class="tp-smart-button is-disable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="disable" formnovalidate>Turn off Smart Tracking</button>
-            {% elif active_tracking_page %}
-              <div class="tp-smart-note is-warning">Already active on <strong>{{ active_tracking_page.title|e }}</strong>. Turn it off on that page first. This page will remain inactive.</div>
-              <button class="tp-smart-button" type="button" disabled>Enable for this page</button>
-            {% else %}
-              <div class="tp-smart-note">Only one landing page per account can use Smart Tracking at a time.</div>
-              <button class="tp-smart-button is-enable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="enable" formnovalidate>Enable for this page</button>
-            {% endif %}
-          </div>
-          <style>
-            .tp-smart-card{border:1px solid #dfe5f0;border-radius:15px;padding:16px;margin-bottom:16px;background:linear-gradient(145deg,#fbfcff,#f4f6ff)}
-            .tp-smart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-            .tp-smart-head h3{margin:4px 0 5px;color:#172238}
-            .tp-smart-head p{font-size:12px;line-height:1.5;color:#667085;margin:0}
-            .tp-smart-kicker{font-size:9px;font-weight:850;letter-spacing:1.25px;color:#6555ec}
-            .tp-smart-badge{flex:0 0 auto;border-radius:30px;padding:6px 9px;font-size:10px;font-weight:850;letter-spacing:.6px}
-            .tp-smart-badge.is-on{background:#e5f7ee;color:#087443}.tp-smart-badge.is-off{background:#eef1f6;color:#667085}
-            .tp-smart-note{font-size:11px;line-height:1.55;color:#667085;margin:13px 0;padding:10px 11px;background:#fff;border:1px solid #e7ebf3;border-radius:10px}
-            .tp-smart-note.is-active{color:#087443;background:#f0fbf5;border-color:#d5f1e1}.tp-smart-note.is-warning{color:#925c12;background:#fff9eb;border-color:#f5e5bd}
-            .tp-smart-button{width:100%;border:0;border-radius:10px;padding:11px 13px;font-size:12px;font-weight:800;cursor:pointer;background:#e8ebf2;color:#98a2b3}
-            .tp-smart-button.is-enable{background:linear-gradient(110deg,#6555ec,#397fe9);color:#fff;box-shadow:0 7px 16px rgba(101,85,236,.18)}
-            .tp-smart-button.is-disable{background:#fff0f0;color:#b42318;border:1px solid #f4d0cd}
-            .tp-smart-button:disabled{cursor:not-allowed;opacity:.8}
-          </style>
-          <div class="vb-property-group"><h3>Page content</h3>
+          <div class="vb-property-group" data-inspector-group="content"><h3>Page content</h3>
             <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
             <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>
             <label>Description<textarea name="description" rows="4" maxlength="3000" data-preview="description">{{ page.description }}</textarea></label>
             <label>Button text<input name="button_text" value="{{ page.button_text }}" maxlength="60" data-preview="button"></label>
             <label>Button destination URL<input name="button_url" type="url" value="{{ page.button_url }}" placeholder="https://t.me/yourchannel"></label>
           </div>
-          <div class="vb-property-group tp-design-panel" id="tp-design-panel"><h3>Background & Colors</h3>
+          <div class="vb-property-group tp-design-panel" id="tp-design-panel" data-inspector-group="style"><h3>Background & Colors</h3>
             <div class="tp-design-tabs"><button type="button" class="active" data-design-tab="background">Background</button><button type="button" data-design-tab="colors">Colors</button><button type="button" data-design-tab="sections">Sections</button></div>
             <div data-design-pane="background" class="tp-design-pane">
               <label>Background type<select id="design-bg-type"><option value="solid">Solid color</option><option value="gradient">Gradient</option><option value="image">Background image</option></select></label>
@@ -141,7 +149,7 @@
             </div>
             <p class="tp-design-note">Changes appear in the preview immediately and are saved with your page.</p>
           </div>
-          <div class="vb-property-group"><h3>Design & style</h3>
+          <div class="vb-property-group" data-inspector-group="style"><h3>Design & style</h3>
             <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
             <label>Hero image URL<input name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg" data-preview="image"></label>
             <label class="vb-upload-label">Or upload hero image<input type="file" id="hero-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
@@ -158,7 +166,7 @@
             </div>
             <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
           </div>
-          <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
+          <div class="vb-property-group vb-selected-editor" id="selected-editor" data-inspector-group="content"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
             <div id="section-properties" hidden>
               <label>Block type<select id="selected-type"><option value="text">Text block</option><option value="feature">Feature</option><option value="testimonial">Testimonial</option><option value="cta">Call to action</option></select></label>
               <label>Heading<input id="selected-title" maxlength="160" placeholder="Section heading"></label>
@@ -169,6 +177,7 @@
               <button type="button" id="delete-selected" class="vb-delete-section">Delete section</button>
             </div>
           </div>
+          <div class="vb-property-group pb-advanced-panel" data-inspector-group="advanced" hidden><h3>Advanced</h3><p>Element options and responsive visibility.</p><label>Element ID<input type="text" name="element_id" placeholder="Optional ID" disabled></label><label>CSS class<input type="text" placeholder="Optional class" disabled></label><small>Advanced custom-code controls are not enabled in this editor build.</small></div>
         </div>
         <button class="vb-save vb-save-bottom" type="submit">Save design ✓</button>
         <div class="vb-publish-box"><b>{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}</b><p>{{ 'Your public page is available.' if page.status == 'published' else 'Publish when your content is ready.' }}</p>
