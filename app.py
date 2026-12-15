@@ -91,6 +91,7 @@ class Page(db.Model):
     background = db.Column(db.String(20), default='#101827')
     accent = db.Column(db.String(20), default='#6d5dfc')
     image_url = db.Column(db.String(1000), default='')
+    image_style_json = db.Column(db.Text, default='{}', nullable=False)
     pixel_id = db.Column(db.String(40), default='')
     sections_json = db.Column(db.Text, default='[]', nullable=False)
     status = db.Column(db.String(20), default='draft')
@@ -217,6 +218,34 @@ def page_stats(page, start_utc=None, end_utc=None):
     }
 
 
+def clean_image_style(raw):
+    defaults = {"shape": "rounded", "size": "medium", "custom_width": 520,
+                "zoom": 1.0, "x": 50, "y": 50, "fit": "cover"}
+    try:
+        value = json.loads(raw) if isinstance(raw, str) else (raw or {})
+        if not isinstance(value, dict): value = {}
+    except (ValueError, TypeError):
+        value = {}
+    shape = value.get("shape")
+    size = value.get("size")
+    fit = value.get("fit")
+    defaults["shape"] = shape if shape in ("circle", "square", "rounded") else "rounded"
+    defaults["size"] = size if size in ("small", "medium", "large", "custom") else "medium"
+    defaults["fit"] = fit if fit in ("cover", "contain") else "cover"
+    try: defaults["custom_width"] = max(120, min(1000, int(value.get("custom_width", 520))))
+    except (ValueError, TypeError): pass
+    try: defaults["zoom"] = round(max(1.0, min(3.0, float(value.get("zoom", 1)))), 2)
+    except (ValueError, TypeError): pass
+    for key in ("x", "y"):
+        try: defaults[key] = max(0, min(100, int(value.get(key, 50))))
+        except (ValueError, TypeError): pass
+    return defaults
+
+
+def image_style_width(style):
+    return {"small": 240, "medium": 520, "large": 820}.get(style.get("size"), style.get("custom_width", 520))
+
+
 def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
 def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or request.url_root.rstrip('/')
 
@@ -320,7 +349,7 @@ def edit_page(slug):
         page.button_text = request.form.get('button_text', page.button_text).strip()[:60] or 'Continue'
         page.button_url = request.form.get('button_url', '').strip()[:500]
         page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
-        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
         try:
             sections = json.loads(request.form.get('sections_json', '[]'))
             if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
@@ -331,6 +360,7 @@ def edit_page(slug):
         else: db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
     try: page.sections = json.loads(page.sections_json or '[]')
     except (ValueError, TypeError): page.sections = []
+    page.image_style = clean_image_style(page.image_style_json or '{}')
     return render_template('editor.html', page=page)
 
 
@@ -401,6 +431,7 @@ def duplicate_landing_page(slug):
             background=original.background,
             accent=original.accent,
             image_url=original.image_url or '',
+            image_style_json=original.image_style_json or '{}',
             pixel_id=original.pixel_id or '',
             sections_json=original.sections_json or '[]',
             status='draft',
@@ -451,7 +482,13 @@ def duplicate_landing_page(slug):
 @app.post('/pages/<slug>/publish')
 @login_required
 def publish_page(slug):
-    page = owned_page(slug); page.status = 'published'; page.published_at = utcnow(); db.session.commit(); flash('Your page is live.', 'success')
+    page = owned_page(slug)
+    if request.form.get('image_style_json') is not None:
+        page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}')))
+    page.status = 'published'
+    page.published_at = utcnow()
+    db.session.commit()
+    flash('Your page is live.', 'success')
     return redirect(url_for('edit_page', slug=page.slug))
 
 @app.post('/pages/<slug>/unpublish')
@@ -502,6 +539,9 @@ def public_page(slug):
         user_id=page.user_id,
         connected=True
     ).first()
+
+    page.image_style = clean_image_style(page.image_style_json or '{}')
+    page.image_style_width = image_style_width(page.image_style)
 
     return render_template(
         'public_page.html',
@@ -903,7 +943,7 @@ def bootstrap():
         from sqlalchemy import inspect
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
-            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'"},
+            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'"},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
                 'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
