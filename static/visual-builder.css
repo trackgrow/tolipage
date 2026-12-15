@@ -568,3 +568,112 @@ body:has(.visual-builder) > .footer {
 .visual-builder .vb-hero-image-wrap{width:min(520px,100%);max-width:100%;aspect-ratio:1;overflow:hidden;margin:0 auto;border-radius:22px;flex:0 0 auto}
 .visual-builder .vb-hero-image-wrap img{width:100%;height:100%;max-height:none;display:block;object-fit:cover;transform-origin:center;transition:transform .12s ease}
 .visual-builder .vb-hero-image-wrap[hidden]{display:none!important}
+
+/* Tolipage Background & Color Editor */
+.tp-design-panel{border:1px solid rgba(139,124,255,.28);border-radius:15px;background:rgba(91,75,190,.07);padding:14px!important}
+.tp-design-panel>h3{margin-top:0!important}
+.tp-design-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;background:rgba(8,13,27,.55);border-radius:10px;margin:12px 0 14px}
+.tp-design-tabs button{border:0;border-radius:8px;padding:9px 5px;background:transparent;color:#aab4cc;font-size:12px;font-weight:750;cursor:pointer}
+.tp-design-tabs button.active{background:#6d5dfc;color:#fff;box-shadow:0 5px 15px rgba(109,93,252,.25)}
+.tp-design-pane[hidden]{display:none!important}
+.tp-design-pane label,.tp-design-gradient label{display:flex;flex-direction:column;gap:7px;margin:10px 0;color:#cbd5e1;font-size:12px;font-weight:700}
+.tp-design-pane input[type=color],.tp-color-grid input[type=color]{width:100%;height:38px;padding:3px;border:1px solid rgba(148,163,184,.22);border-radius:9px;background:#111a2d;cursor:pointer}
+.tp-design-pane input[type=url]{width:100%;min-width:0;padding:10px;border:1px solid rgba(148,163,184,.22);border-radius:9px;background:#101827;color:#fff}
+.tp-design-gradient{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tp-design-gradient label:last-child{grid-column:1/-1}
+.tp-design-gradient input[type=range]{width:100%;accent-color:#8b7cff}
+.tp-color-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tp-color-grid label{display:flex;flex-direction:column;gap:7px;color:#cbd5e1;font-size:12px;font-weight:700}
+.tp-design-note{margin:14px 0 0;padding:10px;border-radius:9px;background:rgba(109,93,252,.12);color:#b9c3dc;font-size:11px;line-height:1.55}
+
+
+/* Tolipage 3-panel workspace: Sections | Live Preview | Properties */
+@media (min-width: 701px) {
+  .visual-builder .vb-workspace {
+    display: grid !important;
+    grid-template-columns: minmax(175px, 220px) minmax(0, 1fr) minmax(255px, 305px) !important;
+    align-items: stretch;
+    min-height: calc(100vh - 72px);
+    overflow: visible;
+  }
+  .visual-builder .vb-left {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    border-right: 1px solid #26334b;
+    border-bottom: 0;
+    padding: 17px 12px;
+  }
+  .visual-builder .vb-canvas-area {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    padding: 16px 12px;
+  }
+  .visual-builder .vb-right {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex !important;
+    min-width: 0;
+    max-height: calc(100vh - 64px);
+    overflow: hidden;
+    border-left: 1px solid #26334b;
+    border-top: 0;
+    padding: 14px 12px;
+  }
+  .visual-builder .vb-inspector-scroll {
+    min-height: 0;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+  }
+  .visual-builder .vb-tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1050px) {
+  .visual-builder .vb-workspace {
+    grid-template-columns: 160px minmax(250px, 1fr) 235px !important;
+  }
+  .visual-builder .vb-left,
+  .visual-builder .vb-right {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .visual-builder .vb-canvas-area {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .visual-builder .vb-side-title { font-size: 9px; }
+  .visual-builder .vb-property-group label { font-size: 10px; }
+}
+
+/* Phone layout: keep the live canvas prominent and stack editing panels safely. */
+@media (max-width: 700px) {
+  .visual-builder .vb-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .visual-builder .vb-left {
+    order: 1;
+    max-height: none;
+    overflow: visible;
+  }
+  .visual-builder .vb-canvas-area {
+    order: 2;
+  }
+  .visual-builder .vb-right {
+    order: 3;
+  }
+  .visual-builder .vb-section-list {
+    grid-template-columns: 1fr 1fr;
+  }
+  .visual-builder .vb-inspector-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
