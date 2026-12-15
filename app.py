@@ -96,6 +96,7 @@ class Page(db.Model):
     pixel_id = db.Column(db.String(40), default='')
     sections_json = db.Column(db.Text, default='[]', nullable=False)
     status = db.Column(db.String(20), default='draft')
+    smart_tracking = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     published_at = db.Column(db.DateTime(timezone=True))
 
@@ -354,7 +355,18 @@ def delete_landing_page(slug):
 @app.route('/pages/new', methods=['GET', 'POST'])
 @login_required
 def new_page():
+    # This codebase currently has no paid subscription/plan model, so all
+    # accounts use the Free allowance of three landing pages.
+    page_count = Page.query.filter_by(user_id=current_user.id).count()
+    if page_count >= 3:
+        flash('Free plan limit reached: you can create up to 3 landing pages. Delete an existing page to create another.', 'error')
+        return redirect(url_for('my_pages'))
     if request.method == 'POST':
+        # Recheck on submit so a stale form cannot bypass the page limit.
+        page_count = Page.query.filter_by(user_id=current_user.id).count()
+        if page_count >= 3:
+            flash('Free plan limit reached: you can create up to 3 landing pages.', 'error')
+            return redirect(url_for('my_pages'))
         title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'; template = request.form.get('template', 'telegram')
         if template not in ('telegram', 'digital', 'course', 'agency', 'blank'): template = 'telegram'
         page = Page(user_id=current_user.id, title=title, slug=unique_slug(title), template=template,
@@ -373,6 +385,10 @@ def edit_page(slug):
         user_id=current_user.id,
         connected=True
     ).first()
+    active_tracking_page = Page.query.filter_by(
+        user_id=current_user.id,
+        smart_tracking=True
+    ).first()
     if request.method == 'POST':
         page.title = request.form.get('title', page.title).strip()[:120] or page.title
         page.headline = request.form.get('headline', page.headline).strip()[:180]
@@ -386,14 +402,41 @@ def edit_page(slug):
             if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
             page.sections_json = json.dumps([{'type': x['type'], 'title': str(x.get('title', ''))[:160], 'body': str(x.get('body', ''))[:1500], 'button_text': str(x.get('button_text', ''))[:60], 'image_url': str(x.get('image_url', ''))[:1000]} for x in sections if isinstance(x, dict) and x.get('type') in {'text', 'feature', 'testimonial', 'cta'}], ensure_ascii=False)
         except (ValueError, TypeError, KeyError):
-            flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot)
+            flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot, active_tracking_page=active_tracking_page)
         if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
         else: db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
     try: page.sections = json.loads(page.sections_json or '[]')
     except (ValueError, TypeError): page.sections = []
     page.image_style = clean_image_style(page.image_style_json or '{}')
     page.design = clean_design(page.design_json or '{}')
-    return render_template('editor.html', page=page, telegram_bot=telegram_bot)
+    return render_template('editor.html', page=page, telegram_bot=telegram_bot, active_tracking_page=active_tracking_page)
+
+
+@app.post('/pages/<slug>/smart-tracking')
+@login_required
+def toggle_smart_tracking(slug):
+    page = owned_page(slug)
+    action = request.form.get('action', '').strip().lower()
+
+    if action == 'enable':
+        active_page = Page.query.filter_by(
+            user_id=current_user.id,
+            smart_tracking=True
+        ).filter(Page.id != page.id).first()
+        if active_page:
+            flash(f'Smart Tracking is already active on “{active_page.title}”. Turn it off on that page first; this page was not enabled.', 'error')
+            return redirect(url_for('edit_page', slug=page.slug))
+        page.smart_tracking = True
+        db.session.commit()
+        flash('Smart Tracking enabled for this page.', 'success')
+    elif action == 'disable':
+        page.smart_tracking = False
+        db.session.commit()
+        flash('Smart Tracking disabled for this page.', 'success')
+    else:
+        abort(400, description='Invalid Smart Tracking action.')
+
+    return redirect(url_for('edit_page', slug=page.slug))
 
 
 @app.post('/pages/<slug>/upload-image')
@@ -447,6 +490,9 @@ def page_asset(asset_id):
 @login_required
 def duplicate_landing_page(slug):
     original = owned_page(slug)
+    if Page.query.filter_by(user_id=current_user.id).count() >= 3:
+        flash('Free plan limit reached: you can create up to 3 landing pages. Delete an existing page before duplicating.', 'error')
+        return redirect(url_for('my_pages'))
 
     try:
         copy_title = f'{original.title} Copy'[:120]
@@ -553,8 +599,9 @@ def public_page(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    db.session.add(PageView(page_id=page.id, source=source))
-    db.session.commit()
+    if page.smart_tracking:
+        db.session.add(PageView(page_id=page.id, source=source))
+        db.session.commit()
 
     session['tp_attribution'] = {
         'source': source,
@@ -582,7 +629,8 @@ def public_page(slug):
     return render_template(
         'public_page.html',
         page=page,
-        telegram_connected=bool(bot)
+        telegram_connected=bool(bot),
+        smart_tracking_enabled=bool(page.smart_tracking)
     )
 
 
@@ -599,8 +647,9 @@ def page_click(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    db.session.add(PageClick(page_id=page.id, source=source))
-    db.session.commit()
+    if page.smart_tracking:
+        db.session.add(PageClick(page_id=page.id, source=source))
+        db.session.commit()
 
     destination = page.button_url or os.environ.get('DEFAULT_TELEGRAM_URL', '')
 
@@ -729,7 +778,8 @@ def telegram_join(slug):
         )
 
         db.session.add(invite)
-        db.session.add(PageClick(page_id=page.id, source='telegram_join'))
+        if page.smart_tracking:
+            db.session.add(PageClick(page_id=page.id, source='telegram_join'))
         db.session.commit()
 
         return redirect(result['invite_link'])
@@ -820,8 +870,8 @@ def telegram_customer_webhook(hook_key):
         if not invite:
             return {'ok': True, 'unattributed': True}
         page = db.session.get(Page, invite.page_id)
-        if not page or page.user_id != bot.user_id:
-            return {'ok': True, 'ignored': True}
+        if not page or page.user_id != bot.user_id or not page.smart_tracking:
+            return {'ok': True, 'ignored': True, 'tracking_disabled': True}
         existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
             if existing_request.meta_status == 'failed':
@@ -846,7 +896,7 @@ def telegram_customer_webhook(hook_key):
     invite = TelegramInvite.query.filter_by(invite_url=invite_url, telegram_bot_id=bot.id, chat_id=str(bot.channel_id)).first() if invite_url else None
     if not invite: return {'ok': True, 'unattributed': True}
     page = db.session.get(Page, invite.page_id)
-    if not page or page.user_id != bot.user_id: return {'ok': True, 'ignored': True}
+    if not page or page.user_id != bot.user_id or not page.smart_tracking: return {'ok': True, 'ignored': True, 'tracking_disabled': True}
     existing = JoinEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
     if existing:
         if existing.meta_status == 'failed': send_meta_join(existing, invite)
@@ -952,7 +1002,7 @@ def bootstrap():
         from sqlalchemy import inspect
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
-            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'"},
+            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT FALSE'},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
                 'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
