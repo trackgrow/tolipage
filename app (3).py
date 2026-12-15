@@ -1,0 +1,995 @@
+import os, re, json, secrets, threading, hashlib
+from datetime import datetime, timezone, timedelta
+from io import BytesIO
+from urllib.parse import urlparse
+import requests
+from cryptography.fernet import Fernet, InvalidToken
+from flask import Flask, abort, flash, redirect, render_template, request, url_for, jsonify, send_file, make_response, session
+from flask_login import LoginManager, UserMixin, current_user, login_required, login_user, logout_user
+from flask_sqlalchemy import SQLAlchemy
+from flask_wtf.csrf import CSRFProtect
+from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-this-before-deploying')
+database_url = os.environ.get('DATABASE_URL', 'sqlite:///tolipage.db')
+if database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql+psycopg://', 1)
+elif database_url.startswith('postgresql://') and '+psycopg' not in database_url:
+    database_url = database_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+app.config.update(SQLALCHEMY_DATABASE_URI=database_url, SQLALCHEMY_TRACK_MODIFICATIONS=False,
+                  MAX_CONTENT_LENGTH=5 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True,
+                  SESSION_COOKIE_SAMESITE='Lax',
+                  SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SECURE', 'false').lower() == 'true')
+db = SQLAlchemy(app)
+csrf = CSRFProtect(app)
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'Please log in to continue.'
+
+def utcnow(): return datetime.now(timezone.utc)
+
+def fernet():
+    key = os.environ.get('TOKEN_ENCRYPTION_KEY', '').strip()
+    if not key: raise RuntimeError('TOKEN_ENCRYPTION_KEY is not configured in Render.')
+    try: return Fernet(key.encode())
+    except Exception as exc: raise RuntimeError('TOKEN_ENCRYPTION_KEY is invalid. Generate a Fernet key.') from exc
+
+def encrypt_secret(value): return fernet().encrypt(value.encode()).decode() if value else ''
+def decrypt_secret(value):
+    if not value: return ''
+    try: return fernet().decrypt(value.encode()).decode()
+    except (InvalidToken, RuntimeError, ValueError):
+        app.logger.exception('Stored credential could not be decrypted')
+        return ''
+
+def tg_call(token, method, payload=None):
+    r = requests.post(f'https://api.telegram.org/bot{token}/{method}', json=payload or {}, timeout=18)
+    try: data = r.json()
+    except ValueError: data = {}
+    if not r.ok or not data.get('ok'):
+        raise ValueError((data.get('description') or 'Telegram API request failed')[:400])
+    return data.get('result')
+
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(180), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), default='user', nullable=False)
+    meta_access_token_enc = db.Column(db.Text, default='')
+    meta_pixel_id = db.Column(db.String(40), default='')
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    pages = db.relationship('Page', backref='owner', lazy=True, cascade='all, delete-orphan')
+    def set_password(self, password): self.password_hash = generate_password_hash(password)
+    def check_password(self, password): return check_password_hash(self.password_hash, password)
+
+class TelegramBot(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), unique=True, nullable=False, index=True)
+    bot_username = db.Column(db.String(100), default='')
+    bot_token_enc = db.Column(db.Text, nullable=False)
+    channel_id = db.Column(db.String(80), nullable=False)
+    channel_title = db.Column(db.String(180), default='')
+    webhook_key = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    webhook_secret = db.Column(db.String(100), nullable=False)
+    connected = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+class Page(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    title = db.Column(db.String(120), nullable=False)
+    slug = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    template = db.Column(db.String(30), default='telegram')
+    headline = db.Column(db.String(180), default='Join our community')
+    description = db.Column(db.Text, default='Get updates, insights and useful resources.')
+    button_text = db.Column(db.String(60), default='Join Telegram')
+    button_url = db.Column(db.String(500), default='')
+    background = db.Column(db.String(20), default='#101827')
+    accent = db.Column(db.String(20), default='#6d5dfc')
+    image_url = db.Column(db.String(1000), default='')
+    image_style_json = db.Column(db.Text, default='{}', nullable=False)
+    design_json = db.Column(db.Text, default='{}', nullable=False)
+    pixel_id = db.Column(db.String(40), default='')
+    sections_json = db.Column(db.Text, default='[]', nullable=False)
+    status = db.Column(db.String(20), default='draft')
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    published_at = db.Column(db.DateTime(timezone=True))
+
+class UploadedAsset(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    filename = db.Column(db.String(180), nullable=False)
+    content_type = db.Column(db.String(40), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+
+class PageView(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    source = db.Column(db.String(100), default='direct')
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+
+class PageClick(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    source = db.Column(db.String(100), default='direct')
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+
+class TelegramInvite(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    telegram_bot_id = db.Column(db.Integer, db.ForeignKey('telegram_bot.id'), nullable=True, index=True)
+    chat_id = db.Column(db.String(80), default='')
+    invite_url = db.Column(db.String(1000), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    source = db.Column(db.String(100), default='direct')
+    fbc = db.Column(db.String(500), default='')
+    fbp = db.Column(db.String(500), default='')
+    client_ip = db.Column(db.String(80), default='')
+    user_agent = db.Column(db.String(1000), default='')
+    event_source_url = db.Column(db.String(1500), default='')
+    consented = db.Column(db.Boolean, default=False, nullable=False)
+    event_id = db.Column(db.String(80), unique=True, nullable=True)
+
+class JoinRequestEvent(db.Model):
+    __table_args__ = (db.UniqueConstraint('invite_id', 'telegram_user_id', name='uq_join_request_invite_user'),)
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    telegram_user_id = db.Column(db.String(80), nullable=False)
+    invite_id = db.Column(db.Integer, db.ForeignKey('telegram_invite.id'), nullable=False, index=True)
+    event_id = db.Column(db.String(80), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    meta_status = db.Column(db.String(30), default='not_sent')
+    meta_response = db.Column(db.Text, default='')
+
+class JoinEvent(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
+    telegram_user_id = db.Column(db.String(80), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+    invite_id = db.Column(db.Integer, db.ForeignKey('telegram_invite.id'), nullable=True)
+    event_id = db.Column(db.String(80), unique=True, nullable=True)
+    meta_status = db.Column(db.String(30), default='not_sent')
+    meta_response = db.Column(db.Text, default='')
+
+@login_manager.user_loader
+def load_user(user_id): return db.session.get(User, int(user_id))
+
+@app.context_processor
+def inject_globals():
+    from flask_wtf.csrf import generate_csrf
+    return {'csrf_token': generate_csrf, 'now_year': datetime.now().year}
+
+def safe_next_url(target):
+    if not target: return None
+    host, test = urlparse(request.host_url), urlparse(target)
+    return target if test.scheme in ('http', 'https') and host.netloc == test.netloc else None
+
+def slugify(value): return re.sub(r'[^a-zA-Z0-9-]+', '-', value.strip().lower()).strip('-')[:70] or secrets.token_hex(4)
+def unique_slug(value):
+    base, candidate = slugify(value), slugify(value)
+    while Page.query.filter_by(slug=candidate).first(): candidate = f'{base}-{secrets.token_hex(2)}'
+    return candidate
+
+
+def page_stats(page, start_utc=None, end_utc=None):
+    def count_for(model, **extra_filters):
+        query = model.query.filter_by(
+            page_id=page.id,
+            **extra_filters
+        )
+
+        if start_utc is not None:
+            query = query.filter(model.created_at >= start_utc)
+
+        if end_utc is not None:
+            query = query.filter(model.created_at < end_utc)
+
+        return query.count()
+
+    views = count_for(PageView)
+    clicks = count_for(PageClick)
+    joins = count_for(JoinEvent)
+    join_requests = count_for(JoinRequestEvent)
+
+    subscribe_sent = count_for(JoinRequestEvent, meta_status='sent')
+    subscribe_failed = count_for(JoinRequestEvent, meta_status='failed')
+    subscribe_pending = count_for(JoinRequestEvent, meta_status='pending')
+
+    registration_sent = count_for(JoinEvent, meta_status='sent')
+    registration_failed = count_for(JoinEvent, meta_status='failed')
+    registration_pending = count_for(JoinEvent, meta_status='pending')
+
+    return {
+        'views': views,
+        'clicks': clicks,
+        'joins': joins,
+        'join_requests': join_requests,
+        'rate': round(joins / views * 100, 1) if views else 0,
+        'subscribe_sent': subscribe_sent,
+        'subscribe_failed': subscribe_failed,
+        'subscribe_pending': subscribe_pending,
+        'registration_sent': registration_sent,
+        'registration_failed': registration_failed,
+        'registration_pending': registration_pending
+    }
+
+
+def clean_image_style(raw):
+    defaults = {"shape": "rounded", "size": "medium", "custom_width": 520,
+                "zoom": 1.0, "x": 50, "y": 50, "fit": "cover"}
+    try:
+        value = json.loads(raw) if isinstance(raw, str) else (raw or {})
+        if not isinstance(value, dict): value = {}
+    except (ValueError, TypeError):
+        value = {}
+    shape = value.get("shape")
+    size = value.get("size")
+    fit = value.get("fit")
+    defaults["shape"] = shape if shape in ("circle", "square", "rounded") else "rounded"
+    defaults["size"] = size if size in ("small", "medium", "large", "custom") else "medium"
+    defaults["fit"] = fit if fit in ("cover", "contain") else "cover"
+    try: defaults["custom_width"] = max(120, min(1000, int(value.get("custom_width", 520))))
+    except (ValueError, TypeError): pass
+    try: defaults["zoom"] = round(max(1.0, min(3.0, float(value.get("zoom", 1)))), 2)
+    except (ValueError, TypeError): pass
+    for key in ("x", "y"):
+        try: defaults[key] = max(0, min(100, int(value.get(key, 50))))
+        except (ValueError, TypeError): pass
+    return defaults
+
+
+def image_style_width(style):
+    return {"small": 240, "medium": 520, "large": 820}.get(style.get("size"), style.get("custom_width", 520))
+
+def clean_design(raw):
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else (raw or {})
+        if not isinstance(data, dict): data = {}
+    except (ValueError, TypeError): data = {}
+    def color(key, default):
+        value = str(data.get(key, default)).strip()
+        return value if re.fullmatch(r'#[0-9a-fA-F]{6}', value) else default
+    bg_type = data.get('bg_type', 'solid')
+    if bg_type not in ('solid', 'gradient', 'image'): bg_type = 'solid'
+    try: angle = max(0, min(360, int(data.get('gradient_angle', 135))))
+    except (ValueError, TypeError): angle = 135
+    bg_image = str(data.get('bg_image', '')).strip()[:1000]
+    if bg_image and not bg_image.startswith(('https://', 'http://', '/')): bg_image = ''
+    return {
+        'bg_type': bg_type, 'bg_color': color('bg_color', '#101827'),
+        'gradient1': color('gradient1', '#667eea'), 'gradient2': color('gradient2', '#764ba2'),
+        'gradient_angle': angle, 'bg_image': bg_image,
+        'heading_color': color('heading_color', '#ffffff'), 'text_color': color('text_color', '#cbd5e1'),
+        'button_color': color('button_color', '#6d5dfc'), 'button_text_color': color('button_text_color', '#ffffff'),
+        'hero_bg': color('hero_bg', '#182238'), 'features_bg': color('features_bg', '#182238'),
+        'pricing_bg': color('pricing_bg', '#182238'), 'footer_bg': color('footer_bg', '#101827')
+    }
+
+
+
+def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
+def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or request.url_root.rstrip('/')
+
+@app.get('/')
+def home(): return render_template('home.html')
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated: return redirect(url_for('dashboard'))
+    if request.method == 'POST':
+        name, email, password = request.form.get('name', '').strip(), request.form.get('email', '').strip().lower(), request.form.get('password', '')
+        if not name or len(name) > 100 or not email or len(password) < 8: flash('Enter your name, a valid email and a password of at least 8 characters.', 'error')
+        elif User.query.filter_by(email=email).first(): flash('An account with this email already exists.', 'error')
+        else:
+            user = User(name=name, email=email); user.set_password(password); db.session.add(user); db.session.commit(); login_user(user)
+            flash('Your Tolipage account is ready.', 'success'); return redirect(url_for('dashboard'))
+    return render_template('auth.html', mode='register')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated: return redirect(url_for('dashboard'))
+    if request.method == 'POST':
+        user = User.query.filter_by(email=request.form.get('email', '').strip().lower()).first()
+        if user and user.check_password(request.form.get('password', '')):
+            login_user(user); return redirect(safe_next_url(request.args.get('next')) or url_for('dashboard'))
+        flash('Email or password is incorrect.', 'error')
+    return render_template('auth.html', mode='login')
+
+@app.post('/logout')
+@login_required
+def logout(): logout_user(); flash('You have been logged out.', 'success'); return redirect(url_for('home'))
+
+@app.get('/dashboard')
+@login_required
+def dashboard():
+    pages = Page.query.filter_by(user_id=current_user.id).order_by(Page.created_at.desc()).all(); totals = {'views': 0, 'clicks': 0, 'joins': 0, 'join_requests': 0}
+    for page in pages:
+        page.metrics = page_stats(page)
+        for key in totals: totals[key] += page.metrics[key]
+    totals['rate'] = round(totals['joins'] / totals['views'] * 100, 1) if totals['views'] else 0
+    return render_template('dashboard.html', pages=pages, totals=totals)
+@app.get('/my-pages')
+@login_required
+def my_pages():
+    pages = Page.query.filter_by(user_id=current_user.id).order_by(Page.created_at.desc()).all()
+
+    for page in pages:
+        page.metrics = page_stats(page)
+
+    return render_template('my_pages.html', pages=pages)
+    
+@app.post('/page/<slug>/delete')
+@login_required
+def delete_landing_page(slug):
+    page = Page.query.filter_by(
+        slug=slug,
+        user_id=current_user.id
+    ).first_or_404()
+
+    try:
+        JoinRequestEvent.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        JoinEvent.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        TelegramInvite.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        UploadedAsset.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        PageView.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+        PageClick.query.filter_by(page_id=page.id).delete(synchronize_session=False)
+
+        db.session.delete(page)
+        db.session.commit()
+
+        flash('Landing page deleted successfully.', 'success')
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception('Page deletion failed')
+        flash('Could not delete landing page.', 'danger')
+
+    return redirect(url_for('my_pages'))
+    
+@app.route('/pages/new', methods=['GET', 'POST'])
+@login_required
+def new_page():
+    if request.method == 'POST':
+        title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'; template = request.form.get('template', 'telegram')
+        if template not in ('telegram', 'digital', 'course', 'agency', 'blank'): template = 'telegram'
+        page = Page(user_id=current_user.id, title=title, slug=unique_slug(title), template=template,
+                    headline='Join our Telegram community' if template == 'telegram' else f'Welcome to {title}',
+                    description='Get updates, insights and useful resources. Join our community today.')
+        db.session.add(page); db.session.commit(); flash('Page created. Customize it in the editor.', 'success')
+        return redirect(url_for('edit_page', slug=page.slug))
+    return render_template('new_page.html')
+
+@app.route('/editor/<slug>', methods=['GET', 'POST'])
+@login_required
+def edit_page(slug):
+    page = owned_page(slug)
+    # Telegram is connected once per account and shared by all landing pages.
+    telegram_bot = TelegramBot.query.filter_by(
+        user_id=current_user.id,
+        connected=True
+    ).first()
+    if request.method == 'POST':
+        page.title = request.form.get('title', page.title).strip()[:120] or page.title
+        page.headline = request.form.get('headline', page.headline).strip()[:180]
+        page.description = request.form.get('description', page.description).strip()[:3000]
+        page.button_text = request.form.get('button_text', page.button_text).strip()[:60] or 'Continue'
+        page.button_url = request.form.get('button_url', '').strip()[:500]
+        page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
+        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+        try:
+            sections = json.loads(request.form.get('sections_json', '[]'))
+            if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
+            page.sections_json = json.dumps([{'type': x['type'], 'title': str(x.get('title', ''))[:160], 'body': str(x.get('body', ''))[:1500], 'button_text': str(x.get('button_text', ''))[:60], 'image_url': str(x.get('image_url', ''))[:1000]} for x in sections if isinstance(x, dict) and x.get('type') in {'text', 'feature', 'testimonial', 'cta'}], ensure_ascii=False)
+        except (ValueError, TypeError, KeyError):
+            flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot)
+        if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
+        else: db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
+    try: page.sections = json.loads(page.sections_json or '[]')
+    except (ValueError, TypeError): page.sections = []
+    page.image_style = clean_image_style(page.image_style_json or '{}')
+    page.design = clean_design(page.design_json or '{}')
+    return render_template('editor.html', page=page, telegram_bot=telegram_bot)
+
+
+@app.post('/pages/<slug>/upload-image')
+@login_required
+def upload_page_image(slug):
+    page = owned_page(slug)
+    uploaded = request.files.get('image')
+
+    if not uploaded or not uploaded.filename:
+        return jsonify(error='Choose an image first.'), 400
+
+    content_type = (uploaded.mimetype or '').lower()
+
+    if content_type not in {
+        'image/jpeg', 'image/png', 'image/webp', 'image/gif'
+    }:
+        return jsonify(error='Use JPG, PNG, WEBP or GIF image.'), 400
+
+    data = uploaded.read(3 * 1024 * 1024 + 1)
+
+    if not data or len(data) > 3 * 1024 * 1024:
+        return jsonify(error='Image must be smaller than 3 MB.'), 400
+
+    asset = UploadedAsset(
+        page_id=page.id,
+        filename=secure_filename(uploaded.filename)[:180] or 'image',
+        content_type=content_type,
+        data=data
+    )
+
+    db.session.add(asset)
+    db.session.commit()
+
+    image_url = base_url().rstrip('/') + url_for(
+        'page_asset',
+        asset_id=asset.id
+    )
+
+    return jsonify(
+        url=image_url,
+        filename=asset.filename
+    )
+
+@app.get('/media/<int:asset_id>')
+def page_asset(asset_id):
+    asset = db.session.get(UploadedAsset, asset_id)
+    if not asset: abort(404)
+    return send_file(BytesIO(asset.data), mimetype=asset.content_type, download_name=asset.filename, max_age=86400)
+
+@app.post('/pages/<slug>/duplicate')
+@login_required
+def duplicate_landing_page(slug):
+    original = owned_page(slug)
+
+    try:
+        copy_title = f'{original.title} Copy'[:120]
+
+        duplicate = Page(
+            user_id=current_user.id,
+            title=copy_title,
+            slug=unique_slug(copy_title),
+            template=original.template,
+            headline=original.headline,
+            description=original.description,
+            button_text=original.button_text,
+            button_url=original.button_url,
+            background=original.background,
+            accent=original.accent,
+            image_url=original.image_url or '',
+            image_style_json=original.image_style_json or '{}',
+            design_json=original.design_json or '{}',
+            pixel_id=original.pixel_id or '',
+            sections_json=original.sections_json or '[]',
+            status='draft',
+            published_at=None
+        )
+
+        db.session.add(duplicate)
+        db.session.flush()
+
+        # Copy uploaded images with new asset IDs
+        assets = UploadedAsset.query.filter_by(
+            page_id=original.id
+        ).all()
+
+        for old_asset in assets:
+            new_asset = UploadedAsset(
+                page_id=duplicate.id,
+                filename=old_asset.filename,
+                content_type=old_asset.content_type,
+                data=old_asset.data
+            )
+
+            db.session.add(new_asset)
+            db.session.flush()
+
+            old_url = f'/media/{old_asset.id}'
+            new_url = f'/media/{new_asset.id}'
+
+            duplicate.image_url = (
+                duplicate.image_url or ''
+            ).replace(old_url, new_url)
+
+            duplicate.sections_json = (
+                duplicate.sections_json or '[]'
+            ).replace(old_url, new_url)
+
+        db.session.commit()
+
+        flash('Page duplicated successfully. Edit your new draft.', 'success')
+        return redirect(url_for('edit_page', slug=duplicate.slug))
+
+    except Exception:
+        db.session.rollback()
+        app.logger.exception('Page duplication failed')
+        flash('Could not duplicate this page.', 'danger')
+        return redirect(url_for('my_pages'))
+        
+@app.post('/pages/<slug>/publish')
+@login_required
+def publish_page(slug):
+    page = owned_page(slug)
+    if request.form.get('image_style_json') is not None:
+        page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}')))
+    if request.form.get('design_json') is not None:
+        page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}')))
+    page.status = 'published'
+    page.published_at = utcnow()
+    db.session.commit()
+    flash('Your page is live.', 'success')
+    return redirect(url_for('edit_page', slug=page.slug))
+
+@app.post('/pages/<slug>/unpublish')
+@login_required
+def unpublish_page(slug):
+    page = owned_page(slug); page.status = 'draft'; db.session.commit(); flash('Page moved back to draft.', 'success')
+    return redirect(url_for('edit_page', slug=page.slug))
+
+@app.post('/pages/<slug>/delete')
+@login_required
+def delete_page(slug):
+    page = owned_page(slug)
+    PageView.query.filter_by(page_id=page.id).delete(); PageClick.query.filter_by(page_id=page.id).delete()
+    JoinRequestEvent.query.filter_by(page_id=page.id).delete(); JoinEvent.query.filter_by(page_id=page.id).delete(); TelegramInvite.query.filter_by(page_id=page.id).delete(); UploadedAsset.query.filter_by(page_id=page.id).delete()
+    db.session.delete(page); db.session.commit(); flash('Page deleted.', 'success'); return redirect(url_for('dashboard'))
+
+@app.get('/p/<slug>')
+def public_page(slug):
+    page = Page.query.filter_by(slug=slug).first_or_404()
+
+    if page.status != 'published':
+        abort(404, description='This page is not published.')
+
+    source = re.sub(
+        r'[^a-zA-Z0-9_.-]',
+        '',
+        request.args.get('utm_source') or request.args.get('src') or 'direct'
+    )[:100] or 'direct'
+
+    db.session.add(PageView(page_id=page.id, source=source))
+    db.session.commit()
+
+    session['tp_attribution'] = {
+        'source': source,
+        'event_source_url': request.url[:1500],
+        'fbclid': request.args.get('fbclid', '')[:500],
+        'utm_campaign': request.args.get('utm_campaign', '')[:250],
+        'utm_medium': request.args.get('utm_medium', '')[:250],
+        'utm_content': request.args.get('utm_content', '')[:250]
+    }
+
+    try:
+        page.sections = json.loads(page.sections_json or '[]')
+    except (ValueError, TypeError):
+        page.sections = []
+
+    bot = TelegramBot.query.filter_by(
+        user_id=page.user_id,
+        connected=True
+    ).first()
+
+    page.image_style = clean_image_style(page.image_style_json or '{}')
+    page.image_style_width = image_style_width(page.image_style)
+    page.design = clean_design(page.design_json or '{}')
+
+    return render_template(
+        'public_page.html',
+        page=page,
+        telegram_connected=bool(bot)
+    )
+
+
+@app.get('/go/<slug>')
+def page_click(slug):
+    page = Page.query.filter_by(slug=slug).first_or_404()
+
+    if page.status != 'published':
+        abort(404, description='This page is not published.')
+
+    source = re.sub(
+        r'[^a-zA-Z0-9_.-]',
+        '',
+        request.args.get('utm_source') or request.args.get('src') or 'direct'
+    )[:100] or 'direct'
+
+    db.session.add(PageClick(page_id=page.id, source=source))
+    db.session.commit()
+
+    destination = page.button_url or os.environ.get('DEFAULT_TELEGRAM_URL', '')
+
+    if not destination:
+        abort(404, description='This page owner has not configured a destination link yet.')
+
+    return redirect(destination)
+
+
+@app.route('/telegram/connect', methods=['GET', 'POST'])
+@login_required
+def telegram_connect():
+    bot = TelegramBot.query.filter_by(user_id=current_user.id).first()
+    if request.method == 'POST':
+        token = request.form.get('bot_token', '').strip(); channel_id = request.form.get('channel_id', '').strip()
+        meta_token = request.form.get('meta_access_token', '').strip()
+        meta_pixel_id = request.form.get('meta_pixel_id', '').strip()
+        if meta_pixel_id and not re.fullmatch(r'\d{5,30}', meta_pixel_id):
+            flash('Meta Pixel ID must contain 5 to 30 digits.', 'error')
+        elif not token and bot and bot.connected:
+            # Meta settings can be saved independently without reconnecting Telegram.
+            if meta_token:
+                current_user.meta_access_token_enc = encrypt_secret(meta_token)
+            if meta_pixel_id:
+                current_user.meta_pixel_id = meta_pixel_id
+            db.session.commit()
+            flash('Meta settings saved successfully.', 'success')
+            return redirect(url_for('telegram_connect'))
+        elif not token or not channel_id:
+            flash('Bot token and channel ID are required for a new Telegram connection.', 'error')
+        elif not re.fullmatch(r'-?\d{5,25}', channel_id):
+            flash('Channel ID format is invalid. Private channel IDs usually start with -100.', 'error')
+        else:
+            try:
+                me = tg_call(token, 'getMe'); chat = tg_call(token, 'getChat', {'chat_id': channel_id})
+                member = tg_call(token, 'getChatMember', {'chat_id': channel_id, 'user_id': me['id']})
+                if member.get('status') not in ('administrator', 'creator'): raise ValueError('Add the bot as a channel administrator first.')
+                if member.get('can_invite_users') is False: raise ValueError('Give the bot permission to invite users via links.')
+                if chat.get('type') not in ('channel', 'supergroup'): raise ValueError('This must be a Telegram channel or supergroup.')
+                new_key, new_secret = secrets.token_urlsafe(24), secrets.token_urlsafe(32)
+                hook_url = f'{base_url()}/telegram/webhook/{new_key}'
+                tg_call(token, 'setWebhook', {'url': hook_url, 'allowed_updates': ['chat_member', 'chat_join_request'], 'secret_token': new_secret, 'drop_pending_updates': True})
+                if bot:
+                    old_token = decrypt_secret(bot.bot_token_enc)
+                    if old_token and old_token != token:
+                        try: tg_call(old_token, 'deleteWebhook', {'drop_pending_updates': True})
+                        except Exception: app.logger.warning('Old customer webhook cleanup failed')
+                    bot.bot_username = me.get('username', ''); bot.bot_token_enc = encrypt_secret(token); bot.channel_id = channel_id
+                    bot.channel_title = chat.get('title', ''); bot.webhook_key = new_key; bot.webhook_secret = new_secret; bot.connected = True
+                else:
+                    bot = TelegramBot(user_id=current_user.id, bot_username=me.get('username', ''), bot_token_enc=encrypt_secret(token),
+                        channel_id=channel_id, channel_title=chat.get('title', ''), webhook_key=new_key, webhook_secret=new_secret, connected=True)
+                    db.session.add(bot)
+                if meta_token: current_user.meta_access_token_enc = encrypt_secret(meta_token)
+                if meta_pixel_id: current_user.meta_pixel_id = meta_pixel_id
+                db.session.commit(); flash('Telegram channel connected successfully.', 'success'); return redirect(url_for('telegram_connect'))
+            except (requests.RequestException, ValueError, RuntimeError, KeyError) as exc:
+                db.session.rollback(); app.logger.warning('Telegram connection failed for user %s: %s', current_user.id, str(exc))
+                flash(f'Connection failed: {str(exc)[:250]}', 'error')
+    return render_template('telegram_connect.html', bot=bot, meta_configured=bool(current_user.meta_access_token_enc),
+                           pixel_configured=bool(current_user.meta_pixel_id), meta_pixel_id=current_user.meta_pixel_id or '')
+
+@app.post('/telegram/disconnect')
+@login_required
+def telegram_disconnect():
+    bot = TelegramBot.query.filter_by(user_id=current_user.id).first()
+    if bot:
+        token = decrypt_secret(bot.bot_token_enc)
+        if token:
+            try: tg_call(token, 'deleteWebhook', {'drop_pending_updates': True})
+            except Exception: app.logger.warning('Customer webhook deletion failed')
+        bot.connected = False; db.session.commit()
+    flash('Telegram connection disconnected.', 'success'); return redirect(url_for('telegram_connect'))
+
+@app.get('/join/<slug>')
+def telegram_join(slug):
+    page = Page.query.filter_by(slug=slug).first_or_404()
+
+    if page.status != 'published':
+        abort(404, description='This page is not published.')
+
+    bot = TelegramBot.query.filter_by(
+        user_id=page.user_id,
+        connected=True
+    ).first()
+
+    if not bot:
+        abort(503, description='The page owner has not connected Telegram tracking yet.')
+
+    token = decrypt_secret(bot.bot_token_enc)
+
+    if not token:
+        abort(503, description='Telegram credentials unavailable. Ask the page owner to reconnect.')
+
+    try:
+        result = tg_call(
+            token,
+            'createChatInviteLink',
+            {
+                'chat_id': bot.channel_id,
+                'creates_join_request': True,
+                'name': f'tp-{page.slug[:20]}-{secrets.token_hex(4)}'
+            }
+        )
+
+        # No Accept/Decline popup is used. Do not collect browser cookies,
+        # IP address, or user-agent identifiers here. Telegram join events
+        # are matched using the Telegram account's hashed external_id.
+        consented = False
+        attr = session.get('tp_attribution', {})
+        fbc = ''
+
+        invite = TelegramInvite(
+            page_id=page.id,
+            telegram_bot_id=bot.id,
+            chat_id=bot.channel_id,
+            invite_url=result['invite_link'],
+            source=attr.get('source', 'direct'),
+            fbc=fbc[:500],
+            fbp='',
+            client_ip='',
+            user_agent='',
+            event_source_url=attr.get('event_source_url', request.url)[:1500],
+            consented=consented,
+            event_id=secrets.token_hex(16)
+        )
+
+        db.session.add(invite)
+        db.session.add(PageClick(page_id=page.id, source='telegram_join'))
+        db.session.commit()
+
+        return redirect(result['invite_link'])
+
+    except (requests.RequestException, ValueError, KeyError):
+        app.logger.exception(
+            'Tracked invite creation failed for page %s',
+            page.slug
+        )
+        abort(
+            502,
+            description='Telegram could not create a tracked invite link. Please try again later.'
+        )
+
+def send_meta_join(event, invite):
+    page = db.session.get(Page, event.page_id)
+    if not page: event.meta_status = 'failed'; db.session.commit(); return
+    owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
+    pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
+    if not pixel_id or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
+    tg_user_id = str(event.telegram_user_id or '')
+    user_data = {'external_id': [hashlib.sha256(tg_user_id.encode('utf-8')).hexdigest()]} if tg_user_id else {}
+    if invite.fbc: user_data['fbc'] = invite.fbc
+    if invite.fbp: user_data['fbp'] = invite.fbp
+    if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
+    if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
+    body = {'data': [{'event_name': 'CompleteRegistration', 'event_time': int(datetime.now(timezone.utc).timestamp()),
+        'event_id': event.event_id or secrets.token_hex(16), 'action_source': 'website',
+        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'custom_data': {'content_name': 'Verified Telegram channel join', 'content_category': 'telegram_join'}}]}
+    test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
+    if test_code: body['test_event_code'] = test_code
+    version = os.environ.get('META_API_VERSION', 'v25.0')
+    try:
+        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', params={'access_token': access_token}, json=body, timeout=15)
+        result = r.json(); event.meta_response = r.text[:3000]; event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
+    except (requests.RequestException, ValueError): app.logger.exception('Meta CAPI event delivery failed'); event.meta_status = 'failed'
+    db.session.commit()
+
+def send_meta_join_request(request_event, invite):
+    page = db.session.get(Page, request_event.page_id)
+    if not page:
+        request_event.meta_status = 'failed'; db.session.commit(); return
+    owner = db.session.get(User, page.user_id)
+    access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
+    pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
+    if not pixel_id or not access_token:
+        request_event.meta_status = 'not_configured'; db.session.commit(); return
+    tg_user_id = str(request_event.telegram_user_id or '')
+    user_data = {'external_id': [hashlib.sha256(tg_user_id.encode('utf-8')).hexdigest()]} if tg_user_id else {}
+    if invite.fbc: user_data['fbc'] = invite.fbc
+    if invite.fbp: user_data['fbp'] = invite.fbp
+    if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
+    if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
+    body = {'data': [{'event_name': 'Subscribe', 'event_time': int(datetime.now(timezone.utc).timestamp()),
+        'event_id': request_event.event_id, 'action_source': 'website',
+        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'custom_data': {'content_name': 'Telegram Join Request', 'content_category': 'telegram_join_request'}}]}
+    test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
+    if test_code: body['test_event_code'] = test_code
+    version = os.environ.get('META_API_VERSION', 'v25.0')
+    try:
+        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', params={'access_token': access_token}, json=body, timeout=15)
+        result = r.json(); request_event.meta_response = r.text[:3000]
+        request_event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
+    except (requests.RequestException, ValueError):
+        app.logger.exception('Meta CAPI join-request delivery failed'); request_event.meta_status = 'failed'
+    db.session.commit()
+
+@app.post('/telegram/webhook/<hook_key>')
+@csrf.exempt
+def telegram_customer_webhook(hook_key):
+    bot = TelegramBot.query.filter_by(webhook_key=hook_key, connected=True).first()
+    if not bot: abort(404)
+    supplied = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+    if not secrets.compare_digest(supplied, bot.webhook_secret): abort(403)
+    payload = request.get_json(silent=True) or {}
+    join_request = payload.get('chat_join_request')
+    if join_request:
+        if str((join_request.get('chat') or {}).get('id', '')) != str(bot.channel_id):
+            return {'ok': True, 'ignored': True}
+        tg_user = join_request.get('from') or {}
+        tg_id = tg_user.get('id')
+        invite_url = (join_request.get('invite_link') or {}).get('invite_link')
+        if not tg_id or tg_user.get('is_bot') or not invite_url:
+            return {'ok': True, 'unattributed': True}
+        invite = TelegramInvite.query.filter_by(invite_url=invite_url, telegram_bot_id=bot.id, chat_id=str(bot.channel_id)).first()
+        if not invite:
+            return {'ok': True, 'unattributed': True}
+        page = db.session.get(Page, invite.page_id)
+        if not page or page.user_id != bot.user_id:
+            return {'ok': True, 'ignored': True}
+        existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
+        if existing_request:
+            if existing_request.meta_status == 'failed':
+                send_meta_join_request(existing_request, invite)
+            return {'ok': True, 'duplicate_request': True}
+        req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
+            event_id=(f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
+            meta_status='pending')
+        db.session.add(req_event); db.session.commit()
+        send_meta_join_request(req_event, invite)
+        return {'ok': True, 'join_request_tracked': True, 'meta_status': req_event.meta_status}
+    update = payload.get('chat_member')
+    if not update: return {'ok': True, 'ignored': True}
+    if str((update.get('chat') or {}).get('id', '')) != str(bot.channel_id): return {'ok': True, 'ignored': True}
+    old, new = update.get('old_chat_member') or {}, update.get('new_chat_member') or {}
+    old_status, new_status = old.get('status', 'left'), new.get('status', 'left')
+    is_member = new_status in ('member', 'administrator', 'creator') or (new_status == 'restricted' and bool(new.get('is_member')))
+    was_member = old_status in ('member', 'administrator', 'creator') or (old_status == 'restricted' and bool(old.get('is_member')))
+    tg_user = new.get('user') or {}; tg_id = tg_user.get('id')
+    if not is_member or was_member or not tg_id or tg_user.get('is_bot'): return {'ok': True, 'ignored': True}
+    invite_url = (update.get('invite_link') or {}).get('invite_link')
+    invite = TelegramInvite.query.filter_by(invite_url=invite_url, telegram_bot_id=bot.id, chat_id=str(bot.channel_id)).first() if invite_url else None
+    if not invite: return {'ok': True, 'unattributed': True}
+    page = db.session.get(Page, invite.page_id)
+    if not page or page.user_id != bot.user_id: return {'ok': True, 'ignored': True}
+    existing = JoinEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
+    if existing:
+        if existing.meta_status == 'failed': send_meta_join(existing, invite)
+        return {'ok': True, 'duplicate': True}
+    event = JoinEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id, event_id=invite.event_id,
+                      meta_status='pending')
+    db.session.add(event); db.session.commit()
+    send_meta_join(event, invite)
+    return {'ok': True, 'verified_join': True}
+
+@app.post('/telegram/webhook')
+@csrf.exempt
+def legacy_telegram_webhook(): return {'ok': True, 'ignored': True, 'message': 'Connect your own bot in Telegram settings.'}
+
+@app.get('/analytics')
+@login_required
+def analytics():
+    period = request.args.get('period', 'today').strip().lower()
+
+    allowed_periods = ['today', 'yesterday', '7', '30', 'all']
+    if period not in allowed_periods:
+        period = 'today'
+
+    ist = timezone(timedelta(hours=5, minutes=30))
+    local_now = datetime.now(timezone.utc).astimezone(ist)
+
+    today_start = local_now.replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+
+    start_local = None
+    end_local = None
+
+    if period == 'today':
+        start_local = today_start
+        end_local = today_start + timedelta(days=1)
+
+    elif period == 'yesterday':
+        start_local = today_start - timedelta(days=1)
+        end_local = today_start
+
+    elif period == '7':
+        start_local = today_start - timedelta(days=6)
+        end_local = today_start + timedelta(days=1)
+
+    elif period == '30':
+        start_local = today_start - timedelta(days=29)
+        end_local = today_start + timedelta(days=1)
+
+    start_utc = start_local.astimezone(timezone.utc) if start_local else None
+    end_utc = end_local.astimezone(timezone.utc) if end_local else None
+
+    pages = Page.query.filter_by(user_id=current_user.id).all()
+
+    rows = [
+        {'page': page, **page_stats(page, start_utc, end_utc)}
+        for page in pages
+    ]
+
+    period_labels = {
+        'today': 'Today',
+        'yesterday': 'Yesterday',
+        '7': 'Last 7 Days',
+        '30': 'Last 30 Days',
+        'all': 'All Time'
+    }
+
+    return render_template(
+        'analytics.html',
+        rows=rows,
+        period=period,
+        period_label=period_labels[period]
+    )
+
+
+@app.get('/admin')
+@login_required
+def admin():
+    if current_user.role != 'admin': abort(403)
+    return render_template('admin.html', users=User.query.order_by(User.created_at.desc()).all(), pages=Page.query.order_by(Page.created_at.desc()).all())
+
+@app.post('/admin/users/<int:user_id>/role')
+@login_required
+def admin_role(user_id):
+    if current_user.role != 'admin': abort(403)
+    user = db.session.get(User, user_id) or abort(404)
+    if user.id != current_user.id: user.role = 'admin' if request.form.get('role') == 'admin' else 'user'; db.session.commit()
+    return redirect(url_for('admin'))
+
+@app.get('/health')
+def health():
+    try: db.session.execute(db.text('SELECT 1')); return {'status': 'ok', 'database': 'connected'}
+    except Exception: app.logger.exception('Health check failed'); return {'status': 'error', 'database': 'unavailable'}, 503
+
+@app.errorhandler(403)
+def forbidden(_): return render_template('error.html', code=403, message='You do not have permission to view this page.'), 403
+@app.errorhandler(404)
+def not_found(_): return render_template('error.html', code=404, message='The page you requested could not be found.'), 404
+
+def bootstrap():
+    with app.app_context():
+        db.create_all()
+        from sqlalchemy import inspect
+        migrations = {
+            'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
+            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'"},
+            'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
+                'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
+                'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
+            'join_event': {'invite_id': 'INTEGER', 'event_id': 'VARCHAR(80)', 'meta_status': "VARCHAR(30) DEFAULT 'not_sent'", 'meta_response': "TEXT DEFAULT ''"}}
+        with db.engine.begin() as conn:
+            for table, additions in migrations.items():
+                insp = inspect(db.engine)
+                if table not in insp.get_table_names(): continue
+                present = {c['name'] for c in insp.get_columns(table)}
+                for col, definition in additions.items():
+                    if col not in present: conn.execute(db.text(f'ALTER TABLE "{table}" ADD COLUMN "{col}" {definition}'))
+        admin_email, admin_password = os.environ.get('ADMIN_EMAIL', '').strip().lower(), os.environ.get('ADMIN_PASSWORD', '')
+        if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
+            user = User(name='Tolipage Admin', email=admin_email, role='admin'); user.set_password(admin_password); db.session.add(user); db.session.commit()
+
+# Run schema creation/migrations after Gunicorn has bound its HTTP port.
+# The homepage and health probe remain lightweight during service startup.
+_bootstrap_ready = False
+_bootstrap_lock = threading.Lock()
+
+@app.before_request
+def ensure_database_ready():
+    global _bootstrap_ready
+    if request.endpoint in ('home', 'health', 'static'):
+        return None
+    if _bootstrap_ready:
+        return None
+    with _bootstrap_lock:
+        if not _bootstrap_ready:
+            try:
+                bootstrap()
+                _bootstrap_ready = True
+            except Exception:
+                db.session.rollback()
+                app.logger.exception('Database bootstrap/migration failed on first data request')
+                return jsonify(error='Database setup is temporarily unavailable. Please retry shortly.'), 503
+    return None
+import auth_patch
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
