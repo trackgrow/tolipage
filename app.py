@@ -91,10 +91,7 @@ class Page(db.Model):
     background = db.Column(db.String(20), default='#101827')
     accent = db.Column(db.String(20), default='#6d5dfc')
     image_url = db.Column(db.String(1000), default='')
-    image_style_json = db.Column(db.Text, default='{}', nullable=False)
-    design_json = db.Column(db.Text, default='{}', nullable=False)
     pixel_id = db.Column(db.String(40), default='')
-    smart_tracking = db.Column(db.Boolean, default=False, nullable=False)
     sections_json = db.Column(db.Text, default='[]', nullable=False)
     status = db.Column(db.String(20), default='draft')
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
@@ -177,19 +174,6 @@ def unique_slug(value):
     return candidate
 
 
-FREE_PAGE_LIMIT = 3
-FREE_SMART_TRACKING_LIMIT = 1
-
-def page_limit_reached(user_id):
-    return Page.query.filter_by(user_id=user_id).count() >= FREE_PAGE_LIMIT
-
-def smart_tracking_count(user_id, exclude_page_id=None):
-    query = Page.query.filter_by(user_id=user_id, smart_tracking=True)
-    if exclude_page_id is not None:
-        query = query.filter(Page.id != exclude_page_id)
-    return query.count()
-
-
 def page_stats(page, start_utc=None, end_utc=None):
     def count_for(model, **extra_filters):
         query = model.query.filter_by(
@@ -231,59 +215,6 @@ def page_stats(page, start_utc=None, end_utc=None):
         'registration_failed': registration_failed,
         'registration_pending': registration_pending
     }
-
-
-def clean_image_style(raw):
-    defaults = {"shape": "rounded", "size": "medium", "custom_width": 520,
-                "zoom": 1.0, "x": 50, "y": 50, "fit": "cover"}
-    try:
-        value = json.loads(raw) if isinstance(raw, str) else (raw or {})
-        if not isinstance(value, dict): value = {}
-    except (ValueError, TypeError):
-        value = {}
-    shape = value.get("shape")
-    size = value.get("size")
-    fit = value.get("fit")
-    defaults["shape"] = shape if shape in ("circle", "square", "rounded") else "rounded"
-    defaults["size"] = size if size in ("small", "medium", "large", "custom") else "medium"
-    defaults["fit"] = fit if fit in ("cover", "contain") else "cover"
-    try: defaults["custom_width"] = max(120, min(1000, int(value.get("custom_width", 520))))
-    except (ValueError, TypeError): pass
-    try: defaults["zoom"] = round(max(1.0, min(3.0, float(value.get("zoom", 1)))), 2)
-    except (ValueError, TypeError): pass
-    for key in ("x", "y"):
-        try: defaults[key] = max(0, min(100, int(value.get(key, 50))))
-        except (ValueError, TypeError): pass
-    return defaults
-
-
-def image_style_width(style):
-    return {"small": 240, "medium": 520, "large": 820}.get(style.get("size"), style.get("custom_width", 520))
-
-def clean_design(raw):
-    try:
-        data = json.loads(raw) if isinstance(raw, str) else (raw or {})
-        if not isinstance(data, dict): data = {}
-    except (ValueError, TypeError): data = {}
-    def color(key, default):
-        value = str(data.get(key, default)).strip()
-        return value if re.fullmatch(r'#[0-9a-fA-F]{6}', value) else default
-    bg_type = data.get('bg_type', 'solid')
-    if bg_type not in ('solid', 'gradient', 'image'): bg_type = 'solid'
-    try: angle = max(0, min(360, int(data.get('gradient_angle', 135))))
-    except (ValueError, TypeError): angle = 135
-    bg_image = str(data.get('bg_image', '')).strip()[:1000]
-    if bg_image and not bg_image.startswith(('https://', 'http://', '/')): bg_image = ''
-    return {
-        'bg_type': bg_type, 'bg_color': color('bg_color', '#101827'),
-        'gradient1': color('gradient1', '#667eea'), 'gradient2': color('gradient2', '#764ba2'),
-        'gradient_angle': angle, 'bg_image': bg_image,
-        'heading_color': color('heading_color', '#ffffff'), 'text_color': color('text_color', '#cbd5e1'),
-        'button_color': color('button_color', '#6d5dfc'), 'button_text_color': color('button_text_color', '#ffffff'),
-        'hero_bg': color('hero_bg', '#182238'), 'features_bg': color('features_bg', '#182238'),
-        'pricing_bg': color('pricing_bg', '#182238'), 'footer_bg': color('footer_bg', '#101827')
-    }
-
 
 
 def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
@@ -368,60 +299,40 @@ def delete_landing_page(slug):
 @app.route('/pages/new', methods=['GET', 'POST'])
 @login_required
 def new_page():
-    if page_limit_reached(current_user.id):
-        flash('Free Plan limit reached: you can create up to 3 landing pages. Delete a page or upgrade to create more.', 'error')
-        return redirect(url_for('my_pages'))
     if request.method == 'POST':
-        # Recheck on POST so the limit cannot be bypassed by an old open form.
-        if page_limit_reached(current_user.id):
-            flash('Free Plan limit reached: maximum 3 landing pages.', 'error')
-            return redirect(url_for('my_pages'))
         title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'; template = request.form.get('template', 'telegram')
         if template not in ('telegram', 'digital', 'course', 'agency', 'blank'): template = 'telegram'
         page = Page(user_id=current_user.id, title=title, slug=unique_slug(title), template=template,
                     headline='Join our Telegram community' if template == 'telegram' else f'Welcome to {title}',
-                    description='Get updates, insights and useful resources. Join our community today.',
-                    smart_tracking=False)
+                    description='Get updates, insights and useful resources. Join our community today.')
         db.session.add(page); db.session.commit(); flash('Page created. Customize it in the editor.', 'success')
         return redirect(url_for('edit_page', slug=page.slug))
-    return render_template('new_page.html', page_count=Page.query.filter_by(user_id=current_user.id).count(), page_limit=FREE_PAGE_LIMIT)
+    return render_template('new_page.html')
 
 @app.route('/editor/<slug>', methods=['GET', 'POST'])
 @login_required
 def edit_page(slug):
     page = owned_page(slug)
+    telegram_bot = TelegramBot.query.filter_by(user_id=current_user.id, connected=True).first()
     if request.method == 'POST':
-        # Checkbox is paired with a hidden 0 input; checked forms contain a 1 too.
-        tracking_values = request.form.getlist('smart_tracking')
-        requested_tracking = ('1' in tracking_values or 'on' in tracking_values) if tracking_values else page.smart_tracking
-        if requested_tracking and not page.smart_tracking and smart_tracking_count(current_user.id, exclude_page_id=page.id) >= FREE_SMART_TRACKING_LIMIT:
-            flash('Free Plan allows Smart Tracking on only 1 landing page. Turn it off on your other page first.', 'error')
-            try: page.sections = json.loads(page.sections_json or '[]')
-            except (ValueError, TypeError): page.sections = []
-            page.image_style = clean_image_style(page.image_style_json or '{}')
-            page.design = clean_design(page.design_json or '{}')
-            return render_template('editor.html', page=page, smart_tracking_count=smart_tracking_count(current_user.id), smart_tracking_limit=FREE_SMART_TRACKING_LIMIT)
-        page.smart_tracking = requested_tracking
         page.title = request.form.get('title', page.title).strip()[:120] or page.title
         page.headline = request.form.get('headline', page.headline).strip()[:180]
         page.description = request.form.get('description', page.description).strip()[:3000]
         page.button_text = request.form.get('button_text', page.button_text).strip()[:60] or 'Continue'
         page.button_url = request.form.get('button_url', '').strip()[:500]
         page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
-        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
         try:
             sections = json.loads(request.form.get('sections_json', '[]'))
             if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
             page.sections_json = json.dumps([{'type': x['type'], 'title': str(x.get('title', ''))[:160], 'body': str(x.get('body', ''))[:1500], 'button_text': str(x.get('button_text', ''))[:60], 'image_url': str(x.get('image_url', ''))[:1000]} for x in sections if isinstance(x, dict) and x.get('type') in {'text', 'feature', 'testimonial', 'cta'}], ensure_ascii=False)
         except (ValueError, TypeError, KeyError):
-            flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, smart_tracking_count=smart_tracking_count(current_user.id), smart_tracking_limit=FREE_SMART_TRACKING_LIMIT)
+            flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot)
         if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
         else: db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
     try: page.sections = json.loads(page.sections_json or '[]')
     except (ValueError, TypeError): page.sections = []
-    page.image_style = clean_image_style(page.image_style_json or '{}')
-    page.design = clean_design(page.design_json or '{}')
-    return render_template('editor.html', page=page, smart_tracking_count=smart_tracking_count(current_user.id), smart_tracking_limit=FREE_SMART_TRACKING_LIMIT)
+    return render_template('editor.html', page=page, telegram_bot=telegram_bot)
 
 
 @app.post('/pages/<slug>/upload-image')
@@ -475,9 +386,6 @@ def page_asset(asset_id):
 @login_required
 def duplicate_landing_page(slug):
     original = owned_page(slug)
-    if page_limit_reached(current_user.id):
-        flash('Free Plan limit reached: maximum 3 landing pages. Delete a page or upgrade before duplicating.', 'error')
-        return redirect(url_for('my_pages'))
 
     try:
         copy_title = f'{original.title} Copy'[:120]
@@ -494,10 +402,7 @@ def duplicate_landing_page(slug):
             background=original.background,
             accent=original.accent,
             image_url=original.image_url or '',
-            image_style_json=original.image_style_json or '{}',
-            design_json=original.design_json or '{}',
             pixel_id=original.pixel_id or '',
-            smart_tracking=False,
             sections_json=original.sections_json or '[]',
             status='draft',
             published_at=None
@@ -547,15 +452,7 @@ def duplicate_landing_page(slug):
 @app.post('/pages/<slug>/publish')
 @login_required
 def publish_page(slug):
-    page = owned_page(slug)
-    if request.form.get('image_style_json') is not None:
-        page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}')))
-    if request.form.get('design_json') is not None:
-        page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}')))
-    page.status = 'published'
-    page.published_at = utcnow()
-    db.session.commit()
-    flash('Your page is live.', 'success')
+    page = owned_page(slug); page.status = 'published'; page.published_at = utcnow(); db.session.commit(); flash('Your page is live.', 'success')
     return redirect(url_for('edit_page', slug=page.slug))
 
 @app.post('/pages/<slug>/unpublish')
@@ -606,10 +503,6 @@ def public_page(slug):
         user_id=page.user_id,
         connected=True
     ).first()
-
-    page.image_style = clean_image_style(page.image_style_json or '{}')
-    page.image_style_width = image_style_width(page.image_style)
-    page.design = clean_design(page.design_json or '{}')
 
     return render_template(
         'public_page.html',
@@ -761,7 +654,7 @@ def telegram_join(slug):
             }
         )
 
-        consented = bool(page.smart_tracking and request.cookies.get('tp_tracking_consent') == 'yes')
+        consented = request.cookies.get('tp_tracking_consent') == 'yes'
         attr = session.get('tp_attribution', {})
 
         fbclid = attr.get('fbclid', '') if consented else ''
@@ -807,8 +700,6 @@ def telegram_join(slug):
 def send_meta_join(event, invite):
     page = db.session.get(Page, event.page_id)
     if not page: event.meta_status = 'failed'; db.session.commit(); return
-    if not page.smart_tracking:
-        event.meta_status = 'not_sent'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
     pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not pixel_id or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
@@ -834,8 +725,6 @@ def send_meta_join_request(request_event, invite):
     page = db.session.get(Page, request_event.page_id)
     if not page:
         request_event.meta_status = 'failed'; db.session.commit(); return
-    if not page.smart_tracking:
-        request_event.meta_status = 'not_sent'; db.session.commit(); return
     owner = db.session.get(User, page.user_id)
     access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
     pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
@@ -1015,25 +904,18 @@ def bootstrap():
         from sqlalchemy import inspect
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
-            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT FALSE'},
+            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'"},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
                 'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
             'join_event': {'invite_id': 'INTEGER', 'event_id': 'VARCHAR(80)', 'meta_status': "VARCHAR(30) DEFAULT 'not_sent'", 'meta_response': "TEXT DEFAULT ''"}}
-        smart_tracking_column_added = False
         with db.engine.begin() as conn:
             for table, additions in migrations.items():
                 insp = inspect(db.engine)
                 if table not in insp.get_table_names(): continue
                 present = {c['name'] for c in insp.get_columns(table)}
                 for col, definition in additions.items():
-                    if col not in present:
-                        conn.execute(db.text(f'ALTER TABLE "{table}" ADD COLUMN "{col}" {definition}'))
-                        if table == 'page' and col == 'smart_tracking':
-                            smart_tracking_column_added = True
-            if smart_tracking_column_added:
-                # Initial rollout: keep Smart Tracking enabled only on the user's confirmed published page.
-                conn.execute(db.text("UPDATE page SET smart_tracking = TRUE WHERE slug = 'munnaf-ji'"))
+                    if col not in present: conn.execute(db.text(f'ALTER TABLE {table} ADD COLUMN {col} {definition}'))
         admin_email, admin_password = os.environ.get('ADMIN_EMAIL', '').strip().lower(), os.environ.get('ADMIN_PASSWORD', '')
         if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
             user = User(name='Tolipage Admin', email=admin_email, role='admin'); user.set_password(admin_password); db.session.add(user); db.session.commit()
