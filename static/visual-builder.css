@@ -556,3 +556,15 @@ body:has(.visual-builder) > .footer {
     }
 }
 
+
+
+/* Tolipage hero image crop / profile editor */
+.visual-builder .vb-image-editor{margin:14px 0 4px;padding:13px;border:1px solid #34435d;border-radius:12px;background:#172238}
+.visual-builder .vb-image-editor h4{margin:0 0 10px;color:#edf2ff;font-size:11px}
+.visual-builder .vb-image-editor label{display:flex;flex-direction:column;gap:6px;margin:11px 0;color:#cbd5e8;font-size:9px;font-weight:800}
+.visual-builder .vb-image-editor label span{color:#a99fff;font-weight:700}
+.visual-builder .vb-image-editor input[type=range]{padding:0;accent-color:#887cf0}
+.visual-builder .vb-image-editor p{font-size:9px;line-height:1.5;color:#9baac3;margin:10px 0 0}
+.visual-builder .vb-hero-image-wrap{width:min(520px,100%);max-width:100%;aspect-ratio:1;overflow:hidden;margin:0 auto;border-radius:22px;flex:0 0 auto}
+.visual-builder .vb-hero-image-wrap img{width:100%;height:100%;max-height:none;display:block;object-fit:cover;transform-origin:center;transition:transform .12s ease}
+.visual-builder .vb-hero-image-wrap[hidden]{display:none!important}
