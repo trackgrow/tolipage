@@ -7,7 +7,7 @@
   <meta name="description" content="{{ page.description|e }}">
   <meta name="theme-color" content="#080d1b">
 
-  {% if page.pixel_id %}
+  {% if page.smart_tracking and page.pixel_id %}
   <script>
     !function(f,b,e,v,n,t,s){
       if(f.fbq)return;

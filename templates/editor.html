@@ -5,6 +5,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
 <script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
+<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
+<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
 {% endblock %}
 
@@ -13,13 +15,20 @@
   <form method="post" id="builder-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="vb-csrf">
     <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
+    <input type="hidden" name="image_style_json" id="image-style-json" value='{{ page.image_style|default({"shape":"rounded","size":"medium","custom_width":520,"zoom":1,"x":50,"y":50,"fit":"cover"})|tojson|forceescape }}'>
+    <input type="hidden" name="design_json" id="design-json" value='{{ page.design|default({})|tojson|forceescape }}'>
     <header class="vb-topbar">
       <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
       <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
       <div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button class="vb-save" type="submit">Save design ✓</button></div>
     </header>
+    <nav class="vb-mobile-tabs" aria-label="Editor panels">
+      <button type="button" class="active" data-mobile-panel="preview">Preview</button>
+      <button type="button" data-mobile-panel="sections">Sections</button>
+      <button type="button" data-mobile-panel="properties">Properties</button>
+    </nav>
     <div class="vb-workspace">
-      <aside class="vb-left">
+      <aside class="vb-left" data-editor-panel="sections">
         <div class="vb-side-title">ADD ELEMENTS</div>
         <p class="vb-hint">Build your page with content blocks.</p>
         <div class="vb-tool-grid">
@@ -33,7 +42,7 @@
         <div id="section-list" class="vb-section-list" aria-label="Page sections. Drag rows to reorder."></div><p class="vb-drag-help">↕ Drag sections to change their order.</p>
         <div class="vb-left-note">✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.</div>
       </aside>
-      <main class="vb-canvas-area">
+      <main class="vb-canvas-area" data-editor-panel="preview">
         <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">▰ Desktop</button><button type="button" data-device="mobile">▯ Mobile</button></div></div>
         <div class="vb-canvas-wrap"><div class="vb-canvas" id="live-preview" style="--preview-bg:{{ page.background }};--preview-accent:{{ page.accent }}">
           <div class="vb-page-brand" data-live="title">✦ {{ page.title }}</div>
@@ -46,9 +55,69 @@
         </div></div>
         <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
       </main>
-      <aside class="vb-right">
+      <aside class="vb-right" data-editor-panel="properties">
         <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Customize your page design.</p></div>
         <div class="vb-inspector-scroll">
+          <div class="vb-property-group tp-telegram-connection">
+            <h3>Telegram Connection</h3>
+            {% if telegram_bot %}
+              <div class="tp-telegram-status is-connected">
+                <span class="tp-telegram-dot"></span>
+                <div><strong>Telegram channel connected</strong><small>{{ telegram_bot.channel_title or telegram_bot.channel_id }}</small></div>
+              </div>
+              <p class="tp-telegram-help">This page's Join button will use your connected channel and create a unique invite link for Gyuu/page-level join tracking.</p>
+              <a class="tp-telegram-manage" href="{{ url_for('telegram_connect') }}">Manage Telegram connection ↗</a>
+            {% else %}
+              <div class="tp-telegram-status is-disconnected">
+                <span class="tp-telegram-dot"></span>
+                <div><strong>Telegram not connected</strong><small>Connect one channel to use it across your pages.</small></div>
+              </div>
+              <p class="tp-telegram-help">Connect Telegram once. Each published page will get its own tracked invite link.</p>
+              <a class="tp-telegram-manage" href="{{ url_for('telegram_connect') }}">Connect Telegram ↗</a>
+            {% endif %}
+          </div>
+          <style>
+            .tp-telegram-connection{border:1px solid #dfe5f0;border-radius:14px;padding:15px;margin-bottom:16px;background:#fbfcff}
+            .tp-telegram-connection h3{margin-top:0}
+            .tp-telegram-status{display:flex;align-items:center;gap:10px;padding:11px;border-radius:10px;background:#fff;border:1px solid #e8edf5}
+            .tp-telegram-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#dc8b35}
+            .tp-telegram-status.is-connected .tp-telegram-dot{background:#16a36a;box-shadow:0 0 0 4px #e5f7ee}
+            .tp-telegram-status strong,.tp-telegram-status small{display:block}
+            .tp-telegram-status strong{font-size:13px;color:#182235}
+            .tp-telegram-status small{font-size:12px;color:#667085;margin-top:3px;overflow-wrap:anywhere}
+            .tp-telegram-help{font-size:12px;line-height:1.55;color:#667085;margin:10px 0}
+            .tp-telegram-manage{display:inline-flex;align-items:center;padding:9px 12px;border-radius:9px;background:#6555ec;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none}
+          </style>
+          <div class="vb-property-group tp-smart-card">
+            <div class="tp-smart-head"><div><span class="tp-smart-kicker">ACCOUNT TRACKING</span><h3>Smart Tracking</h3><p>Track page views, CTA clicks and attributed Telegram joins.</p></div>
+              <span class="tp-smart-badge {{ 'is-on' if page.smart_tracking else 'is-off' }}">{{ 'ACTIVE' if page.smart_tracking else 'INACTIVE' }}</span>
+            </div>
+            {% if page.smart_tracking %}
+              <div class="tp-smart-note is-active">Smart Tracking is active on this landing page.</div>
+              <button class="tp-smart-button is-disable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="disable" formnovalidate>Turn off Smart Tracking</button>
+            {% elif active_tracking_page %}
+              <div class="tp-smart-note is-warning">Already active on <strong>{{ active_tracking_page.title|e }}</strong>. Turn it off on that page first. This page will remain inactive.</div>
+              <button class="tp-smart-button" type="button" disabled>Enable for this page</button>
+            {% else %}
+              <div class="tp-smart-note">Only one landing page per account can use Smart Tracking at a time.</div>
+              <button class="tp-smart-button is-enable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="enable" formnovalidate>Enable for this page</button>
+            {% endif %}
+          </div>
+          <style>
+            .tp-smart-card{border:1px solid #dfe5f0;border-radius:15px;padding:16px;margin-bottom:16px;background:linear-gradient(145deg,#fbfcff,#f4f6ff)}
+            .tp-smart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+            .tp-smart-head h3{margin:4px 0 5px;color:#172238}
+            .tp-smart-head p{font-size:12px;line-height:1.5;color:#667085;margin:0}
+            .tp-smart-kicker{font-size:9px;font-weight:850;letter-spacing:1.25px;color:#6555ec}
+            .tp-smart-badge{flex:0 0 auto;border-radius:30px;padding:6px 9px;font-size:10px;font-weight:850;letter-spacing:.6px}
+            .tp-smart-badge.is-on{background:#e5f7ee;color:#087443}.tp-smart-badge.is-off{background:#eef1f6;color:#667085}
+            .tp-smart-note{font-size:11px;line-height:1.55;color:#667085;margin:13px 0;padding:10px 11px;background:#fff;border:1px solid #e7ebf3;border-radius:10px}
+            .tp-smart-note.is-active{color:#087443;background:#f0fbf5;border-color:#d5f1e1}.tp-smart-note.is-warning{color:#925c12;background:#fff9eb;border-color:#f5e5bd}
+            .tp-smart-button{width:100%;border:0;border-radius:10px;padding:11px 13px;font-size:12px;font-weight:800;cursor:pointer;background:#e8ebf2;color:#98a2b3}
+            .tp-smart-button.is-enable{background:linear-gradient(110deg,#6555ec,#397fe9);color:#fff;box-shadow:0 7px 16px rgba(101,85,236,.18)}
+            .tp-smart-button.is-disable{background:#fff0f0;color:#b42318;border:1px solid #f4d0cd}
+            .tp-smart-button:disabled{cursor:not-allowed;opacity:.8}
+          </style>
           <div class="vb-property-group"><h3>Page content</h3>
             <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
             <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>
@@ -56,69 +125,38 @@
             <label>Button text<input name="button_text" value="{{ page.button_text }}" maxlength="60" data-preview="button"></label>
             <label>Button destination URL<input name="button_url" type="url" value="{{ page.button_url }}" placeholder="https://t.me/yourchannel"></label>
           </div>
+          <div class="vb-property-group tp-design-panel" id="tp-design-panel"><h3>Background & Colors</h3>
+            <div class="tp-design-tabs"><button type="button" class="active" data-design-tab="background">Background</button><button type="button" data-design-tab="colors">Colors</button><button type="button" data-design-tab="sections">Sections</button></div>
+            <div data-design-pane="background" class="tp-design-pane">
+              <label>Background type<select id="design-bg-type"><option value="solid">Solid color</option><option value="gradient">Gradient</option><option value="image">Background image</option></select></label>
+              <label class="tp-design-field" data-bg-field="solid">Background color<input id="design-bg-color" type="color"></label>
+              <div class="tp-design-gradient" data-bg-field="gradient"><label>Gradient color 1<input id="design-gradient1" type="color"></label><label>Gradient color 2<input id="design-gradient2" type="color"></label><label>Gradient angle <span id="design-angle-value">135°</span><input id="design-gradient-angle" type="range" min="0" max="360" value="135"></label></div>
+              <label data-bg-field="image">Background image URL<input id="design-bg-image" type="url" placeholder="https://example.com/background.jpg"></label>
+            </div>
+            <div data-design-pane="colors" class="tp-design-pane" hidden>
+              <div class="tp-color-grid"><label>Heading<input id="design-heading-color" type="color"></label><label>Paragraph<input id="design-text-color" type="color"></label><label>Button<input id="design-button-color" type="color"></label><label>Button text<input id="design-button-text-color" type="color"></label></div>
+            </div>
+            <div data-design-pane="sections" class="tp-design-pane" hidden>
+              <div class="tp-color-grid"><label>Hero section<input id="design-hero-bg" type="color"></label><label>Features section<input id="design-features-bg" type="color"></label><label>Pricing section<input id="design-pricing-bg" type="color"></label><label>Footer section<input id="design-footer-bg" type="color"></label></div>
+            </div>
+            <p class="tp-design-note">Changes appear in the preview immediately and are saved with your page.</p>
+          </div>
           <div class="vb-property-group"><h3>Design & style</h3>
             <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
             <label>Hero image URL<input name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg" data-preview="image"></label>
             <label class="vb-upload-label">Or upload hero image<input type="file" id="hero-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
+            <div class="vb-image-editor" id="hero-image-editor">
+              <h4>Image appearance</h4>
+              <label>Image shape<select id="image-shape"><option value="rounded">Rounded rectangle</option><option value="circle">Circle / profile</option><option value="square">Square</option></select></label>
+              <label>Image size<select id="image-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option><option value="custom">Custom width</option></select></label>
+              <label id="image-custom-width-wrap">Custom width <span id="image-width-value">520 px</span><input id="image-custom-width" type="range" min="120" max="1000" step="10" value="520"></label>
+              <label>Zoom <span id="image-zoom-value">1.0×</span><input id="image-zoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label>Horizontal position <span id="image-x-value">50%</span><input id="image-position-x" type="range" min="0" max="100" value="50"></label>
+              <label>Vertical position <span id="image-y-value">50%</span><input id="image-position-y" type="range" min="0" max="100" value="50"></label>
+              <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
+              <p>Adjust the image here. The same settings will appear on your live page after saving.</p>
+            </div>
             <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
-          </div>
-          <style>
-            .tp-integration-card{position:relative;overflow:hidden;margin:14px 0;padding:17px;border:1px solid #293b55;border-radius:16px;background:radial-gradient(circle at 100% 0,rgba(91,92,246,.15),transparent 42%),linear-gradient(145deg,#142238,#101a2a);box-shadow:0 12px 30px rgba(2,8,23,.16)}
-            .tp-integration-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#6d5dfc,#36cfc5)}
-            .tp-integration-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}
-            .tp-integration-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:rgba(109,93,252,.18);font-size:19px;flex:0 0 auto}
-            .tp-integration-title{font-size:14px;font-weight:850;color:#f3f6ff;line-height:1.25}
-            .tp-integration-sub{font-size:11px;color:#94a7c0;margin-top:4px;line-height:1.45}
-            .tp-integration-pill{margin-left:auto;white-space:nowrap;border:1px solid #3a506b;background:#0d1a2b;color:#b9c8dc;border-radius:30px;padding:6px 9px;font-size:10px;font-weight:850}
-            .tp-integration-pill.is-on{color:#5ce3ae;border-color:#247c65;background:#0c2b29}
-            .tp-integration-detail{font-size:11px;line-height:1.55;color:#a8bad0;margin:10px 0 12px;overflow-wrap:anywhere}
-            .tp-integration-action{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 12px;border-radius:9px;background:linear-gradient(100deg,#6657ed,#398ce9);color:#fff!important;text-decoration:none!important;font-size:11px;font-weight:850;border:0}
-            .tp-smart-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px;padding:12px;border:1px solid #30435d;border-radius:12px;background:rgba(7,17,32,.55)}
-            .tp-smart-copy{min-width:0}.tp-smart-copy b{display:block;color:#f2f6ff;font-size:12px}.tp-smart-copy small{display:block;color:#91a5bf;font-size:10px;line-height:1.5;margin-top:4px}
-            .tp-switch{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;width:48px;height:27px;margin:0;cursor:pointer}
-            .tp-switch input{position:absolute;opacity:0;width:1px;height:1px}
-            .tp-switch-track{position:absolute;inset:0;border-radius:30px;background:#33445b;border:1px solid #50617a;transition:.2s}
-            .tp-switch-track:after{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;border-radius:50%;background:#eaf0fa;box-shadow:0 2px 6px #0005;transition:.2s}
-            .tp-switch input:checked+.tp-switch-track{background:linear-gradient(100deg,#16a779,#36d6a1);border-color:#37d6a0}
-            .tp-switch input:checked+.tp-switch-track:after{transform:translateX(21px);background:white}
-            .tp-switch input:focus-visible+.tp-switch-track{outline:3px solid #8b82ff66;outline-offset:3px}
-            .tp-smart-warning{margin:10px 0 0;padding:10px 11px;border:1px solid #8b6333;border-radius:10px;background:#302515;color:#f5d59a;font-size:10px;line-height:1.55}
-            .tp-smart-active{margin:10px 0 0;padding:10px 11px;border:1px solid #247c65;border-radius:10px;background:#0c2928;color:#8de7c2;font-size:10px;line-height:1.55}
-            @media(max-width:760px){.tp-integration-card{padding:14px}.tp-integration-pill{font-size:9px;padding:5px 7px}}
-          </style>
-          <div class="tp-integration-card">
-            <div class="tp-integration-head">
-              <span class="tp-integration-icon">✈</span>
-              <div><div class="tp-integration-title">Telegram Connection</div><div class="tp-integration-sub">One channel connection shared across your pages</div></div>
-              <span class="tp-integration-pill {% if telegram_bot and telegram_bot.connected %}is-on{% endif %}">{% if telegram_bot and telegram_bot.connected %}CONNECTED{% else %}NOT CONNECTED{% endif %}</span>
-            </div>
-            {% if telegram_bot and telegram_bot.connected %}
-              <div class="tp-integration-detail">Bot: @{{ telegram_bot.bot_username or 'Connected bot' }}<br>Channel: {{ telegram_bot.channel_title or telegram_bot.channel_id }}</div>
-            {% else %}
-              <div class="tp-integration-detail">Connect your Telegram bot and channel to create a unique tracked join link for this landing page.</div>
-            {% endif %}
-            <a class="tp-integration-action" href="{{ url_for('telegram_connect') }}">{% if telegram_bot and telegram_bot.connected %}Manage Telegram ↗{% else %}Connect Telegram ↗{% endif %}</a>
-          </div>
-          <div class="tp-integration-card">
-            <div class="tp-integration-head">
-              <span class="tp-integration-icon">◉</span>
-              <div><div class="tp-integration-title">Smart Tracking</div><div class="tp-integration-sub">Track page views, CTA clicks and attributed joins</div></div>
-              <span class="tp-integration-pill {% if page.smart_tracking %}is-on{% endif %}">{% if page.smart_tracking %}ACTIVE{% else %}INACTIVE{% endif %}</span>
-            </div>
-            <div class="tp-smart-row">
-              <div class="tp-smart-copy"><b>Enable for this page</b><small>Only one landing page per account can use Smart Tracking at a time.</small></div>
-              <label class="tp-switch" aria-label="Enable Smart Tracking for this page">
-                <input type="checkbox" name="smart_tracking" value="1" {% if page.smart_tracking %}checked{% endif %}>
-                <span class="tp-switch-track"></span>
-              </label>
-            </div>
-            {% if page.smart_tracking %}
-              <div class="tp-smart-active">✓ Smart Tracking is active on this landing page. Other pages cannot turn it on until you switch it off here.</div>
-            {% elif active_tracking_page %}
-              <div class="tp-smart-warning">Smart Tracking is already active on <b>{{ active_tracking_page.title|e }}</b>. Turn it off there first, then enable it on this page. <a href="{{ url_for('edit_page', slug=active_tracking_page.slug) }}" style="color:#fff;text-decoration:underline">Open active page ↗</a></div>
-            {% else %}
-              <div class="tp-integration-detail">No other page is using Smart Tracking. Turn it on and save your design to activate it here.</div>
-            {% endif %}
           </div>
           <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
             <div id="section-properties" hidden>
@@ -141,5 +179,32 @@
     </div>
   </form>
   <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const tabs = document.querySelectorAll('[data-mobile-panel]');
+  const panels = document.querySelectorAll('[data-editor-panel]');
+  if (!tabs.length || !panels.length) return;
+  function activate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.mobilePanel === name;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    panels.forEach(function (panel) {
+      panel.classList.toggle('mobile-panel-active', panel.dataset.editorPanel === name);
+    });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { activate(tab.dataset.mobilePanel); });
+  });
+  if (window.matchMedia('(max-width: 700px)').matches) activate('preview');
+  window.addEventListener('resize', function () {
+    if (!window.matchMedia('(max-width: 700px)').matches) {
+      panels.forEach(function (panel) { panel.classList.remove('mobile-panel-active'); });
+    } else if (!document.querySelector('.mobile-panel-active')) activate('preview');
+  });
+});
+</script>
 </section>
 {% endblock %}
