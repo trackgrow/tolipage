@@ -300,13 +300,36 @@ def delete_landing_page(slug):
 @app.route('/pages/new', methods=['GET', 'POST'])
 @login_required
 def new_page():
+    # Free plan page cap: keep the original three-page limit on the server.
+    page_count = Page.query.filter_by(user_id=current_user.id).count()
+    if page_count >= 3:
+        flash('Free plan limit reached: you can create up to 3 landing pages. Delete a page or upgrade your plan to add more.', 'error')
+        return redirect(url_for('dashboard'))
+
     if request.method == 'POST':
-        title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'; template = request.form.get('template', 'telegram')
-        if template not in ('telegram', 'digital', 'course', 'agency', 'blank'): template = 'telegram'
-        page = Page(user_id=current_user.id, title=title, slug=unique_slug(title), template=template,
-                    headline='Join our Telegram community' if template == 'telegram' else f'Welcome to {title}',
-                    description='Get updates, insights and useful resources. Join our community today.')
-        db.session.add(page); db.session.commit(); flash('Page created. Customize it in the editor.', 'success')
+        # Recheck at submission time so a fourth page cannot be created by a stale form.
+        page_count = Page.query.filter_by(user_id=current_user.id).count()
+        if page_count >= 3:
+            flash('Free plan limit reached: you can create up to 3 landing pages. Delete a page or upgrade your plan to add more.', 'error')
+            return redirect(url_for('dashboard'))
+        title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'
+        template = request.form.get('template', 'telegram')
+        if template not in ('telegram', 'digital', 'course', 'agency', 'blank'):
+            template = 'telegram'
+        # Only one page per account may have Smart Tracking enabled.
+        tracking_already_used = Page.query.filter_by(user_id=current_user.id, smart_tracking=True).first() is not None
+        page = Page(
+            user_id=current_user.id,
+            title=title,
+            slug=unique_slug(title),
+            template=template,
+            headline='Join our Telegram community' if template == 'telegram' else f'Welcome to {title}',
+            description='Get updates, insights and useful resources. Join our community today.',
+            smart_tracking=not tracking_already_used
+        )
+        db.session.add(page)
+        db.session.commit()
+        flash('Page created. Customize it in the editor.', 'success')
         return redirect(url_for('edit_page', slug=page.slug))
     return render_template('new_page.html')
 
@@ -315,26 +338,81 @@ def new_page():
 def edit_page(slug):
     page = owned_page(slug)
     telegram_bot = TelegramBot.query.filter_by(user_id=current_user.id, connected=True).first()
+
+    def render_editor():
+        try:
+            page.sections = json.loads(page.sections_json or '[]')
+        except (ValueError, TypeError):
+            page.sections = []
+        active_tracking_page = Page.query.filter(
+            Page.user_id == current_user.id,
+            Page.smart_tracking.is_(True),
+            Page.id != page.id
+        ).order_by(Page.created_at.asc(), Page.id.asc()).first()
+        return render_template(
+            'editor.html',
+            page=page,
+            telegram_bot=telegram_bot,
+            active_tracking_page=active_tracking_page
+        )
+
     if request.method == 'POST':
         page.title = request.form.get('title', page.title).strip()[:120] or page.title
         page.headline = request.form.get('headline', page.headline).strip()[:180]
         page.description = request.form.get('description', page.description).strip()[:3000]
         page.button_text = request.form.get('button_text', page.button_text).strip()[:60] or 'Continue'
         page.button_url = request.form.get('button_url', '').strip()[:500]
-        page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
-        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
-        page.smart_tracking = '1' in request.form.getlist('smart_tracking')
+        page.background = request.form.get('background', '#101827')
+        page.accent = request.form.get('accent', '#6d5dfc')
+        page.image_url = request.form.get('image_url', '').strip()[:1000]
+        page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+
+        wants_tracking = '1' in request.form.getlist('smart_tracking')
+        active_tracking_page = Page.query.filter(
+            Page.user_id == current_user.id,
+            Page.smart_tracking.is_(True),
+            Page.id != page.id
+        ).order_by(Page.created_at.asc(), Page.id.asc()).first()
+        tracking_blocked = wants_tracking and active_tracking_page is not None
+        if tracking_blocked:
+            page.smart_tracking = False
+            flash(
+                f"Smart Tracking is already active on '{active_tracking_page.title}'. Turn it off on that page first, then enable it here.",
+                'error'
+            )
+        else:
+            page.smart_tracking = wants_tracking
+
         try:
             sections = json.loads(request.form.get('sections_json', '[]'))
-            if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
-            page.sections_json = json.dumps([{'type': x['type'], 'title': str(x.get('title', ''))[:160], 'body': str(x.get('body', ''))[:1500], 'button_text': str(x.get('button_text', ''))[:60], 'image_url': str(x.get('image_url', ''))[:1000]} for x in sections if isinstance(x, dict) and x.get('type') in {'text', 'feature', 'testimonial', 'cta'}], ensure_ascii=False)
+            if not isinstance(sections, list) or len(sections) > 20:
+                raise ValueError()
+            page.sections_json = json.dumps([
+                {
+                    'type': x['type'],
+                    'title': str(x.get('title', ''))[:160],
+                    'body': str(x.get('body', ''))[:1500],
+                    'button_text': str(x.get('button_text', ''))[:60],
+                    'image_url': str(x.get('image_url', ''))[:1000]
+                }
+                for x in sections
+                if isinstance(x, dict) and x.get('type') in {'text', 'feature', 'testimonial', 'cta'}
+            ], ensure_ascii=False)
         except (ValueError, TypeError, KeyError):
-            flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot)
-        if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
-        else: db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
-    try: page.sections = json.loads(page.sections_json or '[]')
-    except (ValueError, TypeError): page.sections = []
-    return render_template('editor.html', page=page, telegram_bot=telegram_bot)
+            flash('Sections data was not valid. Please check the section editor.', 'error')
+            return render_editor()
+
+        if page.button_url and not page.button_url.startswith(('https://', 'http://')):
+            flash('Button destination must start with https:// or http://.', 'error')
+        else:
+            db.session.commit()
+            if not tracking_blocked:
+                flash('Your changes have been saved.', 'success')
+            else:
+                flash('Your page design was saved, but Smart Tracking stayed OFF because another page is using it.', 'error')
+            return redirect(url_for('edit_page', slug=page.slug))
+
+    return render_editor()
 
 
 @app.post('/pages/<slug>/upload-image')
@@ -921,6 +999,13 @@ def bootstrap():
                 present = {c['name'] for c in insp.get_columns(table)}
                 for col, definition in additions.items():
                     if col not in present: conn.execute(db.text(f'ALTER TABLE {table} ADD COLUMN {col} {definition}'))
+        # Repair legacy data: keep Smart Tracking enabled on only one page per account.
+        user_ids = [row[0] for row in db.session.query(Page.user_id).filter(Page.smart_tracking.is_(True)).distinct().all()]
+        for owner_id in user_ids:
+            enabled_pages = Page.query.filter_by(user_id=owner_id, smart_tracking=True).order_by(Page.created_at.asc(), Page.id.asc()).all()
+            for extra_page in enabled_pages[1:]:
+                extra_page.smart_tracking = False
+        db.session.commit()
         admin_email, admin_password = os.environ.get('ADMIN_EMAIL', '').strip().lower(), os.environ.get('ADMIN_PASSWORD', '')
         if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
             user = User(name='Tolipage Admin', email=admin_email, role='admin'); user.set_password(admin_password); db.session.add(user); db.session.commit()
