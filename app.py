@@ -278,6 +278,10 @@ def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or 
 @app.get('/')
 def home(): return render_template('home.html')
 
+@app.get('/free-plan')
+def free_plan():
+    return render_template('free_plan.html')
+    
 @app.get('/pricing')
 def pricing():
     return render_template('pricing.html')
