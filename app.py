@@ -693,7 +693,7 @@ def telegram_disconnect():
         bot.connected = False; db.session.commit()
     flash('Telegram connection disconnected.', 'success'); return redirect(url_for('telegram_connect'))
 
-@app.get('/join/<slug>')
+@app.post('/join/<slug>')
 def telegram_join(slug):
     page = Page.query.filter_by(slug=slug).first_or_404()
 
@@ -713,6 +713,10 @@ def telegram_join(slug):
     if not token:
         abort(503, description='Telegram credentials unavailable. Ask the page owner to reconnect.')
 
+    consented = request.form.get('tracking_consent') == 'yes'
+    if not consented:
+        abort(400, description='Please confirm tracking consent before joining.')
+
     try:
         result = tg_call(
             token,
@@ -724,7 +728,6 @@ def telegram_join(slug):
             }
         )
 
-        consented = request.cookies.get('tp_tracking_consent') == 'yes'
         attr = session.get('tp_attribution', {})
 
         fbclid = attr.get('fbclid', '') if consented else ''
@@ -755,7 +758,12 @@ def telegram_join(slug):
         db.session.add(PageClick(page_id=page.id, source='telegram_join'))
         db.session.commit()
 
-        return redirect(result['invite_link'])
+        response = redirect(result['invite_link'])
+        response.set_cookie(
+            'tp_tracking_consent', 'yes', max_age=60 * 60 * 24 * 180,
+            httponly=True, secure=request.is_secure, samesite='Lax'
+        )
+        return response
 
     except (requests.RequestException, ValueError, KeyError):
         app.logger.exception(
@@ -779,7 +787,7 @@ def send_meta_join(event, invite):
     if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
     if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
     body = {'data': [{'event_name': 'CompleteRegistration', 'event_time': int(datetime.now(timezone.utc).timestamp()),
-        'event_id': event.event_id or secrets.token_hex(16), 'action_source': 'website',
+        'event_id': event.event_id, 'action_source': 'website',
         'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
         'custom_data': {'content_name': 'Verified Telegram channel join', 'content_category': 'telegram_join'}}]}
     test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
@@ -845,11 +853,11 @@ def telegram_customer_webhook(hook_key):
             return {'ok': True, 'ignored': True}
         existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
-            if existing_request.meta_status == 'failed' and invite.consented:
+            if existing_request.meta_status in ('failed', 'pending') and invite.consented:
                 send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
-            event_id=(f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
+            event_id=(f'sub-{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
             meta_status='pending' if invite.consented else 'not_sent')
         db.session.add(req_event); db.session.commit()
         if invite.consented:
@@ -871,9 +879,10 @@ def telegram_customer_webhook(hook_key):
     if not page or page.user_id != bot.user_id: return {'ok': True, 'ignored': True}
     existing = JoinEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
     if existing:
-        if existing.meta_status == 'failed' and invite.consented: send_meta_join(existing, invite)
+        if existing.meta_status in ('failed', 'pending') and invite.consented: send_meta_join(existing, invite)
         return {'ok': True, 'duplicate': True}
-    event = JoinEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id, event_id=invite.event_id,
+    verified_event_id = (f'complete-{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80]
+    event = JoinEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id, event_id=verified_event_id,
                       meta_status='pending' if invite.consented else 'not_sent')
     db.session.add(event); db.session.commit()
     if invite.consented: send_meta_join(event, invite)
