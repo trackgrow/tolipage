@@ -278,6 +278,11 @@ def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or 
 @app.get('/')
 def home(): return render_template('home.html')
 
+@app.get('/pricing')
+def pricing():
+    return render_template('pricing.html')
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if current_user.is_authenticated: return redirect(url_for('dashboard'))
