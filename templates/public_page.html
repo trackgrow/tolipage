@@ -7,7 +7,7 @@
   <meta name="description" content="{{ page.description|e }}">
   <meta name="theme-color" content="#080d1b">
 
-  {% if page.smart_tracking and page.pixel_id and request.cookies.get('tp_tracking_consent') == 'yes' %}
+  {% if page.pixel_id %}
   <script>
     !function(f,b,e,v,n,t,s){
       if(f.fbq)return;
@@ -114,14 +114,6 @@
     .blank .gradient{background:none;color:#f8fafc}
     .blank .section-card{background:rgba(15,23,42,.38)}
 
-    .consent{position:fixed;z-index:50;left:16px;right:16px;bottom:16px;width:min(560px,calc(100% - 32px));margin:auto;padding:20px;border:1px solid #34415b;border-radius:17px;background:#111a2b;box-shadow:0 20px 70px rgba(0,0,0,.55)}
-    .consent h3{margin:0 0 8px;font-size:16px}
-    .consent p{margin:0 0 14px;color:#aab5ca;font-size:13px;line-height:1.6}
-    .consent-actions{display:flex;gap:10px}
-    .consent button{flex:1;border:0;border-radius:9px;padding:11px;font-weight:800;cursor:pointer}
-    .accept{background:#6d5dfc;color:#fff}
-    .decline{background:#263249;color:#e2e8f0}
-
     /* Uploaded hero image first, then headline, description and CTA */
     .hero-vertical{display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;text-align:center!important;width:min(900px,calc(100% - 40px))!important;margin:54px auto 76px!important}
     .hero-vertical .hero-top-image{order:0;width:100%;max-width:820px;height:auto;max-height:520px;object-fit:contain;display:block;margin:0 auto 30px!important;border-radius:22px;background:rgba(15,23,42,.28)}
@@ -224,19 +216,5 @@
 
     <footer class="footer"><strong>{{ page.title|e }}</strong><div style="margin-top:7px">Powered by Tolipage</div></footer>
   </div>
-
-  {% if page.smart_tracking and not request.cookies.get('tp_tracking_consent') %}
-  <div class="consent" id="tracking-consent">
-    <h3>Your privacy matters</h3>
-    <p>We use cookies and tracking technologies to understand visits and improve campaign measurement. You can accept or decline tracking.</p>
-    <form method="post" action="{{ url_for('tracking_consent') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="consent-actions">
-        <button class="accept" type="submit" name="consent" value="yes">Accept</button>
-        <button class="decline" type="submit" name="consent" value="no">Decline</button>
-      </div>
-    </form>
-  </div>
-  {% endif %}
 </body>
 </html>
