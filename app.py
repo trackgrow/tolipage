@@ -92,6 +92,7 @@ class Page(db.Model):
     accent = db.Column(db.String(20), default='#6d5dfc')
     image_url = db.Column(db.String(1000), default='')
     image_style_json = db.Column(db.Text, default='{}', nullable=False)
+    design_json = db.Column(db.Text, default='{}', nullable=False)
     pixel_id = db.Column(db.String(40), default='')
     sections_json = db.Column(db.Text, default='[]', nullable=False)
     status = db.Column(db.String(20), default='draft')
@@ -245,6 +246,31 @@ def clean_image_style(raw):
 def image_style_width(style):
     return {"small": 240, "medium": 520, "large": 820}.get(style.get("size"), style.get("custom_width", 520))
 
+def clean_design(raw):
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else (raw or {})
+        if not isinstance(data, dict): data = {}
+    except (ValueError, TypeError): data = {}
+    def color(key, default):
+        value = str(data.get(key, default)).strip()
+        return value if re.fullmatch(r'#[0-9a-fA-F]{6}', value) else default
+    bg_type = data.get('bg_type', 'solid')
+    if bg_type not in ('solid', 'gradient', 'image'): bg_type = 'solid'
+    try: angle = max(0, min(360, int(data.get('gradient_angle', 135))))
+    except (ValueError, TypeError): angle = 135
+    bg_image = str(data.get('bg_image', '')).strip()[:1000]
+    if bg_image and not bg_image.startswith(('https://', 'http://', '/')): bg_image = ''
+    return {
+        'bg_type': bg_type, 'bg_color': color('bg_color', '#101827'),
+        'gradient1': color('gradient1', '#667eea'), 'gradient2': color('gradient2', '#764ba2'),
+        'gradient_angle': angle, 'bg_image': bg_image,
+        'heading_color': color('heading_color', '#ffffff'), 'text_color': color('text_color', '#cbd5e1'),
+        'button_color': color('button_color', '#6d5dfc'), 'button_text_color': color('button_text_color', '#ffffff'),
+        'hero_bg': color('hero_bg', '#182238'), 'features_bg': color('features_bg', '#182238'),
+        'pricing_bg': color('pricing_bg', '#182238'), 'footer_bg': color('footer_bg', '#101827')
+    }
+
+
 
 def owned_page(slug): return Page.query.filter_by(slug=slug, user_id=current_user.id).first_or_404()
 def base_url(): return os.environ.get('RENDER_EXTERNAL_URL', '').rstrip('/') or request.url_root.rstrip('/')
@@ -349,7 +375,7 @@ def edit_page(slug):
         page.button_text = request.form.get('button_text', page.button_text).strip()[:60] or 'Continue'
         page.button_url = request.form.get('button_url', '').strip()[:500]
         page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
-        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
         try:
             sections = json.loads(request.form.get('sections_json', '[]'))
             if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
@@ -361,6 +387,7 @@ def edit_page(slug):
     try: page.sections = json.loads(page.sections_json or '[]')
     except (ValueError, TypeError): page.sections = []
     page.image_style = clean_image_style(page.image_style_json or '{}')
+    page.design = clean_design(page.design_json or '{}')
     return render_template('editor.html', page=page)
 
 
@@ -432,6 +459,7 @@ def duplicate_landing_page(slug):
             accent=original.accent,
             image_url=original.image_url or '',
             image_style_json=original.image_style_json or '{}',
+            design_json=original.design_json or '{}',
             pixel_id=original.pixel_id or '',
             sections_json=original.sections_json or '[]',
             status='draft',
@@ -485,6 +513,8 @@ def publish_page(slug):
     page = owned_page(slug)
     if request.form.get('image_style_json') is not None:
         page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}')))
+    if request.form.get('design_json') is not None:
+        page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}')))
     page.status = 'published'
     page.published_at = utcnow()
     db.session.commit()
@@ -542,6 +572,7 @@ def public_page(slug):
 
     page.image_style = clean_image_style(page.image_style_json or '{}')
     page.image_style_width = image_style_width(page.image_style)
+    page.design = clean_design(page.design_json or '{}')
 
     return render_template(
         'public_page.html',
@@ -943,7 +974,7 @@ def bootstrap():
         from sqlalchemy import inspect
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
-            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'"},
+            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'"},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
                 'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
