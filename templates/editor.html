@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
 <script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
+<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
 {% endblock %}
 
@@ -13,6 +14,7 @@
   <form method="post" id="builder-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="vb-csrf">
     <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
+    <input type="hidden" name="image_style_json" id="image-style-json" value='{{ page.image_style|default({"shape":"rounded","size":"medium","custom_width":520,"zoom":1,"x":50,"y":50,"fit":"cover"})|tojson|forceescape }}'>
     <header class="vb-topbar">
       <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
       <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
@@ -60,6 +62,17 @@
             <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
             <label>Hero image URL<input name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg" data-preview="image"></label>
             <label class="vb-upload-label">Or upload hero image<input type="file" id="hero-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
+            <div class="vb-image-editor" id="hero-image-editor">
+              <h4>Image appearance</h4>
+              <label>Image shape<select id="image-shape"><option value="rounded">Rounded rectangle</option><option value="circle">Circle / profile</option><option value="square">Square</option></select></label>
+              <label>Image size<select id="image-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option><option value="custom">Custom width</option></select></label>
+              <label id="image-custom-width-wrap">Custom width <span id="image-width-value">520 px</span><input id="image-custom-width" type="range" min="120" max="1000" step="10" value="520"></label>
+              <label>Zoom <span id="image-zoom-value">1.0×</span><input id="image-zoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label>Horizontal position <span id="image-x-value">50%</span><input id="image-position-x" type="range" min="0" max="100" value="50"></label>
+              <label>Vertical position <span id="image-y-value">50%</span><input id="image-position-y" type="range" min="0" max="100" value="50"></label>
+              <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
+              <p>Adjust the image here. The same settings will appear on your live page after saving.</p>
+            </div>
             <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
           </div>
           <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
