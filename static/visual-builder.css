@@ -677,3 +677,100 @@ body:has(.visual-builder) > .footer {
     overflow: visible !important;
   }
 }
+
+/* Tolipage mobile editor tabs */
+.visual-builder .vb-mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .visual-builder .vb-mobile-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 9px 10px;
+    background: #111a2d;
+    border-bottom: 1px solid #26334b;
+  }
+
+  .visual-builder .vb-mobile-tabs button {
+    min-height: 42px;
+    border: 1px solid #34435d;
+    border-radius: 10px;
+    background: #172238;
+    color: #cbd5e8;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .visual-builder .vb-mobile-tabs button.active {
+    color: #fff;
+    background: #6d5dfc;
+    border-color: #8b7cff;
+    box-shadow: 0 4px 14px rgba(109, 93, 252, .25);
+  }
+
+  .visual-builder .vb-workspace {
+    display: block !important;
+    min-width: 0;
+  }
+
+  .visual-builder .vb-workspace > [data-editor-panel] {
+    display: none !important;
+    width: 100%;
+    min-width: 0;
+    max-height: none !important;
+    overflow: visible !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+
+  .visual-builder .vb-workspace > [data-editor-panel].mobile-panel-active {
+    display: block !important;
+  }
+
+  .visual-builder .vb-canvas-area.mobile-panel-active {
+    display: block !important;
+  }
+
+  .visual-builder .vb-left.mobile-panel-active,
+  .visual-builder .vb-right.mobile-panel-active {
+    display: block !important;
+    padding: 15px 12px;
+  }
+
+  .visual-builder .vb-inspector-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .visual-builder .vb-canvas-area {
+    padding: 12px 9px;
+  }
+
+  .visual-builder .vb-canvas-wrap,
+  .visual-builder .vb-canvas {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .visual-builder .vb-section-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 701px) {
+  .visual-builder .vb-mobile-tabs {
+    display: none !important;
+  }
+  .visual-builder .vb-workspace > [data-editor-panel] {
+    display: flex;
+  }
+  .visual-builder .vb-canvas-area {
+    display: block;
+  }
+}
