@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261214">
+<link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
+
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261214"></script>
+<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
+<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
+<script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
+{% endblock %}
+
+{% block content %}
+<section class="visual-builder" data-template="{{ page.template|default('telegram') }}" data-upload-url="{{ url_for('upload_page_image', slug=page.slug) }}">
+  <form method="post" id="builder-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="vb-csrf">
+    <input type="hidden" name="sections_json" id="sections-json" value='{{ page.sections|tojson|forceescape }}'>
+    <input type="hidden" name="image_style_json" id="image-style-json" value='{{ page.image_style|default({"shape":"rounded","size":"medium","custom_width":520,"zoom":1,"x":50,"y":50,"fit":"cover"})|tojson|forceescape }}'>
+    <input type="hidden" name="design_json" id="design-json" value='{{ page.design|default({})|tojson|forceescape }}'>
+    <header class="vb-topbar">
+      <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
+      <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
+      <div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button class="vb-save" type="submit">Save design ✓</button></div>
+    </header>
+    <nav class="vb-mobile-tabs" aria-label="Editor panels">
+      <button type="button" class="active" data-mobile-panel="preview">Preview</button>
+      <button type="button" data-mobile-panel="sections">Sections</button>
+      <button type="button" data-mobile-panel="properties">Properties</button>
+    </nav>
+    <div class="vb-workspace">
+      <aside class="vb-left" data-editor-panel="sections">
+        <div class="vb-side-title">ADD ELEMENTS</div>
+        <p class="vb-hint">Build your page with content blocks.</p>
+        <div class="vb-tool-grid">
+          <button type="button" class="vb-tool" data-add="text"><b>Ｔ</b><span>Text</span></button>
+          <button type="button" class="vb-tool" data-add="feature"><b>✧</b><span>Feature</span></button>
+          <button type="button" class="vb-tool" data-add="testimonial"><b>❝</b><span>Review</span></button>
+          <button type="button" class="vb-tool" data-add="cta"><b>↗</b><span>CTA</span></button>
+        </div>
+        <div class="vb-divider"></div>
+        <div class="vb-side-title">PAGE SECTIONS <span id="section-count">0/20</span></div>
+        <div id="section-list" class="vb-section-list" aria-label="Page sections. Drag rows to reorder."></div><p class="vb-drag-help">↕ Drag sections to change their order.</p>
+        <div class="vb-left-note">✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.</div>
+      </aside>
+      <main class="vb-canvas-area" data-editor-panel="preview">
+        <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">▰ Desktop</button><button type="button" data-device="mobile">▯ Mobile</button></div></div>
+        <div class="vb-canvas-wrap"><div class="vb-canvas" id="live-preview" style="--preview-bg:{{ page.background }};--preview-accent:{{ page.accent }}">
+          <div class="vb-page-brand" data-live="title">✦ {{ page.title }}</div>
+          <section class="vb-hero" id="preview-hero">
+            <div class="vb-hero-copy"><div class="vb-kicker">WELCOME · YOU'RE IN THE RIGHT PLACE</div><h1 data-live="headline">{{ page.headline }}</h1><p data-live="description">{{ page.description }}</p><span class="vb-preview-cta" data-live="button">{{ page.button_text }} ↗</span><small>Secure · Simple · Instant access</small></div>
+            <div class="vb-hero-image-wrap" id="hero-image-wrap" {% if not page.image_url %}hidden{% endif %}><img id="hero-image" src="{{ page.image_url }}" alt="Hero image"></div>
+          </section>
+          <div id="preview-sections"></div>
+          <footer class="vb-preview-footer">Powered by <b>Tolipage</b></footer>
+        </div></div>
+        <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
+      </main>
+      <aside class="vb-right" data-editor-panel="properties">
+        <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Customize your page design.</p></div>
+        <div class="vb-inspector-scroll">
+          <div class="vb-property-group"><h3>Page content</h3>
+            <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
+            <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>
+            <label>Description<textarea name="description" rows="4" maxlength="3000" data-preview="description">{{ page.description }}</textarea></label>
+            <label>Button text<input name="button_text" value="{{ page.button_text }}" maxlength="60" data-preview="button"></label>
+            <label>Button destination URL<input name="button_url" type="url" value="{{ page.button_url }}" placeholder="https://t.me/yourchannel"></label>
+          </div>
+          <div class="vb-property-group tp-design-panel" id="tp-design-panel"><h3>Background & Colors</h3>
+            <div class="tp-design-tabs"><button type="button" class="active" data-design-tab="background">Background</button><button type="button" data-design-tab="colors">Colors</button><button type="button" data-design-tab="sections">Sections</button></div>
+            <div data-design-pane="background" class="tp-design-pane">
+              <label>Background type<select id="design-bg-type"><option value="solid">Solid color</option><option value="gradient">Gradient</option><option value="image">Background image</option></select></label>
+              <label class="tp-design-field" data-bg-field="solid">Background color<input id="design-bg-color" type="color"></label>
+              <div class="tp-design-gradient" data-bg-field="gradient"><label>Gradient color 1<input id="design-gradient1" type="color"></label><label>Gradient color 2<input id="design-gradient2" type="color"></label><label>Gradient angle <span id="design-angle-value">135°</span><input id="design-gradient-angle" type="range" min="0" max="360" value="135"></label></div>
+              <label data-bg-field="image">Background image URL<input id="design-bg-image" type="url" placeholder="https://example.com/background.jpg"></label>
+            </div>
+            <div data-design-pane="colors" class="tp-design-pane" hidden>
+              <div class="tp-color-grid"><label>Heading<input id="design-heading-color" type="color"></label><label>Paragraph<input id="design-text-color" type="color"></label><label>Button<input id="design-button-color" type="color"></label><label>Button text<input id="design-button-text-color" type="color"></label></div>
+            </div>
+            <div data-design-pane="sections" class="tp-design-pane" hidden>
+              <div class="tp-color-grid"><label>Hero section<input id="design-hero-bg" type="color"></label><label>Features section<input id="design-features-bg" type="color"></label><label>Pricing section<input id="design-pricing-bg" type="color"></label><label>Footer section<input id="design-footer-bg" type="color"></label></div>
+            </div>
+            <p class="tp-design-note">Changes appear in the preview immediately and are saved with your page.</p>
+          </div>
+          <div class="vb-property-group"><h3>Design & style</h3>
+            <div class="vb-color-row"><label>Background<input name="background" type="color" value="{{ page.background }}" data-preview="background"></label><label>Accent color<input name="accent" type="color" value="{{ page.accent }}" data-preview="accent"></label></div>
+            <label>Hero image URL<input name="image_url" type="url" value="{{ page.image_url }}" placeholder="https://example.com/image.jpg" data-preview="image"></label>
+            <label class="vb-upload-label">Or upload hero image<input type="file" id="hero-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
+            <div class="vb-image-editor" id="hero-image-editor">
+              <h4>Image appearance</h4>
+              <label>Image shape<select id="image-shape"><option value="rounded">Rounded rectangle</option><option value="circle">Circle / profile</option><option value="square">Square</option></select></label>
+              <label>Image size<select id="image-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option><option value="custom">Custom width</option></select></label>
+              <label id="image-custom-width-wrap">Custom width <span id="image-width-value">520 px</span><input id="image-custom-width" type="range" min="120" max="1000" step="10" value="520"></label>
+              <label>Zoom <span id="image-zoom-value">1.0×</span><input id="image-zoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label>Horizontal position <span id="image-x-value">50%</span><input id="image-position-x" type="range" min="0" max="100" value="50"></label>
+              <label>Vertical position <span id="image-y-value">50%</span><input id="image-position-y" type="range" min="0" max="100" value="50"></label>
+              <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
+              <p>Adjust the image here. The same settings will appear on your live page after saving.</p>
+            </div>
+            <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
+          </div>
+          <div class="vb-property-group vb-selected-editor" id="selected-editor"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
+            <div id="section-properties" hidden>
+              <label>Block type<select id="selected-type"><option value="text">Text block</option><option value="feature">Feature</option><option value="testimonial">Testimonial</option><option value="cta">Call to action</option></select></label>
+              <label>Heading<input id="selected-title" maxlength="160" placeholder="Section heading"></label>
+              <label>Text<textarea id="selected-body" rows="4" maxlength="1500" placeholder="Write your content"></textarea></label>
+              <label>Button label <small>(optional)</small><input id="selected-button" maxlength="60" placeholder="Learn more"></label>
+              <label>Section image URL<input id="selected-image-url" placeholder="Uploaded image URL or https://..."></label>
+              <label class="vb-upload-label">Upload section image<input type="file" id="section-image-upload" accept="image/png,image/jpeg,image/webp,image/gif"><small>JPG, PNG, WEBP or GIF · max 3 MB</small></label>
+              <button type="button" id="delete-selected" class="vb-delete-section">Delete section</button>
+            </div>
+          </div>
+        </div>
+        <button class="vb-save vb-save-bottom" type="submit">Save design ✓</button>
+        <div class="vb-publish-box"><b>{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}</b><p>{{ 'Your public page is available.' if page.status == 'published' else 'Publish when your content is ready.' }}</p>
+          {% if page.status == 'published' %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">View live page ↗</a>{% else %}<button class="vb-publish" type="submit" formaction="{{ url_for('publish_page', slug=page.slug) }}" formmethod="post">Publish page ↗</button>{% endif %}
+        </div>
+        <div class="vb-delete-page"><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small><button type="button" onclick="document.getElementById('delete-page-form').requestSubmit()">Delete page</button></div>
+      </aside>
+    </div>
+  </form>
+  <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const tabs = document.querySelectorAll('[data-mobile-panel]');
+  const panels = document.querySelectorAll('[data-editor-panel]');
+  if (!tabs.length || !panels.length) return;
+  function activate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.mobilePanel === name;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    panels.forEach(function (panel) {
+      panel.classList.toggle('mobile-panel-active', panel.dataset.editorPanel === name);
+    });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { activate(tab.dataset.mobilePanel); });
+  });
+  if (window.matchMedia('(max-width: 700px)').matches) activate('preview');
+  window.addEventListener('resize', function () {
+    if (!window.matchMedia('(max-width: 700px)').matches) {
+      panels.forEach(function (panel) { panel.classList.remove('mobile-panel-active'); });
+    } else if (!document.querySelector('.mobile-panel-active')) activate('preview');
+  });
+});
+</script>
+</section>
+{% endblock %}
