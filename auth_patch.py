@@ -1,4 +1,6 @@
+import hashlib
 import os
+import requests
 import smtplib
 from datetime import timedelta
 from email.message import EmailMessage
@@ -33,7 +35,23 @@ def serializer():
     )
 
 
+def fingerprint(user):
+    return hashlib.sha256(user.password_hash.encode()).hexdigest()[:16]
+
+
 def send_reset_email(user, reset_url):
+    api_key = os.environ.get("BREVO_API_KEY", "")
+    if api_key:
+        requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": api_key},
+            json={"sender": {"email": os.environ["MAIL_DEFAULT_SENDER"]},
+                  "to": [{"email": user.email}],
+                  "subject": "Reset your Tolipage password",
+                  "textContent": f"Open this link within one hour:\n{reset_url}"},
+            timeout=20,
+        ).raise_for_status()
+        return
     host = os.environ.get("MAIL_SERVER", "smtp.gmail.com")
     port = int(os.environ.get("MAIL_PORT", "587"))
     username = os.environ.get("MAIL_USERNAME", "")
@@ -146,7 +164,8 @@ def forgot_password():
             try:
                 token = serializer().dumps({
                     "user_id": user.id,
-                    "email": user.email
+                    "email": user.email,
+                    "pw": fingerprint(user)
                 })
 
                 reset_url = (
@@ -176,7 +195,7 @@ def reset_password(token):
         data = serializer().loads(token, max_age=RESET_MAX_AGE)
         user = db.session.get(User, int(data["user_id"]))
 
-        if not user or user.email.lower() != data["email"].lower():
+        if not user or user.email.lower() != data["email"].lower() or data["pw"] != fingerprint(user):
             raise BadSignature("Invalid account")
 
     except SignatureExpired:

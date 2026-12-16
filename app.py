@@ -1,7 +1,7 @@
-import os, re, json, secrets, threading, hashlib
+import os, re, sys, time, json, secrets, threading, hashlib
 from datetime import datetime, timezone, timedelta
 from io import BytesIO
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
 import requests
 from cryptography.fernet import Fernet, InvalidToken
 from flask import Flask, abort, flash, redirect, render_template, request, url_for, jsonify, send_file, make_response, session
@@ -45,7 +45,8 @@ def decrypt_secret(value):
         return ''
 
 def tg_call(token, method, payload=None):
-    r = requests.post(f'https://api.telegram.org/bot{token}/{method}', json=payload or {}, timeout=18)
+    try: r = requests.post(f'https://api.telegram.org/bot{token}/{method}', json=payload or {}, timeout=18)
+    except requests.RequestException: raise ValueError('Telegram network error. Please retry.') from None
     try: data = r.json()
     except ValueError: data = {}
     if not r.ok or not data.get('ok'):
@@ -166,9 +167,29 @@ def inject_globals():
     return {'csrf_token': generate_csrf, 'now_year': datetime.now().year}
 
 def safe_next_url(target):
-    if not target: return None
-    host, test = urlparse(request.host_url), urlparse(target)
+    if not target or '\\' in target or any(ord(c) < 32 for c in target): return None
+    host, test = urlparse(request.host_url), urlparse(urljoin(request.host_url, target))
     return target if test.scheme in ('http', 'https') and host.netloc == test.netloc else None
+
+def client_ip():
+    return (request.headers.get('CF-Connecting-IP') or request.headers.get('X-Forwarded-For', '').split(',')[0].strip() or request.remote_addr or '')[:80]
+
+_hits = {}
+
+@app.before_request
+def rate_limit():
+    limits = {'login': 10, 'register': 5, 'forgot_password': 5, 'telegram_join': 30}
+    ep = request.endpoint
+    if ep not in limits or (ep != 'telegram_join' and request.method != 'POST'): return
+    now, key = time.time(), (ep, client_ip())
+    recent = [t for t in _hits.get(key, []) if now - t < 600]
+    if len(recent) >= limits[ep]: abort(429, description='Too many attempts. Try again in a few minutes.')
+    if len(_hits) > 10000: _hits.clear()
+    _hits[key] = recent + [now]
+
+def page_limit_reached():
+    limit = int(os.environ.get('MAX_PAGES', '3'))
+    return current_user.role != 'admin' and Page.query.filter_by(user_id=current_user.id).count() >= limit
 
 def slugify(value): return re.sub(r'[^a-zA-Z0-9-]+', '-', value.strip().lower()).strip('-')[:70] or secrets.token_hex(4)
 def unique_slug(value):
@@ -260,6 +281,7 @@ def clean_design(raw):
     try: angle = max(0, min(360, int(data.get('gradient_angle', 135))))
     except (ValueError, TypeError): angle = 135
     bg_image = str(data.get('bg_image', '')).strip()[:1000]
+    bg_image = re.sub(r'["\'<>\\\s{};]', '', bg_image)
     if bg_image and not bg_image.startswith(('https://', 'http://', '/')): bg_image = ''
     return {
         'bg_type': bg_type, 'bg_color': color('bg_color', '#101827'),
@@ -356,6 +378,8 @@ def delete_landing_page(slug):
 @login_required
 def new_page():
     if request.method == 'POST':
+        if page_limit_reached():
+            flash('Free plan page limit reached.', 'error'); return redirect(url_for('my_pages'))
         title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'; template = request.form.get('template', 'telegram')
         if template not in ('telegram', 'digital', 'course', 'agency', 'blank'): template = 'telegram'
         page = Page(user_id=current_user.id, title=title, slug=unique_slug(title), template=template,
@@ -390,7 +414,9 @@ def edit_page(slug):
         except (ValueError, TypeError, KeyError):
             flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot, active_tracking_page=active_tracking_page)
         if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
-        else: db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
+        else:
+            if request.form.get('publish'): page.status, page.published_at = 'published', utcnow()
+            db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
     try: page.sections = json.loads(page.sections_json or '[]')
     except (ValueError, TypeError): page.sections = []
     page.image_style = clean_image_style(page.image_style_json or '{}')
@@ -471,6 +497,8 @@ def page_asset(asset_id):
 @login_required
 def duplicate_landing_page(slug):
     original = owned_page(slug)
+    if page_limit_reached():
+        flash('Free plan page limit reached.', 'error'); return redirect(url_for('my_pages'))
 
     try:
         copy_title = f'{original.title} Copy'[:120]
@@ -577,7 +605,7 @@ def public_page(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    if page.smart_tracking:
+    if True:
         db.session.add(PageView(page_id=page.id, source=source))
         db.session.commit()
 
@@ -604,8 +632,14 @@ def public_page(slug):
     page.image_style_width = image_style_width(page.image_style)
     page.design = clean_design(page.design_json or '{}')
 
+    owner = db.session.get(User, page.user_id)
+    pixel = (page.pixel_id or owner.meta_pixel_id or '').strip()
+
     return render_template(
         'public_page.html',
+        pixel_id=pixel if page.smart_tracking and pixel.isdigit() else '',
+        design_default=clean_design('{}'),
+        style_default=clean_image_style('{}'),
         page=page,
         telegram_connected=bool(bot)
     )
@@ -624,7 +658,7 @@ def page_click(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    if page.smart_tracking:
+    if True:
         db.session.add(PageClick(page_id=page.id, source=source))
         db.session.commit()
 
@@ -646,7 +680,7 @@ def telegram_connect():
         meta_pixel_id = request.form.get('meta_pixel_id', '').strip()
         if meta_pixel_id and not re.fullmatch(r'\d{5,30}', meta_pixel_id):
             flash('Meta Pixel ID must contain 5 to 30 digits.', 'error')
-        elif not token and bot and bot.connected:
+        elif not token and (not channel_id or (bot and bot.connected and channel_id == bot.channel_id)):
             # Meta settings can be saved independently without reconnecting Telegram.
             if meta_token:
                 current_user.meta_access_token_enc = encrypt_secret(meta_token)
@@ -732,12 +766,14 @@ def telegram_join(slug):
             }
         )
 
-        # No Accept/Decline popup is used. Do not collect browser cookies,
-        # IP address, or user-agent identifiers here. Telegram join events
-        # are matched using the Telegram account's hashed external_id.
-        consented = False
+        # Ad identifiers are stored only after the visitor accepts tracking.
+        consented = bool(page.smart_tracking and request.cookies.get('tp_consent') == '1')
         attr = session.get('tp_attribution', {})
-        fbc = ''
+        fbc = fbp = ip = agent = ''
+        if consented:
+            fbc = request.cookies.get('_fbc', '') or (f"fb.1.{int(time.time() * 1000)}.{attr['fbclid']}" if attr.get('fbclid') else '')
+            fbp = request.cookies.get('_fbp', '')[:500]
+            ip, agent = client_ip(), request.user_agent.string[:1000]
 
         invite = TelegramInvite(
             page_id=page.id,
@@ -746,17 +782,16 @@ def telegram_join(slug):
             invite_url=result['invite_link'],
             source=attr.get('source', 'direct'),
             fbc=fbc[:500],
-            fbp='',
-            client_ip='',
-            user_agent='',
+            fbp=fbp,
+            client_ip=ip,
+            user_agent=agent,
             event_source_url=attr.get('event_source_url', request.url)[:1500],
             consented=consented,
             event_id=secrets.token_hex(16)
         )
 
         db.session.add(invite)
-        if page.smart_tracking:
-            db.session.add(PageClick(page_id=page.id, source='telegram_join'))
+        db.session.add(PageClick(page_id=page.id, source='telegram_join'))
         db.session.commit()
 
         return redirect(result['invite_link'])
@@ -772,6 +807,8 @@ def telegram_join(slug):
         )
 
 def send_meta_join(event, invite):
+    if not invite.consented:
+        event.meta_status = 'no_consent'; db.session.commit(); return
     page = db.session.get(Page, event.page_id)
     if not page: event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
@@ -791,12 +828,14 @@ def send_meta_join(event, invite):
     if test_code: body['test_event_code'] = test_code
     version = os.environ.get('META_API_VERSION', 'v25.0')
     try:
-        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', params={'access_token': access_token}, json=body, timeout=15)
+        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', json={**body, 'access_token': access_token}, timeout=15)
         result = r.json(); event.meta_response = r.text[:3000]; event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
     except (requests.RequestException, ValueError): app.logger.exception('Meta CAPI event delivery failed'); event.meta_status = 'failed'
     db.session.commit()
 
 def send_meta_join_request(request_event, invite):
+    if not invite.consented:
+        request_event.meta_status = 'no_consent'; db.session.commit(); return
     page = db.session.get(Page, request_event.page_id)
     if not page:
         request_event.meta_status = 'failed'; db.session.commit(); return
@@ -819,7 +858,7 @@ def send_meta_join_request(request_event, invite):
     if test_code: body['test_event_code'] = test_code
     version = os.environ.get('META_API_VERSION', 'v25.0')
     try:
-        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', params={'access_token': access_token}, json=body, timeout=15)
+        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', json={**body, 'access_token': access_token}, timeout=15)
         result = r.json(); request_event.meta_response = r.text[:3000]
         request_event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
     except (requests.RequestException, ValueError):
@@ -1017,6 +1056,7 @@ def ensure_database_ready():
                 app.logger.exception('Database bootstrap/migration failed on first data request')
                 return jsonify(error='Database setup is temporarily unavailable. Please retry shortly.'), 503
     return None
+sys.modules.setdefault('app', sys.modules[__name__])
 import auth_patch
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
