@@ -738,7 +738,7 @@ def telegram_disconnect():
     if bot:
         token = decrypt_secret(bot.bot_token_enc)
         if token:
-            try: tg_call(token, 'deleteWebhook', {'drop_pending_updates': True})
+            try: tg_call(token, 'deleteWebhook', {'drop_pending_updates': False})
             except Exception: app.logger.warning('Customer webhook deletion failed')
         bot.connected = False; db.session.commit()
     flash('Telegram connection disconnected.', 'success'); return redirect(url_for('telegram_connect'))
@@ -902,7 +902,7 @@ def telegram_customer_webhook(hook_key):
                 send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
-            event_id=(f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
+            event_id=hashlib.sha256(f'{invite.id}:{tg_id}'.encode('utf-8')).hexdigest(),
             meta_status='pending')
         db.session.add(req_event)
         try:
@@ -938,7 +938,7 @@ def telegram_customer_webhook(hook_key):
         return {'ok': True, 'duplicate': True}
     # A tracked invite can be used by many people. Each verified member needs
     # a distinct Meta event ID; reusing invite.event_id caused UNIQUE collisions.
-    verified_event_id = (f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80]
+    verified_event_id = hashlib.sha256(f'{invite.id}:{tg_id}'.encode('utf-8')).hexdigest()
     event = JoinEvent(
         page_id=invite.page_id,
         telegram_user_id=str(tg_id),
