@@ -607,9 +607,15 @@ def public_page(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    if True:
+    # Count one page view per page per browser session. Refreshes and
+    # back/forward navigation in the same session should not inflate views.
+    viewed_pages = session.get('tp_viewed_pages', [])
+    page_view_key = str(page.id)
+    if page_view_key not in viewed_pages:
         db.session.add(PageView(page_id=page.id, source=source))
         db.session.commit()
+        viewed_pages = (viewed_pages + [page_view_key])[-100:]
+        session['tp_viewed_pages'] = viewed_pages
 
     session['tp_attribution'] = {
         'source': source,
