@@ -164,7 +164,8 @@ def load_user(user_id): return db.session.get(User, int(user_id))
 @app.context_processor
 def inject_globals():
     from flask_wtf.csrf import generate_csrf
-    return {'csrf_token': generate_csrf, 'now_year': datetime.now().year}
+    tg_connected = current_user.is_authenticated and request.endpoint in ('dashboard', 'my_pages') and TelegramBot.query.filter_by(user_id=current_user.id, connected=True).first() is not None
+    return {'tg_connected': tg_connected, 'csrf_token': generate_csrf, 'now_year': datetime.now().year}
 
 def safe_next_url(target):
     if not target or '\\' in target or any(ord(c) < 32 for c in target): return None
