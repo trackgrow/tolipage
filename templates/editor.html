@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-touch1">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-mobilepro">
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
-<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-touch1"></script>
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-mobilepro"></script>
 <script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
-<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-touch1"></script>
+<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-mobilepro"></script>
 {% endblock %}
 
 {% block content %}
@@ -39,7 +39,8 @@
         <p class="pb-modal-footnote">Meta Pixel fires only while Smart Tracking is enabled for this page. No consent popup is used.</p>
       </section>
     </div>
-<div class="vb-workspace-scroll" aria-label="Editor workspace; swipe horizontally to access panels on mobile"><div class="vb-workspace">
+
+    <div class="vb-workspace">
       <aside class="vb-left" data-editor-panel="sections">
         <div class="pb-builder-heading"><strong>Build your page</strong><p>Drag an element onto the canvas. Click it to edit.</p></div>
         <div class="pb-left-tabs" role="tablist" aria-label="Builder panels">
@@ -91,7 +92,7 @@
         <div class="vb-left-note">✦ Tip: Select a section to edit its content. Changes appear in the preview instantly.</div>
       </aside>
       <main class="vb-canvas-area" data-editor-panel="preview">
-        <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="pb-canvas-actions"><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">Desktop</button><button type="button" data-device="tablet">Tablet</button><button type="button" data-device="mobile">Mobile</button></div><button type="button" class="pb-icon-button" data-editor-undo title="Undo">↶</button><button type="button" class="pb-icon-button" data-editor-redo title="Redo">↷</button><button type="button" class="pb-icon-button" data-editor-outlines aria-pressed="false">Outlines</button><div class="tp-canvas-zoom" role="group" aria-label="Canvas zoom"><button type="button" data-canvas-zoom="out" aria-label="Zoom out">−</button><output data-canvas-zoom-value>100%</output><button type="button" data-canvas-zoom="in" aria-label="Zoom in">+</button><button type="button" data-canvas-zoom="fit">Fit</button></div></div></div>
+        <div class="vb-canvas-toolbar"><div><b>Page canvas</b><span>Live preview</span></div><div class="pb-canvas-actions"><div class="vb-device-switch"><button type="button" class="active" data-device="desktop">Desktop</button><button type="button" data-device="tablet">Tablet</button><button type="button" data-device="mobile">Mobile</button></div><button type="button" class="pb-icon-button" data-editor-undo title="Undo">↶</button><button type="button" class="pb-icon-button" data-editor-redo title="Redo">↷</button><button type="button" class="pb-icon-button" data-editor-outlines aria-pressed="false">Outlines</button><span class="tp-zoom-controls" aria-label="Canvas zoom"><button type="button" data-zoom-out aria-label="Zoom out">−</button><output data-zoom-value>100%</output><button type="button" data-zoom-in aria-label="Zoom in">+</button><button type="button" data-zoom-fit>Fit</button></span></div></div>
         <div class="vb-canvas-wrap"><div class="vb-canvas" id="live-preview" style="--preview-bg:{{ page.background }};--preview-accent:{{ page.accent }}">
           <div class="vb-page-brand" data-live="title">✦ {{ page.title }}</div>
           <section class="vb-hero" id="preview-hero">
@@ -104,12 +105,11 @@
         <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
       </main>
       <aside class="vb-right" data-editor-panel="properties">
-        <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Choose an element. Click text, an image or a button on your page. Its settings will appear here.</p></div>
-        <div class="tp-selection-hint" data-selection-hint aria-live="polite">Tap a heading, text, image or button in the canvas to edit it here.</div>
+        <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Tap any heading, text, image or button on the canvas to edit it here.</p></div>
         <div class="pb-inspector-tabs" role="tablist"><button type="button" class="active" data-inspector-tab="content">Content</button><button type="button" data-inspector-tab="style">Style</button><button type="button" data-inspector-tab="advanced">Advanced</button></div>
         <div class="vb-inspector-scroll">
           <div class="vb-property-group tp-telegram-connection">
-            <h3>Telegram Connection</h3>
+            <h3>Telegram Connection</h3><span class="tp-connection-caption">ACCOUNT INTEGRATION</span>
             {% if telegram_bot %}
               <div class="tp-telegram-status is-connected">
                 <span class="tp-telegram-dot"></span>
@@ -138,11 +138,6 @@
             .tp-telegram-help{font-size:12px;line-height:1.55;color:#667085;margin:10px 0}
             .tp-telegram-manage{display:inline-flex;align-items:center;padding:9px 12px;border-radius:9px;background:#6555ec;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none}
           </style>
-          <section class="tp-tracking-card" aria-label="Smart Tracking status">
-            <div class="tp-tracking-card-head"><span class="tp-tracking-icon">↯</span><div><strong>Smart Tracking</strong><small>Page performance & verified joins</small></div><span class="tp-smart-badge {{ 'is-on' if page.smart_tracking else 'is-off' }}">{{ 'ON' if page.smart_tracking else 'OFF' }}</span></div>
-            <p>Track page visits, button clicks and verified Telegram join activity for this landing page.</p>
-            <button type="button" class="tp-tracking-manage" data-open-tracking>Manage Smart Tracking <span>↗</span></button>
-          </section>
           <div class="vb-property-group" data-inspector-group="content"><h3>Page content</h3>
             <label>Brand / page title<input name="title" value="{{ page.title }}" maxlength="120" required data-preview="title"></label>
             <label>Main headline<input name="headline" value="{{ page.headline }}" maxlength="180" data-preview="headline"></label>
@@ -202,35 +197,18 @@
         </div>
         <div class="vb-delete-page"><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small><button type="button" onclick="document.getElementById('delete-page-form').requestSubmit()">Delete page</button></div>
       </aside>
-    </div></div>
+    </div>
+    <div class="tp-editor-scrim" data-close-mobile-panels></div>
+    <nav class="tp-mobile-dock" aria-label="Mobile editor tools">
+      <button type="button" data-mobile-open="build"><span>＋</span><small>Add</small></button>
+      <button type="button" data-mobile-open="layers"><span>▤</span><small>Layers</small></button>
+      <button type="button" class="is-current" data-mobile-open="canvas"><span>▣</span><small>Canvas</small></button>
+      <button type="button" data-mobile-open="properties"><span>✎</span><small>Edit</small></button>
+      <button type="button" data-open-tracking><span>↯</span><small>Tracking</small></button>
+    </nav>
   </form>
   <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  const tabs = document.querySelectorAll('[data-mobile-panel]');
-  const panels = document.querySelectorAll('[data-editor-panel]');
-  if (!tabs.length || !panels.length) return;
-  function activate(name) {
-    tabs.forEach(function (tab) {
-      const active = tab.dataset.mobilePanel === name;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    panels.forEach(function (panel) {
-      panel.classList.toggle('mobile-panel-active', panel.dataset.editorPanel === name);
-    });
-  }
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () { activate(tab.dataset.mobilePanel); });
-  });
-  if (window.matchMedia('(max-width: 700px)').matches) activate('preview');
-  window.addEventListener('resize', function () {
-    if (!window.matchMedia('(max-width: 700px)').matches) {
-      panels.forEach(function (panel) { panel.classList.remove('mobile-panel-active'); });
-    } else if (!document.querySelector('.mobile-panel-active')) activate('preview');
-  });
-});
-</script>
+
 </section>
 {% endblock %}
