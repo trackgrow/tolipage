@@ -1,220 +1,124 @@
-/* Tolipage visual editor interactions: touch canvas, responsive panels and tracking UI. */
+document.addEventListener('DOMContentLoaded',function(){
+ const root=document.querySelector('.visual-builder'); if(!root)return;
+ const all=(s,p=root)=>Array.from(p.querySelectorAll(s));
+ // Builder navigation
+ all('[data-builder-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+   const key=btn.dataset.builderTab;
+   all('[data-builder-tab]').forEach(x=>x.classList.toggle('active',x===btn));
+   all('[data-builder-pane]').forEach(x=>x.classList.toggle('active',x.dataset.builderPane===key));
+ }));
+ // Inspector tabs. Content/style groups remain the original working controls.
+ all('[data-inspector-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+   const key=btn.dataset.inspectorTab;
+   all('[data-inspector-tab]').forEach(x=>x.classList.toggle('active',x===btn));
+   all('[data-inspector-group]').forEach(x=>{x.hidden=x.dataset.inspectorGroup!==key;});
+ }));
+ // Device previews
+ all('[data-device]').forEach(btn=>btn.addEventListener('click',()=>{
+   const device=btn.dataset.device,canvas=document.getElementById('live-preview');
+   all('[data-device]').forEach(x=>x.classList.toggle('active',x===btn));
+   if(!canvas)return;
+   canvas.classList.toggle('mobile-mode',device==='mobile');
+   canvas.classList.toggle('pb-mobile-mode',device==='mobile');
+   canvas.classList.toggle('pb-tablet-mode',device==='tablet');
+   canvas.classList.toggle('desktop-mode',device==='desktop');
+ }));
+ // Outlines toggle
+ const outline= root.querySelector('[data-editor-outlines]');
+ if(outline)outline.addEventListener('click',()=>{const c=document.getElementById('live-preview');if(!c)return;const on=c.classList.toggle('pb-outlines');outline.setAttribute('aria-pressed',on?'true':'false');});
+ // Keep undo/redo buttons honest: use browser form history only when supported by native controls.
+ const undo=root.querySelector('[data-editor-undo]'),redo=root.querySelector('[data-editor-redo]');
+ if(undo)undo.addEventListener('click',()=>{if(window.history.length>1)window.history.back();});
+ if(redo)redo.addEventListener('click',()=>window.history.forward());
+ // Selecting visible text opens Content inspector; existing editor.js continues to own saving/editing.
+ const preview=document.getElementById('live-preview');
+ if(preview)preview.addEventListener('click',e=>{
+   const target=e.target.closest('[data-live],h1,h2,p,small,.vb-preview-cta'); if(!target)return;
+   const tab=root.querySelector('[data-inspector-tab="content"]'); if(tab)tab.click();
+   all('.pb-selected-text').forEach(x=>x.classList.remove('pb-selected-text'));target.classList.add('pb-selected-text');
+ });
+});
+
+// Top toolbar actions and Smart Tracking dialog
+ document.addEventListener('DOMContentLoaded',function(){
+   const root=document.querySelector('.visual-builder');if(!root)return;
+   const modal=root.querySelector('#pb-tracking-modal');
+   const open=()=>{if(modal){modal.hidden=false;const close=modal.querySelector('[data-close-tracking]');if(close)close.focus();}};
+   const shut=()=>{if(modal)modal.hidden=true;};
+   root.querySelectorAll('[data-open-tracking]').forEach(b=>b.addEventListener('click',open));
+   root.querySelectorAll('[data-close-tracking]').forEach(b=>b.addEventListener('click',shut));
+   if(modal)modal.addEventListener('click',e=>{if(e.target===modal)shut();});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!modal.hidden)shut();});
+   root.querySelectorAll('[data-open-page-settings]').forEach(b=>b.addEventListener('click',()=>{
+     const panel=root.querySelector('.vb-right');if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+     const tab=root.querySelector('[data-inspector-tab="content"]');if(tab)tab.click();
+   }));
+   root.querySelectorAll('[data-open-preview]').forEach(b=>b.addEventListener('click',()=>{
+     const tab=root.querySelector('[data-mobile-panel="preview"]');if(tab)tab.click();
+     const canvas=root.querySelector('#live-preview');if(canvas)canvas.scrollIntoView({behavior:'smooth',block:'center'});
+   }));
+   root.querySelectorAll('[data-editor-history]').forEach(b=>b.addEventListener('click',()=>{
+     const panel=root.querySelector('.vb-left');if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+     window.alert('History panel is not available yet. Use the Undo and Redo controls above the canvas for browser navigation.');
+   }));
+ });
+
+
+/* Final mobile dock controller: no full-screen Preview/Sections/Properties tabs. */
 document.addEventListener('DOMContentLoaded', function () {
   const root = document.querySelector('.visual-builder');
   if (!root) return;
-  const all = (selector, scope = root) => Array.from(scope.querySelectorAll(selector));
-  const canvas = root.querySelector('#live-preview');
-  const wrap = root.querySelector('.vb-canvas-wrap');
-  const mobileQuery = window.matchMedia('(max-width: 700px)');
-  const zoomOut = root.querySelector('[data-zoom-out]');
-  const zoomIn = root.querySelector('[data-zoom-in]');
-  const zoomFit = root.querySelector('[data-zoom-fit]');
-  const zoomValue = root.querySelector('[data-zoom-value]');
-  let zoom = 1, panX = 0, panY = 0, pointers = new Map(), gesture = null;
-  let movedDuringGesture = false;
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  const setZoomLabel = () => { if (zoomValue) zoomValue.textContent = Math.round(zoom * 100) + '%'; };
-  function applyTransform() {
-    if (!canvas) return;
-    canvas.style.transformOrigin = 'top left';
-    canvas.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`;
-    setZoomLabel();
+  const dockButtons = Array.from(root.querySelectorAll('[data-mobile-open]'));
+  const left = root.querySelector('.vb-workspace > .vb-left');
+  const right = root.querySelector('.vb-workspace > .vb-right');
+  const canvasArea = root.querySelector('.vb-workspace > .vb-canvas-area');
+  const mobile = () => window.matchMedia('(max-width:700px)').matches;
+  function closePanels() {
+    root.classList.remove('tp-mobile-build-open','tp-mobile-layers-open','tp-mobile-properties-open');
+    if (canvasArea) canvasArea.classList.remove('mobile-canvas-compact');
+    dockButtons.forEach(b => b.classList.toggle('is-current', b.dataset.mobileOpen === 'preview'));
   }
-  function setZoom(value, anchor) {
-    const next = clamp(value, 0.5, 2.5);
-    if (anchor && wrap && canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const ratio = next / zoom;
-      panX = anchor.x - (anchor.x - panX) * ratio;
-      panY = anchor.y - (anchor.y - panY) * ratio;
+  function openPanel(which) {
+    if (!mobile()) return;
+    closePanels();
+    if (which === 'preview') return;
+    if (which === 'build') root.classList.add('tp-mobile-build-open');
+    if (which === 'layers') {
+      root.classList.add('tp-mobile-layers-open');
+      const layers = root.querySelector('[data-builder-tab="layers"]');
+      if (layers) layers.click();
     }
-    zoom = next;
-    if (zoom <= 1) { panX = 0; panY = 0; }
-    applyTransform();
+    if (which === 'properties') root.classList.add('tp-mobile-properties-open');
+    if (canvasArea) canvasArea.classList.add('mobile-canvas-compact');
+    dockButtons.forEach(b => b.classList.toggle('is-current', b.dataset.mobileOpen === which));
   }
-  function fitCanvas() {
-    if (!canvas || !wrap) return;
-    const isPhonePreview = canvas.classList.contains('mobile-mode');
-    if (isPhonePreview) {
-      const available = Math.max(240, wrap.clientWidth - 22);
-      setZoom(Math.min(1, available / 390));
-    } else {
-      setZoom(1);
-    }
-    panX = 0; panY = 0; applyTransform();
-    wrap.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
-  }
-  if (zoomIn) zoomIn.addEventListener('click', () => setZoom(zoom + 0.1));
-  if (zoomOut) zoomOut.addEventListener('click', () => setZoom(zoom - 0.1));
-  if (zoomFit) zoomFit.addEventListener('click', fitCanvas);
-
-  // One finger pans the canvas; a stationary tap still selects the element underneath.
-  // Two fingers pinch-zoom. This works with touchscreens and desktop pointer devices.
-  if (wrap) {
-    wrap.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      movedDuringGesture = false;
-      try { wrap.setPointerCapture(event.pointerId); } catch (_) {}
-      if (pointers.size === 1) {
-        gesture = { kind: 'pan', x: event.clientX, y: event.clientY, startX: panX, startY: panY };
-      } else if (pointers.size === 2) {
-        const points = Array.from(pointers.values());
-        gesture = {
-          kind: 'pinch',
-          distance: Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)),
-          zoom,
-          midpoint: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
-        };
-      }
-    });
-    wrap.addEventListener('pointermove', event => {
-      if (!pointers.has(event.pointerId)) return;
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2 && gesture && gesture.kind === 'pinch') {
-        const points = Array.from(pointers.values());
-        const distance = Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y));
-        const midpoint = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
-        setZoom(gesture.zoom * distance / gesture.distance, midpoint);
-        movedDuringGesture = true;
-        event.preventDefault();
-      } else if (pointers.size === 1 && gesture && gesture.kind === 'pan') {
-        const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
-        if (Math.abs(dx) + Math.abs(dy) > 7) movedDuringGesture = true;
-        if (movedDuringGesture) {
-          panX = gesture.startX + dx;
-          panY = gesture.startY + dy;
-          applyTransform();
-          event.preventDefault();
-        }
-      }
-    }, { passive: false });
-    const finishPointer = event => {
-      pointers.delete(event.pointerId);
-      if (!pointers.size) gesture = null;
-      else if (pointers.size === 1) {
-        const point = Array.from(pointers.values())[0];
-        gesture = { kind: 'pan', x: point.x, y: point.y, startX: panX, startY: panY };
-      }
-      window.setTimeout(() => { movedDuringGesture = false; }, 80);
-    };
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => wrap.addEventListener(name, finishPointer));
-    wrap.addEventListener('click', event => {
-      if (movedDuringGesture) { event.preventDefault(); event.stopPropagation(); }
-    }, true);
-  }
-
-  // Builder tabs and inspector tabs.
-  all('[data-builder-tab]').forEach(button => button.addEventListener('click', () => {
-    const key = button.dataset.builderTab;
-    all('[data-builder-tab]').forEach(item => item.classList.toggle('active', item === button));
-    all('[data-builder-pane]').forEach(pane => pane.classList.toggle('active', pane.dataset.builderPane === key));
+  dockButtons.forEach(button => button.addEventListener('click', () => {
+    const which = button.dataset.mobileOpen;
+    const alreadyOpen = (which === 'build' && root.classList.contains('tp-mobile-build-open')) ||
+      (which === 'layers' && root.classList.contains('tp-mobile-layers-open')) ||
+      (which === 'properties' && root.classList.contains('tp-mobile-properties-open'));
+    if (alreadyOpen) closePanels(); else openPanel(which);
   }));
-  all('[data-inspector-tab]').forEach(button => button.addEventListener('click', () => {
-    const key = button.dataset.inspectorTab;
-    all('[data-inspector-tab]').forEach(item => item.classList.toggle('active', item === button));
-    all('[data-inspector-group]').forEach(group => { group.hidden = group.dataset.inspectorGroup !== key; });
-  }));
-
-  // Mobile drawer navigation. Canvas stays visible behind the drawer.
-  const panelClasses = ['tp-mobile-build-open', 'tp-mobile-layers-open', 'tp-mobile-properties-open'];
-  function closeMobilePanels() {
-    root.classList.remove(...panelClasses);
-    all('[data-mobile-open]').forEach(button => button.classList.remove('is-current'));
-    const previewButton = root.querySelector('[data-mobile-open="canvas"]');
-    if (previewButton) previewButton.classList.add('is-current');
-  }
-  function openMobilePanel(name) {
-    closeMobilePanels();
-    if (name === 'canvas') {
-      if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-    const className = name === 'build' ? 'tp-mobile-build-open' : name === 'layers' ? 'tp-mobile-layers-open' : 'tp-mobile-properties-open';
-    root.classList.add(className);
-    const button = root.querySelector(`[data-mobile-open="${name}"]`);
-    if (button) button.classList.add('is-current');
-    const tab = root.querySelector(name === 'layers' ? '[data-builder-tab="layers"]' : '[data-builder-tab="build"]');
-    if (name === 'layers' || name === 'build') if (tab) tab.click();
-  }
-  all('[data-mobile-open]').forEach(button => button.addEventListener('click', () => openMobilePanel(button.dataset.mobileOpen)));
-  const scrim = root.querySelector('[data-close-mobile-panels]');
-  if (scrim) scrim.addEventListener('click', closeMobilePanels);
-  all('[data-add]').forEach(button => button.addEventListener('click', () => window.setTimeout(closeMobilePanels, 120)));
-
-  // Device previews and outlines.
-  all('[data-device]').forEach(button => button.addEventListener('click', () => {
-    const device = button.dataset.device;
-    all('[data-device]').forEach(item => item.classList.toggle('active', item === button));
-    if (!canvas) return;
-    canvas.classList.toggle('mobile-mode', device === 'mobile');
-    canvas.classList.toggle('pb-mobile-mode', device === 'mobile');
-    canvas.classList.toggle('pb-tablet-mode', device === 'tablet');
-    canvas.classList.toggle('desktop-mode', device === 'desktop');
-    window.setTimeout(fitCanvas, 30);
-  }));
-  const outline = root.querySelector('[data-editor-outlines]');
-  if (outline) outline.addEventListener('click', () => {
-    if (!canvas) return;
-    const enabled = canvas.classList.toggle('pb-outlines');
-    outline.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-  });
-
-  // Select canvas elements and open the correct existing editor controls.
-  if (canvas) canvas.addEventListener('click', event => {
-    if (movedDuringGesture) return;
-    const target = event.target.closest('[data-live],h1,h2,h3,p,small,.vb-preview-cta,img,.vb-hero-image-wrap,.vb-preview-section');
-    if (!target || !canvas.contains(target)) return;
-    all('.tp-element-selected').forEach(item => item.classList.remove('tp-element-selected'));
+  root.querySelectorAll('[data-mobile-close]').forEach(button => button.addEventListener('click', closePanels));
+  const preview = root.querySelector('#live-preview');
+  if (preview) preview.addEventListener('click', event => {
+    if (!mobile()) return;
+    const target = event.target.closest('[data-live],h1,h2,h3,p,img,button,a,.vb-preview-cta');
+    if (!target || target === preview) return;
+    openPanel('properties');
+    const content = root.querySelector('[data-inspector-tab="content"]');
+    if (content) content.click();
+    root.querySelectorAll('.tp-element-selected').forEach(el => el.classList.remove('tp-element-selected'));
     target.classList.add('tp-element-selected');
-    const isImage = target.matches('img,.vb-hero-image-wrap');
-    const isSection = target.matches('.vb-preview-section');
-    const inspectorTab = root.querySelector(isImage ? '[data-inspector-tab="style"]' : '[data-inspector-tab="content"]');
-    if (inspectorTab) inspectorTab.click();
-    if (mobileQuery.matches) openMobilePanel('properties');
-    const focusSelector = isImage ? '#hero-image-upload' :
-      isSection ? '#selected-title' :
-      target.matches('h1,[data-live="headline"]') ? '[name="headline"]' :
-      target.matches('p,[data-live="description"]') ? '[name="description"]' :
-      target.matches('.vb-preview-cta,[data-live="button"]') ? '[name="button_text"]' :
-      target.matches('[data-live="title"]') ? '[name="title"]' : null;
-    if (focusSelector) window.setTimeout(() => {
-      const field = root.querySelector(focusSelector);
-      if (field) {
-        field.focus({ preventScroll: true });
-        if (field.scrollIntoView) field.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
-    }, mobileQuery.matches ? 260 : 0);
   });
-
-  // Tracking modal and top actions.
-  const modal = root.querySelector('#pb-tracking-modal');
-  const openTracking = () => {
-    closeMobilePanels();
-    if (modal) {
-      modal.hidden = false;
-      const close = modal.querySelector('[data-close-tracking]');
-      if (close) close.focus();
-    }
-  };
-  const closeTracking = () => { if (modal) modal.hidden = true; };
-  all('[data-open-tracking]').forEach(button => button.addEventListener('click', openTracking));
-  all('[data-close-tracking]').forEach(button => button.addEventListener('click', closeTracking));
-  if (modal) modal.addEventListener('click', event => { if (event.target === modal) closeTracking(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeTracking(); closeMobilePanels(); } });
-  all('[data-open-page-settings]').forEach(button => button.addEventListener('click', () => {
-    if (mobileQuery.matches) openMobilePanel('properties');
-    const tab = root.querySelector('[data-inspector-tab="content"]');
-    if (tab) tab.click();
+  root.querySelectorAll('[data-open-page-settings]').forEach(button => button.addEventListener('click', () => openPanel('properties')));
+  root.querySelectorAll('[data-open-preview]').forEach(button => button.addEventListener('click', () => {
+    closePanels();
+    const canvas = root.querySelector('#live-preview');
+    if (canvas) canvas.scrollIntoView({behavior:'smooth',block:'nearest'});
   }));
-  all('[data-open-preview]').forEach(button => button.addEventListener('click', () => { closeMobilePanels(); if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
-  all('[data-editor-history]').forEach(button => button.addEventListener('click', () => {
-    window.alert('History timeline is not available in this version yet. Your saved page and current editing controls are unchanged.');
-  }));
-  const undo = root.querySelector('[data-editor-undo]'), redo = root.querySelector('[data-editor-redo]');
-  if (undo) undo.addEventListener('click', () => window.alert('Undo history is not available yet.'));
-  if (redo) redo.addEventListener('click', () => window.alert('Redo history is not available yet.'));
-
-  applyTransform();
-  window.addEventListener('resize', () => { if (canvas && canvas.classList.contains('mobile-mode')) fitCanvas(); });
+  if (left) left.addEventListener('click', event => {
+    if (event.target.closest('[data-builder-tab="build"]')) root.classList.remove('tp-mobile-layers-open');
+  });
+  window.addEventListener('resize', () => { if (!mobile()) closePanels(); });
 });

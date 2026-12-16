@@ -1737,3 +1737,59 @@ body:has(.visual-builder) > .footer {
     max-height: 43dvh !important;
   }
 }
+
+
+/* ============================================================
+   TOLIPAGE COMPLETE MOBILE EDITOR — FINAL OVERRIDE
+   Canvas stays visible. Add / Layers / Edit open compact drawers.
+   The old full-width Preview / Sections / Properties tabs are removed.
+   ============================================================ */
+.tp-mobile-panel-close{display:none}
+@media (max-width:700px){
+  .visual-builder{min-height:100dvh!important;padding-bottom:calc(78px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;background:#0c1527!important}
+  .visual-builder .vb-mobile-tabs{display:none!important}
+  .visual-builder .vb-topbar{position:relative!important;top:auto!important;z-index:30!important;display:flex!important;flex-wrap:wrap!important;gap:7px!important;height:auto!important;min-height:54px!important;padding:8px 10px!important}
+  .visual-builder .vb-back{font-size:10px!important}
+  .visual-builder .vb-brand{font-size:12px!important}
+  .visual-builder .pb-top-tools{order:3!important;display:flex!important;flex:1 0 100%!important;width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important;gap:6px!important;scrollbar-width:none!important}
+  .visual-builder .pb-top-tools::-webkit-scrollbar{display:none!important}
+  .visual-builder .pb-top-tool{flex:0 0 auto!important;min-height:36px!important;padding:8px 10px!important;font-size:10px!important;white-space:nowrap!important}
+  .visual-builder .vb-top-actions{display:flex!important;flex:1 0 100%!important;justify-content:flex-end!important;gap:6px!important}
+  .visual-builder .vb-status{display:none!important}
+  .visual-builder .vb-save,.visual-builder .vb-publish{min-height:38px!important;padding:8px 13px!important;font-size:11px!important}
+  .visual-builder .vb-workspace{display:block!important;position:relative!important;min-height:0!important;overflow:visible!important}
+  .visual-builder .vb-workspace>.vb-canvas-area{display:block!important;position:relative!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:10px 9px 12px!important;z-index:1!important;background:#0c1527!important;border:0!important}
+  .visual-builder .vb-canvas-toolbar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:7px!important;margin-bottom:9px!important}
+  .visual-builder .vb-canvas-toolbar>div:first-child{min-width:70px!important}
+  .visual-builder .vb-canvas-toolbar b{font-size:12px!important}
+  .visual-builder .vb-canvas-toolbar span{font-size:9px!important}
+  .visual-builder .pb-canvas-actions{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin-left:auto!important;align-items:center!important}
+  .visual-builder .vb-device-switch{display:flex!important;max-width:100%!important;overflow-x:auto!important;white-space:nowrap!important}
+  .visual-builder .vb-device-switch button{padding:7px 8px!important;font-size:9px!important;flex:0 0 auto!important}
+  .visual-builder .pb-icon-button{min-width:30px!important;height:30px!important;padding:4px 7px!important;font-size:10px!important}
+  .visual-builder .vb-canvas-wrap{display:block!important;position:relative!important;width:100%!important;height:clamp(270px,43dvh,430px)!important;min-height:270px!important;max-height:430px!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y pinch-zoom!important;padding:8px!important;border:1px solid #344967!important;border-radius:14px!important;background:#17243a!important;box-sizing:border-box!important}
+  .visual-builder .vb-canvas{width:100%!important;max-width:950px!important;min-height:560px!important;margin:0 auto!important;border-radius:10px!important;transform-origin:top center!important}
+  .visual-builder .vb-canvas.mobile-mode{width:390px!important;max-width:none!important;min-height:680px!important;margin:0 auto!important;border:5px solid #27344a!important;border-radius:22px!important}
+  .visual-builder .vb-canvas-foot{display:flex!important;justify-content:space-between!important;gap:8px!important;padding:6px 3px!important;font-size:8px!important}
+  /* Both side panels are hidden until a dock tool is selected. */
+  .visual-builder .vb-workspace>.vb-left,.visual-builder .vb-workspace>.vb-right{display:none!important;position:fixed!important;left:9px!important;right:9px!important;top:auto!important;bottom:calc(73px + env(safe-area-inset-bottom))!important;z-index:130!important;width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:min(48dvh,420px)!important;min-height:0!important;margin:0!important;padding:15px 13px 18px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;border:1px solid #3a4d6d!important;border-radius:18px!important;background:#111f35!important;color:#eef3ff!important;box-shadow:0 -12px 34px #02081788!important;transform:translateY(calc(100% + 24px))!important;visibility:hidden!important;pointer-events:none!important;transition:transform .2s ease,visibility .2s ease!important}
+  .visual-builder.tp-mobile-build-open .vb-workspace>.vb-left,.visual-builder.tp-mobile-layers-open .vb-workspace>.vb-left{display:flex!important;flex-direction:column!important;transform:translateY(0)!important;visibility:visible!important;pointer-events:auto!important}
+  .visual-builder.tp-mobile-properties-open .vb-workspace>.vb-right{display:block!important;transform:translateY(0)!important;visibility:visible!important;pointer-events:auto!important}
+  .visual-builder .tp-mobile-panel-close{display:grid!important;position:sticky!important;top:-7px!important;float:right!important;margin:-5px -3px 7px auto!important;width:32px!important;height:32px!important;place-items:center!important;border:0!important;border-radius:50%!important;background:#293b5a!important;color:#fff!important;font-size:23px!important;line-height:1!important;z-index:3!important}
+  .visual-builder .vb-inspector-scroll{display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding-bottom:10px!important}
+  .visual-builder .vb-property-group{padding:8px 0!important}
+  .visual-builder .vb-property-group input,.visual-builder .vb-property-group textarea,.visual-builder .vb-property-group select{width:100%!important;max-width:100%!important;min-height:42px!important;font-size:15px!important}
+  .visual-builder .vb-property-group textarea{min-height:76px!important}
+  .visual-builder .pb-element-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .visual-builder .vb-section-list{grid-template-columns:1fr 1fr!important}
+  .visual-builder .tp-mobile-dock{position:fixed!important;left:9px!important;right:9px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;z-index:150!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;padding:6px!important;border:1px solid #344967!important;border-radius:16px!important;background:#111f35!important;box-shadow:0 8px 28px #020817aa!important}
+  .visual-builder .tp-mobile-dock button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;min-width:0!important;min-height:48px!important;padding:4px!important;border:0!important;border-radius:11px!important;background:transparent!important;color:#bdcbe0!important}
+  .visual-builder .tp-mobile-dock button span{font-size:18px!important;line-height:1!important;font-weight:900!important}
+  .visual-builder .tp-mobile-dock button small{font-size:10px!important;font-weight:800!important}
+  .visual-builder .tp-mobile-dock button.is-current{background:#6857ed!important;color:#fff!important}
+  .visual-builder .vb-canvas-area.mobile-canvas-compact .vb-canvas-wrap{height:clamp(190px,27dvh,250px)!important;min-height:190px!important;max-height:250px!important}
+  .visual-builder .tp-editor-scrim{display:none!important}
+  .visual-builder .pb-modal-backdrop{padding:12px!important}
+  .visual-builder .pb-modal-card{width:min(94vw,520px)!important;max-height:88dvh!important;overflow:auto!important;padding:20px!important}
+}
+@media(min-width:701px){.visual-builder .tp-mobile-dock,.visual-builder .tp-mobile-panel-close{display:none!important}}
