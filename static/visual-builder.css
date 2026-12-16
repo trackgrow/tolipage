@@ -1038,33 +1038,67 @@ body:has(.visual-builder) > .footer {
   .visual-builder .vb-save-bottom{position:sticky;bottom:0;z-index:2}
 }
 
-/* HOTFIX 2026-12-16: restore the live canvas on mobile.
-   An older mobile-tabs rule hides every [data-editor-panel], including the
-   preview canvas. The current mobile-first editor no longer uses that rule. */
+
+/* Tolipage mobile: keep live canvas clearly visible while editing */
 @media (max-width: 700px) {
-  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
+  .visual-builder .vb-workspace {
     display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Keep the live preview in the upper part of the screen */
+  .visual-builder .vb-canvas-area {
+    display: block !important;
     position: relative !important;
-    width: 100% !important;
-    min-width: 0 !important;
+    z-index: 2 !important;
+    top: auto !important;
+    padding: 8px 9px 10px !important;
+    background: #0b1426 !important;
+  }
+
+  .visual-builder .vb-canvas-wrap {
+    height: min(38dvh, 330px) !important;
+    min-height: 190px !important;
+    max-height: 330px !important;
+    overflow: auto !important;
+    background-color: #101a2d !important;
+  }
+
+  /* Editing drawers use only the lower portion; preview remains visible above */
+  .visual-builder .vb-workspace > .vb-left,
+  .visual-builder .vb-workspace > .vb-right {
+    bottom: 70px !important;
+    top: auto !important;
+    max-height: min(42dvh, 390px) !important;
     height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    order: 0 !important;
+    overflow: auto !important;
+    border-radius: 18px 18px 0 0 !important;
+    z-index: 82 !important;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.24) !important;
+    background: #111d32 !important;
+    color: #eef3ff !important;
   }
-  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] .vb-canvas-wrap {
-    display: block !important;
-    visibility: visible !important;
-    min-height: 390px;
+
+  /* Do not dim or blur the live preview when an editing drawer opens */
+  .visual-builder .tp-editor-scrim {
+    display: none !important;
+    backdrop-filter: none !important;
+    background: transparent !important;
   }
-  .visual-builder #live-preview,
-  .visual-builder #live-preview .vb-page-brand,
-  .visual-builder #live-preview #preview-hero,
-  .visual-builder #live-preview .vb-hero-copy,
-  .visual-builder #live-preview #preview-sections,
-  .visual-builder #live-preview .vb-preview-footer {
-    visibility: visible;
+
+  .visual-builder .vb-workspace > .vb-right .vb-inspector-scroll,
+  .visual-builder .vb-workspace > .vb-left {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .visual-builder .vb-workspace > .vb-right input,
+  .visual-builder .vb-workspace > .vb-right select,
+  .visual-builder .vb-workspace > .vb-right textarea {
+    max-width: 100%;
+  }
+
+  .visual-builder .tp-mobile-dock {
+    z-index: 95 !important;
   }
 }
