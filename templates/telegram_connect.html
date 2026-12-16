@@ -53,9 +53,12 @@
       <div class="meta-status">Credentials saved · connection not tested yet</div>
       <form class="meta-test" method="post" action="{{ url_for('meta_test_connection') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="tg-btn secondary" type="submit">Test Meta Connection ↗</button>
+        <label class="tg-label" for="meta_test_event_code">Meta Test Event Code</label>
+        <input class="tg-input" id="meta_test_event_code" name="test_event_code" type="text" value="TEST23936" required autocomplete="off" placeholder="Example: TEST12345">
+        <p class="tg-help">Use the code shown in Meta Events Manager → your Pixel → Test Events.</p>
+        <button class="tg-btn secondary" type="submit">Send CAPI Test Event ↗</button>
       </form>
-      <p class="tg-help">This checks whether the saved access token can read the selected Pixel. It does not send a test conversion event.</p>
+      <p class="tg-help">Sends a clearly labelled TestConnection event to Meta Test Events to verify actual CAPI delivery. It will not count as a normal production conversion.</p>
       <div class="tg-note"><b>Privacy & event tracking</b><br>Meta events are sent only after the visitor gives tracking consent. <b>Subscribe</b> represents a Telegram join request; <b>CompleteRegistration</b> represents a verified channel membership. These are separate events.</div>
     </aside>
   </div>
