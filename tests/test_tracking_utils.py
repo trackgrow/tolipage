@@ -64,5 +64,28 @@ class ImageUploadSignatureTests(unittest.TestCase):
         self.assertFalse(valid_image_signature(b"", "image/png"))
 
 
+
+class ImageUploadMimeResolutionTests(unittest.TestCase):
+    def test_resolves_android_jpeg_with_empty_mime(self):
+        from upload_utils import resolve_image_content_type
+        self.assertEqual(resolve_image_content_type("photo.jpg", ""), "image/jpeg")
+
+    def test_resolves_generic_octet_stream_by_extension(self):
+        from upload_utils import resolve_image_content_type
+        self.assertEqual(resolve_image_content_type("photo.webp", "application/octet-stream"), "image/webp")
+
+    def test_accepts_declared_supported_mime(self):
+        from upload_utils import resolve_image_content_type
+        self.assertEqual(resolve_image_content_type("photo.bin", "image/png"), "image/png")
+
+    def test_rejects_explicit_unsupported_mime_even_with_image_extension(self):
+        from upload_utils import resolve_image_content_type
+        self.assertIsNone(resolve_image_content_type("photo.jpg", "image/svg+xml"))
+
+    def test_rejects_unknown_extension_when_mime_is_missing(self):
+        from upload_utils import resolve_image_content_type
+        self.assertIsNone(resolve_image_content_type("photo.bin", ""))
+
+
 if __name__ == "__main__":
     unittest.main()
