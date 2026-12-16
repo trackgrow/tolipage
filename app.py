@@ -939,7 +939,7 @@ def telegram_customer_webhook(hook_key):
         return {'ok': True, 'duplicate': True}
     # A tracked invite can be used by many people. Each verified member needs
     # a distinct Meta event ID; reusing invite.event_id caused UNIQUE collisions.
-    verified_event_id = hashlib.sha256(f'{invite.id}:{tg_id}'.encode('utf-8')).hexdigest()
+    verified_event_id = telegram_event_id(invite.id, tg_id)
     event = JoinEvent(
         page_id=invite.page_id,
         telegram_user_id=str(tg_id),
