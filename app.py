@@ -355,18 +355,7 @@ def delete_landing_page(slug):
 @app.route('/pages/new', methods=['GET', 'POST'])
 @login_required
 def new_page():
-    # This codebase currently has no paid subscription/plan model, so all
-    # accounts use the Free allowance of three landing pages.
-    page_count = Page.query.filter_by(user_id=current_user.id).count()
-    if page_count >= 3:
-        flash('Free plan limit reached: you can create up to 3 landing pages. Delete an existing page to create another.', 'error')
-        return redirect(url_for('my_pages'))
     if request.method == 'POST':
-        # Recheck on submit so a stale form cannot bypass the page limit.
-        page_count = Page.query.filter_by(user_id=current_user.id).count()
-        if page_count >= 3:
-            flash('Free plan limit reached: you can create up to 3 landing pages.', 'error')
-            return redirect(url_for('my_pages'))
         title = request.form.get('title', 'My new page').strip()[:120] or 'My new page'; template = request.form.get('template', 'telegram')
         if template not in ('telegram', 'digital', 'course', 'agency', 'blank'): template = 'telegram'
         page = Page(user_id=current_user.id, title=title, slug=unique_slug(title), template=template,
@@ -385,10 +374,7 @@ def edit_page(slug):
         user_id=current_user.id,
         connected=True
     ).first()
-    active_tracking_page = Page.query.filter_by(
-        user_id=current_user.id,
-        smart_tracking=True
-    ).first()
+    active_tracking_page = Page.query.filter_by(user_id=current_user.id, smart_tracking=True).first()
     if request.method == 'POST':
         page.title = request.form.get('title', page.title).strip()[:120] or page.title
         page.headline = request.form.get('headline', page.headline).strip()[:180]
@@ -417,12 +403,8 @@ def edit_page(slug):
 def toggle_smart_tracking(slug):
     page = owned_page(slug)
     action = request.form.get('action', '').strip().lower()
-
     if action == 'enable':
-        active_page = Page.query.filter_by(
-            user_id=current_user.id,
-            smart_tracking=True
-        ).filter(Page.id != page.id).first()
+        active_page = Page.query.filter_by(user_id=current_user.id, smart_tracking=True).filter(Page.id != page.id).first()
         if active_page:
             flash(f'Smart Tracking is already active on “{active_page.title}”. Turn it off on that page first; this page was not enabled.', 'error')
             return redirect(url_for('edit_page', slug=page.slug))
@@ -435,7 +417,6 @@ def toggle_smart_tracking(slug):
         flash('Smart Tracking disabled for this page.', 'success')
     else:
         abort(400, description='Invalid Smart Tracking action.')
-
     return redirect(url_for('edit_page', slug=page.slug))
 
 
@@ -490,9 +471,6 @@ def page_asset(asset_id):
 @login_required
 def duplicate_landing_page(slug):
     original = owned_page(slug)
-    if Page.query.filter_by(user_id=current_user.id).count() >= 3:
-        flash('Free plan limit reached: you can create up to 3 landing pages. Delete an existing page before duplicating.', 'error')
-        return redirect(url_for('my_pages'))
 
     try:
         copy_title = f'{original.title} Copy'[:120]
@@ -629,8 +607,7 @@ def public_page(slug):
     return render_template(
         'public_page.html',
         page=page,
-        telegram_connected=bool(bot),
-        smart_tracking_enabled=bool(page.smart_tracking)
+        telegram_connected=bool(bot)
     )
 
 
