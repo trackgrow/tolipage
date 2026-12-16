@@ -13,7 +13,7 @@
 .tg-steps{padding:14px 15px 14px 34px;margin:15px 0;border:1px solid #2c405c;border-radius:13px;background:#0c1829;color:#c2d2e6;font-size:12px;line-height:1.85}.tg-steps b{color:#fff}
 .tg-label{display:block;font-size:12px;font-weight:800;color:#dce8f8;margin:15px 0 7px}.tg-input{width:100%;min-height:47px;border:1px solid #344a68;border-radius:11px;background:#0a1525;color:#f5f8ff;padding:11px 13px;font:inherit;font-size:13px;outline:none}.tg-input:focus{border-color:#7770ff;box-shadow:0 0 0 3px #7770ff22}.tg-input::placeholder{color:#71859f}.tg-help{font-size:11px;color:#91a6c0;line-height:1.55;margin:6px 0 0}
 .tg-btn{display:inline-flex;align-items:center;justify-content:center;min-height:45px;border:0;border-radius:11px;padding:11px 17px;background:linear-gradient(100deg,#6c5cf4,#348de8);color:#fff!important;font-size:12px;font-weight:900;text-decoration:none;cursor:pointer;margin-top:18px;box-shadow:0 9px 22px #4f46e533}.tg-btn:hover{filter:brightness(1.08)}.tg-btn.secondary{background:#1b2d45;border:1px solid #3b5270;box-shadow:none;color:#dceaff!important;margin-top:0}
-.tg-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.tg-actions form{margin:0}.tg-note{border:1px solid #354a66;border-radius:13px;background:#0c192a;padding:13px;color:#aebfd3;font-size:11px;line-height:1.65;margin-top:17px}.tg-note b{color:#dbe8f8}.tg-footer{margin:22px 2px 0;font-size:12px}.tg-footer a{color:#9eacff;text-decoration:none}
+.meta-status{display:flex;align-items:center;gap:9px;padding:12px 13px;border:1px solid #806a36;background:#2b2517;color:#f6d58c;border-radius:12px;font-size:12px;font-weight:800;margin:14px 0}.meta-status:before{content:'';width:8px;height:8px;border-radius:50%;background:#e6a34b;flex:0 0 auto}.meta-test{margin-top:10px}.meta-test .tg-btn{width:100%}.tg-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.tg-actions form{margin:0}.tg-note{border:1px solid #354a66;border-radius:13px;background:#0c192a;padding:13px;color:#aebfd3;font-size:11px;line-height:1.65;margin-top:17px}.tg-note b{color:#dbe8f8}.tg-footer{margin:22px 2px 0;font-size:12px}.tg-footer a{color:#9eacff;text-decoration:none}
 @media(max-width:760px){.tg-page{margin:18px auto 40px}.tg-grid{grid-template-columns:1fr}.tg-card{padding:18px}.tg-head{display:block}.tg-state{display:inline-flex;margin-top:15px}}
 </style>
 <div class="tg-page">
@@ -50,6 +50,12 @@
         <p class="tg-help">{% if meta_configured %}A token is already saved securely. Leave blank to keep it.{% else %}The access token is encrypted before storage.{% endif %}</p>
         <button class="tg-btn" type="submit">Save Meta settings ↗</button>
       </form>
+      <div class="meta-status">Credentials saved · connection not tested yet</div>
+      <form class="meta-test" method="post" action="{{ url_for('meta_test_connection') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="tg-btn secondary" type="submit">Test Meta Connection ↗</button>
+      </form>
+      <p class="tg-help">This checks whether the saved access token can read the selected Pixel. It does not send a test conversion event.</p>
       <div class="tg-note"><b>Privacy & event tracking</b><br>Meta events are sent only after the visitor gives tracking consent. <b>Subscribe</b> represents a Telegram join request; <b>CompleteRegistration</b> represents a verified channel membership. These are separate events.</div>
     </aside>
   </div>
