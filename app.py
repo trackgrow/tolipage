@@ -754,7 +754,7 @@ def telegram_connect():
 def meta_test_connection():
     pixel_id = (current_user.meta_pixel_id or '').strip()
     access_token = decrypt_secret(current_user.meta_access_token_enc)
-    if not re.fullmatch(r'\\d{5,30}', pixel_id):
+    if not re.fullmatch(r'\d{5,30}', pixel_id):
         flash('Meta connection test failed: enter a valid Pixel ID first.', 'error')
         return redirect(url_for('telegram_connect'))
     if not access_token:
