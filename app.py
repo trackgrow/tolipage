@@ -862,7 +862,7 @@ def send_meta_join_request(request_event, invite):
     owner = db.session.get(User, page.user_id)
     access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
     pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
-    if not re.fullmatch(r'\\d{5,30}', pixel_id) or not access_token:
+    if not valid_meta_pixel_id(pixel_id) or not access_token:
         request_event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(request_event.telegram_user_id or '')
     user_data = {'external_id': [meta_external_id(tg_user_id)]} if tg_user_id else {}
