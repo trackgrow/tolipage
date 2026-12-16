@@ -24,4 +24,4 @@ def meta_external_id(value):
 def valid_meta_pixel_id(value):
     """Meta Pixel IDs are numeric strings, not arbitrary URL fragments."""
     import re
-    return bool(re.fullmatch(r'\\d{5,30}', str(value or '').strip()))
+    return bool(re.fullmatch(r'\d{5,30}', str(value or '').strip()))
