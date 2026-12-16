@@ -21,7 +21,6 @@
     <div><p class="tg-kicker">WORKSPACE / INTEGRATIONS</p><h1>Connect your growth channels</h1><p class="tg-lead">Connect one Telegram channel for all your landing pages. Tolipage creates a unique tracked join-request link for each page, so you can measure which page brings the joins.</p></div>
     <div class="tg-state"><span class="tg-dot {% if bot and bot.connected %}on{% endif %}"></span>{% if bot and bot.connected %}Telegram connected{% else %}Telegram not connected{% endif %}</div>
   </header>
-  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="tg-flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
   <div class="tg-grid">
     <section class="tg-card">
       <div class="tg-card-head"><span class="tg-icon">✈</span><div><h2>Telegram connection</h2><p class="tg-sub" style="margin:0">One shared bot and channel · unique links per page</p></div></div>

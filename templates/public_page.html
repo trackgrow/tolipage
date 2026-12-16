@@ -7,25 +7,12 @@
   <meta name="description" content="{{ page.description|e }}">
   <meta name="theme-color" content="#080d1b">
 
-  {% if page.smart_tracking and page.pixel_id %}
-  <script>
-    !function(f,b,e,v,n,t,s){
-      if(f.fbq)return;
-      n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;
-      n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
-      t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)
-    }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init','{{ page.pixel_id|e }}');
-    fbq('track','PageView');
-  </script>
-  {% endif %}
+  
 
   {% set template = page.template|default('telegram')|lower %}
   {% set is_telegram = template == 'telegram' %}
-  {% set tracked_telegram_cta = is_telegram or telegram_connected %}
-  {% set cta_url = url_for('telegram_join', slug=page.slug) if tracked_telegram_cta else (page.button_url or '#') %}
+  {% set tracked_telegram_cta = telegram_connected and (is_telegram or not page.button_url) %}
+  {% set cta_url = url_for('telegram_join', slug=page.slug) if tracked_telegram_cta else (url_for('page_click', slug=page.slug) if page.button_url else '#') %}
   {% set headline = page.headline|default(page.title) %}
   {% set button_text = page.button_text|default('Continue') %}
 
@@ -150,6 +137,23 @@
       .blank .hero{margin:75px auto 80px}
     }
   </style>
+  {% set d = page.design %}{% set z = design_default %}{% set i = page.image_style %}
+  <style>
+  {% if d.bg_type == 'gradient' %}.page.{{ template }}{background:linear-gradient({{ d.gradient_angle }}deg,{{ d.gradient1 }},{{ d.gradient2 }})}
+  {% elif d.bg_type == 'image' and d.bg_image %}.page.{{ template }}{background:url("{{ d.bg_image|safe }}") center/cover}
+  {% elif d.bg_color != z.bg_color %}.page.{{ template }}{background:{{ d.bg_color }}}{% endif %}
+  {% if d.heading_color != z.heading_color %}.page h1 .gradient,.page h2,.brand{background:none;color:{{ d.heading_color }}}{% endif %}
+  {% if d.text_color != z.text_color %}.page .desc,.page .section-card p{color:{{ d.text_color }}}{% endif %}
+  {% if d.button_color != z.button_color %}.page .hero .cta,.page .section-card .section-cta{background:{{ d.button_color }}}{% endif %}
+  {% if d.button_text_color != z.button_text_color %}.page .hero .cta,.page .section-card .section-cta{color:{{ d.button_text_color }}}{% endif %}
+  {% if d.hero_bg != z.hero_bg %}.page .hero{background:{{ d.hero_bg }};border-radius:22px;padding:24px!important}{% endif %}
+  {% if d.features_bg != z.features_bg %}.page .section-card{background:{{ d.features_bg }}}{% endif %}
+  {% if d.footer_bg != z.footer_bg %}.footer{background:{{ d.footer_bg }}}{% endif %}
+  {% if i != style_default %}
+  .hero-frame{order:0;width:{{ {'small':240,'medium':520,'large':820}.get(i.size, i.custom_width) }}px;max-width:100%;aspect-ratio:1;overflow:hidden;margin:0 auto 30px;border-radius:{{ {'circle':'50%','square':'0'}.get(i['shape'], '22px') }}}
+  .hero-frame .hero-top-image{width:100%!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:0!important;object-fit:{{ i.fit }}!important;object-position:{{ i.x }}% {{ i.y }}%;transform:scale({{ i.zoom }})}
+  {% endif %}
+  </style>
 </head>
 <body>
   <div class="page {{ template }}">
@@ -161,7 +165,7 @@
     <main>
       <section class="hero hero-vertical">
         {% if page.image_url %}
-          <img class="hero-image hero-top-image" src="{{ page.image_url|e }}" alt="{{ page.title|e }}">
+          {% if page.image_style != style_default %}<div class="hero-frame">{% endif %}<img class="hero-image hero-top-image" src="{{ page.image_url }}" alt="{{ page.title }}">{% if page.image_style != style_default %}</div>{% endif %}
         {% elif template == 'digital' %}
           <div class="product-visual hero-top-visual"><div class="product-placeholder"><span>EXCLUSIVE RESOURCE</span><b>{{ page.title|e }}</b><span>YOUR NEXT STEP STARTS HERE</span></div></div>
         {% elif template == 'agency' %}
@@ -216,5 +220,20 @@
 
     <footer class="footer"><strong>{{ page.title|e }}</strong><div style="margin-top:7px">Powered by Tolipage</div></footer>
   </div>
+{% if page.smart_tracking %}
+<div id="tp-consent" hidden style="position:fixed;left:12px;right:12px;bottom:12px;max-width:620px;margin:auto;background:#111a2d;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:14px;font-size:13px;z-index:50">
+We use cookies and share visit details with Meta to measure our ads. Accept?
+<div style="margin-top:10px;display:flex;gap:8px"><button type="button" data-c="1" style="padding:9px 18px">Accept</button><button type="button" data-c="0" style="padding:9px 18px">Reject</button></div></div>
+<script>
+(function(){
+  var box=document.getElementById('tp-consent'),pid={{ pixel_id|tojson }},m=document.cookie.match(/(?:^|; )tp_consent=([01])/);
+  function pixel(){if(!pid)return;
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init',pid);fbq('track','PageView');}
+  if(!m)box.hidden=false;else if(m[1]==='1')pixel();
+  box.querySelectorAll('button').forEach(function(b){b.onclick=function(){document.cookie='tp_consent='+b.dataset.c+';path=/;max-age=15552000;SameSite=Lax';box.hidden=true;if(b.dataset.c==='1')pixel();};});
+})();
+</script>
+{% endif %}
 </body>
 </html>

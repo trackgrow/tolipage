@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-complete-editor">
-<link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-fix">
+<link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261216-fix">
 
-<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-complete-editor"></script>
-<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
-<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
-<script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
-<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-complete-editor"></script>
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-fix"></script>
+<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261216-fix"></script>
+<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261216-fix"></script>
+<script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261216-fix"></script>
+<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-fix"></script>
 {% endblock %}
 
 {% block content %}
@@ -21,7 +21,7 @@
     <header class="vb-topbar">
       <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
       <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
-      <div class="pb-top-tools"><button type="button" class="pb-top-tool" data-open-page-settings>⚙ Page settings</button><button type="button" class="pb-top-tool" data-editor-history>History</button><button type="button" class="pb-top-tool pb-tracking-open" data-open-tracking>↯ Tracking</button></div><div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button type="button" class="pb-top-tool" data-open-preview>Preview</button><button class="vb-save" type="submit">Save</button>{% if page.status != 'published' %}<button class="vb-publish" type="submit" formaction="{{ url_for('publish_page', slug=page.slug) }}" formmethod="post">Publish ↗</button>{% else %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">Live page ↗</a>{% endif %}</div>
+      <div class="pb-top-tools"><button type="button" class="pb-top-tool" data-open-page-settings>⚙ Page settings</button><button type="button" class="pb-top-tool" data-editor-history>History</button><button type="button" class="pb-top-tool pb-tracking-open" data-open-tracking>↯ Tracking</button></div><div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button type="button" class="pb-top-tool" data-open-preview>Preview</button><button class="vb-save" type="submit">Save</button>{% if page.status != 'published' %}<button class="vb-publish" type="submit" name="publish" value="1">Publish ↗</button>{% else %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">Live page ↗</a>{% endif %}</div>
     </header>
     <div class="pb-modal-backdrop" id="pb-tracking-modal" hidden>
       <section class="pb-modal-card" role="dialog" aria-modal="true" aria-labelledby="pb-tracking-title">
@@ -36,7 +36,7 @@
         {% if page.smart_tracking %}<div class="tp-smart-note is-active">Smart Tracking is active on this landing page.</div><button class="tp-smart-button is-disable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="disable" formnovalidate>Turn off Smart Tracking</button>
         {% elif active_tracking_page %}<div class="tp-smart-note is-warning">Already active on <strong>{{ active_tracking_page.title|e }}</strong>. Turn it off on that page first. This page will remain inactive.</div><button class="tp-smart-button" type="button" disabled>Enable for this page</button>
         {% else %}<div class="tp-smart-note">Only one landing page per account can use Smart Tracking at a time.</div><button class="tp-smart-button is-enable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="enable" formnovalidate>Enable Smart Tracking</button>{% endif %}
-        <p class="pb-modal-footnote">Meta Pixel fires only while Smart Tracking is enabled for this page. No consent popup is used.</p>
+        <p class="pb-modal-footnote">Meta Pixel fires only while Smart Tracking is enabled for this page. Visitors are asked for consent first.</p>
       </section>
     </div>
 <div class="vb-workspace">
@@ -192,7 +192,7 @@
         </div>
         <button class="vb-save vb-save-bottom" type="submit">Save design ✓</button>
         <div class="vb-publish-box"><b>{{ 'Your page is live' if page.status == 'published' else 'Ready to go live?' }}</b><p>{{ 'Your public page is available.' if page.status == 'published' else 'Publish when your content is ready.' }}</p>
-          {% if page.status == 'published' %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">View live page ↗</a>{% else %}<button class="vb-publish" type="submit" formaction="{{ url_for('publish_page', slug=page.slug) }}" formmethod="post">Publish page ↗</button>{% endif %}
+          {% if page.status == 'published' %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">View live page ↗</a>{% else %}<button class="vb-publish" type="submit" name="publish" value="1">Publish page ↗</button>{% endif %}
         </div>
         <div class="vb-delete-page"><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small><button type="button" onclick="document.getElementById('delete-page-form').requestSubmit()">Delete page</button></div>
       </aside>
