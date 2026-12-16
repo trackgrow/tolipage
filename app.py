@@ -8,8 +8,9 @@ from flask import Flask, abort, flash, redirect, render_template, request, url_f
 from flask_login import LoginManager, UserMixin, current_user, login_required, login_user, logout_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy import Index, text
 from sqlalchemy.exc import IntegrityError
-from tracking_utils import telegram_event_id, page_view_already_counted
+from tracking_utils import telegram_event_id, page_view_already_counted, meta_external_id, valid_meta_pixel_id
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -82,6 +83,9 @@ class TelegramBot(db.Model):
     updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 class Page(db.Model):
+    __table_args__ = (Index('uq_page_user_smart_tracking', 'user_id', unique=True,
+                            sqlite_where=text('smart_tracking = 1'),
+                            postgresql_where=text('smart_tracking = true')) ,)
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     title = db.Column(db.String(120), nullable=False)
@@ -438,7 +442,14 @@ def toggle_smart_tracking(slug):
             flash(f'Smart Tracking is already active on “{active_page.title}”. Turn it off on that page first; this page was not enabled.', 'error')
             return redirect(url_for('edit_page', slug=page.slug))
         page.smart_tracking = True
-        db.session.commit()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            active_page = Page.query.filter_by(user_id=current_user.id, smart_tracking=True).first()
+            active_title = active_page.title if active_page else 'another page'
+            flash(f'Smart Tracking is already active on “{active_title}”. Turn it off there first; this page was not enabled.', 'error')
+            return redirect(url_for('edit_page', slug=page.slug))
         flash('Smart Tracking enabled for this page.', 'success')
     elif action == 'disable':
         page.smart_tracking = False
@@ -822,16 +833,16 @@ def send_meta_join(event, invite):
     if not page: event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
     pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
-    if not pixel_id or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
+    if not valid_meta_pixel_id(pixel_id) or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(event.telegram_user_id or '')
-    user_data = {'external_id': [hashlib.sha256(tg_user_id.encode('utf-8')).hexdigest()]} if tg_user_id else {}
+    user_data = {'external_id': [meta_external_id(tg_user_id)]} if tg_user_id else {}
     if invite.fbc: user_data['fbc'] = invite.fbc
     if invite.fbp: user_data['fbp'] = invite.fbp
     if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
     if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
     body = {'data': [{'event_name': 'CompleteRegistration', 'event_time': int(datetime.now(timezone.utc).timestamp()),
-        'event_id': event.event_id or secrets.token_hex(16), 'action_source': 'website',
-        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'event_id': event.event_id or secrets.token_hex(16), 'action_source': 'chat',
+        'user_data': user_data,
         'custom_data': {'content_name': 'Verified Telegram channel join', 'content_category': 'telegram_join'}}]}
     test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
     if test_code: body['test_event_code'] = test_code
@@ -851,17 +862,17 @@ def send_meta_join_request(request_event, invite):
     owner = db.session.get(User, page.user_id)
     access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
     pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
-    if not pixel_id or not access_token:
+    if not valid_meta_pixel_id(pixel_id) or not access_token:
         request_event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(request_event.telegram_user_id or '')
-    user_data = {'external_id': [hashlib.sha256(tg_user_id.encode('utf-8')).hexdigest()]} if tg_user_id else {}
+    user_data = {'external_id': [meta_external_id(tg_user_id)]} if tg_user_id else {}
     if invite.fbc: user_data['fbc'] = invite.fbc
     if invite.fbp: user_data['fbp'] = invite.fbp
     if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
     if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
     body = {'data': [{'event_name': 'Subscribe', 'event_time': int(datetime.now(timezone.utc).timestamp()),
-        'event_id': request_event.event_id, 'action_source': 'website',
-        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'event_id': request_event.event_id, 'action_source': 'chat',
+        'user_data': user_data,
         'custom_data': {'content_name': 'Telegram Join Request', 'content_category': 'telegram_join_request'}}]}
     test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
     if test_code: body['test_event_code'] = test_code
