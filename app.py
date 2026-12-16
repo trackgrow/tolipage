@@ -832,6 +832,44 @@ def telegram_join(slug):
             description='Telegram could not create a tracked invite link. Please try again later.'
         )
 
+def post_meta_capi(pixel_id, access_token, body, event_name):
+    """Send one server event to Meta and preserve the complete API response for diagnostics."""
+    version = os.environ.get('META_API_VERSION', 'v25.0').strip()
+    endpoint = f'https://graph.facebook.com/{version}/{pixel_id}/events'
+    # Meta's direct CAPI integration expects the access token as a request
+    # parameter, separate from the event JSON payload.
+    response = requests.post(
+        endpoint,
+        params={'access_token': access_token},
+        json=body,
+        timeout=20
+    )
+    response_text = (response.text or '')[:3000]
+    try:
+        result = response.json()
+    except ValueError:
+        result = {}
+    api_error = result.get('error') if isinstance(result, dict) else None
+    accepted = (
+        response.ok
+        and not api_error
+        and isinstance(result, dict)
+        and int(result.get('events_received') or 0) > 0
+    )
+    if not accepted:
+        detail = api_error or result or response_text or 'Unknown Meta API response'
+        app.logger.error(
+            'Meta CAPI rejected %s for Pixel %s (HTTP %s): %s',
+            event_name, pixel_id, response.status_code, str(detail)[:1200]
+        )
+    else:
+        app.logger.info(
+            'Meta CAPI accepted %s for Pixel %s; events_received=%s',
+            event_name, pixel_id, result.get('events_received')
+        )
+    return accepted, response_text
+
+
 def send_meta_join(event, invite):
     if not invite.consented:
         event.meta_status = 'no_consent'; db.session.commit(); return
@@ -854,8 +892,9 @@ def send_meta_join(event, invite):
     if test_code: body['test_event_code'] = test_code
     version = os.environ.get('META_API_VERSION', 'v25.0')
     try:
-        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', json={**body, 'access_token': access_token}, timeout=15)
-        result = r.json(); event.meta_response = r.text[:3000]; event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
+        sent, meta_response = post_meta_capi(pixel_id, access_token, body, 'CompleteRegistration')
+        event.meta_response = meta_response
+        event.meta_status = 'sent' if sent else 'failed'
     except (requests.RequestException, ValueError): app.logger.exception('Meta CAPI event delivery failed'); event.meta_status = 'failed'
     db.session.commit()
 
@@ -884,9 +923,9 @@ def send_meta_join_request(request_event, invite):
     if test_code: body['test_event_code'] = test_code
     version = os.environ.get('META_API_VERSION', 'v25.0')
     try:
-        r = requests.post(f'https://graph.facebook.com/{version}/{pixel_id}/events', json={**body, 'access_token': access_token}, timeout=15)
-        result = r.json(); request_event.meta_response = r.text[:3000]
-        request_event.meta_status = 'sent' if r.ok and result.get('events_received', 0) > 0 else 'failed'
+        sent, meta_response = post_meta_capi(pixel_id, access_token, body, 'Subscribe')
+        request_event.meta_response = meta_response
+        request_event.meta_status = 'sent' if sent else 'failed'
     except (requests.RequestException, ValueError):
         app.logger.exception('Meta CAPI join-request delivery failed'); request_event.meta_status = 'failed'
     db.session.commit()
