@@ -1103,30 +1103,112 @@ body:has(.visual-builder) > .footer {
   }
 }
 
-
-/* FINAL MOBILE PREVIEW VISIBILITY FIX: override legacy mobile-tab hide rule.
-   The canvas must remain visible while build/layers/properties drawers open. */
+/* Tolipage mobile refinement: persistent live canvas + compact editing workspace.
+   Appended intentionally so these rules win over older mobile experiments above. */
 @media (max-width: 700px) {
-  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    position: relative !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    max-height: none !important;
+  .visual-builder .vb-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     overflow: visible !important;
-    z-index: 2 !important;
+    min-height: 0 !important;
+    gap: 0 !important;
   }
-  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] .vb-canvas-wrap {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
+  .visual-builder .vb-canvas-area {
+    order: 1 !important;
+    position: -webkit-sticky !important;
+    position: sticky !important;
+    top: 58px !important;
+    z-index: 50 !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 7px 9px 8px !important;
+    margin: 0 !important;
+    background: #0b1020 !important;
+    border-bottom: 1px solid #34415c !important;
+    box-shadow: 0 8px 20px rgba(3, 8, 20, .22) !important;
   }
-  .visual-builder.tp-mobile-build-open .vb-workspace > .vb-canvas-area[data-editor-panel="preview"],
-  .visual-builder.tp-mobile-layers-open .vb-workspace > .vb-canvas-area[data-editor-panel="preview"],
-  .visual-builder.tp-mobile-properties-open .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
-    display: block !important;
+  .visual-builder .vb-canvas-toolbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 7px !important;
+    margin: 0 0 6px !important;
+    max-width: none !important;
+    min-width: 0 !important;
   }
+  .visual-builder .vb-canvas-toolbar > div:first-child { flex: 0 0 auto !important; min-width: 0 !important; }
+  .visual-builder .vb-canvas-toolbar b { font-size: 10px !important; }
+  .visual-builder .vb-canvas-toolbar span { display: none !important; }
+  .visual-builder .vb-device-switch {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 72% !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    scrollbar-width: none !important;
+    padding: 3px !important;
+  }
+  .visual-builder .vb-device-switch::-webkit-scrollbar { display: none !important; }
+  .visual-builder .vb-device-switch button { flex: 0 0 auto !important; padding: 6px 8px !important; font-size: 8px !important; white-space: nowrap !important; }
+  .visual-builder .vb-canvas-wrap {
+    width: 100% !important;
+    min-height: 0 !important;
+    max-height: min(35vh, 285px) !important;
+    overflow: auto !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    padding: 0 0 3px !important;
+    margin: 0 auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .visual-builder .vb-canvas { flex: 0 0 auto !important; width: 100% !important; max-width: 100% !important; min-height: 340px !important; margin: 0 auto !important; border-radius: 13px !important; }
+  .visual-builder .vb-canvas.mobile-mode { width: min(390px, 100%) !important; max-width: 100% !important; min-height: 440px !important; margin: 0 auto !important; border-width: 3px !important; border-radius: 15px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-hero { min-height: 300px !important; padding: 17px 12px !important; gap: 10px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-hero h1 { font-size: 24px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-hero p { font-size: 10px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-page-brand { padding: 12px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-preview-section { margin: 8px !important; padding: 14px 10px !important; }
+  .visual-builder .vb-canvas-foot { display: none !important; }
+  .visual-builder .vb-left {
+    order: 2 !important; position: relative !important; z-index: 1 !important;
+    width: 100% !important; box-sizing: border-box !important; padding: 12px !important;
+    border: 0 !important; border-top: 1px solid #26334b !important; border-bottom: 1px solid #26334b !important;
+    background: #111a2d !important;
+  }
+  .visual-builder .vb-tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .visual-builder .vb-tool { min-height: 54px !important; padding: 6px 3px !important; }
+  .visual-builder .vb-tool b { font-size: 17px !important; }
+  .visual-builder .vb-tool span { font-size: 8px !important; }
+  .visual-builder .vb-hint, .visual-builder .vb-left-note, .visual-builder .vb-drag-help { display: none !important; }
+  .visual-builder .vb-section-list { grid-template-columns: 1fr 1fr !important; }
+  .visual-builder .vb-right {
+    order: 3 !important; position: relative !important; z-index: 1 !important;
+    display: block !important; width: 100% !important; box-sizing: border-box !important;
+    padding: 12px !important; margin: 0 !important; border: 0 !important;
+    border-top: 1px solid #26334b !important; background: #111a2d !important; overflow: visible !important;
+  }
+  .visual-builder .vb-inspector-head { padding-bottom: 8px !important; }
+  .visual-builder .vb-inspector-head p { margin: 4px 0 8px !important; }
+  .visual-builder .vb-inspector-scroll { display: block !important; max-height: none !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+  .visual-builder .vb-property-group { padding: 10px 0 !important; }
+  .visual-builder .vb-property-group label { margin: 8px 0 !important; }
+  .visual-builder .vb-property-group input, .visual-builder .vb-property-group textarea, .visual-builder .vb-property-group select { min-height: 40px !important; font-size: 14px !important; }
+  .visual-builder .vb-property-group textarea { min-height: 78px !important; }
+  .visual-builder .vb-save-bottom { min-height: 44px !important; }
+  .visual-builder .vb-status { display: none !important; }
+}
+@media (max-width: 700px) and (max-height: 600px) {
+  .visual-builder .vb-canvas-area { padding: 4px 8px 5px !important; }
+  .visual-builder .vb-canvas-toolbar { margin-bottom: 4px !important; }
+  .visual-builder .vb-canvas-wrap { max-height: 20vh !important; }
+  .visual-builder .vb-canvas { min-height: 240px !important; }
+  .visual-builder .vb-canvas.mobile-mode { min-height: 280px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-hero { min-height: 190px !important; padding: 10px 9px !important; }
+  .visual-builder .vb-canvas.mobile-mode .vb-hero h1 { font-size: 20px !important; }
 }
