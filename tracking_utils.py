@@ -12,3 +12,10 @@ def page_view_already_counted(viewed_pages, page_id):
     if not isinstance(viewed_pages, list):
         return False
     return str(page_id) in viewed_pages
+
+
+def meta_external_id(value):
+    """Return Meta's SHA-256 external_id value for a Telegram user identifier."""
+    import hashlib
+    normalized = str(value or '').strip().lower()
+    return hashlib.sha256(normalized.encode('utf-8')).hexdigest() if normalized else ''
