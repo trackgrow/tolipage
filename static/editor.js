@@ -384,8 +384,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file.');
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    // Some Android gallery/file-picker providers leave File.type empty.
+    // Let the server resolve the extension and verify the actual file signature.
+    if (file.type && !allowedTypes.includes(file.type.toLowerCase())) {
+      alert('Use a JPG, PNG, WEBP or GIF image.');
       fileInput.value = '';
       return;
     }
