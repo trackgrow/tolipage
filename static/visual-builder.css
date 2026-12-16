@@ -1037,3 +1037,34 @@ body:has(.visual-builder) > .footer {
   .visual-builder .pb-modal-card{width:min(94vw,520px);max-height:88dvh;overflow:auto;padding:20px;border-radius:20px}
   .visual-builder .vb-save-bottom{position:sticky;bottom:0;z-index:2}
 }
+
+/* HOTFIX 2026-12-16: restore the live canvas on mobile.
+   An older mobile-tabs rule hides every [data-editor-panel], including the
+   preview canvas. The current mobile-first editor no longer uses that rule. */
+@media (max-width: 700px) {
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    order: 0 !important;
+  }
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] .vb-canvas-wrap {
+    display: block !important;
+    visibility: visible !important;
+    min-height: 390px;
+  }
+  .visual-builder #live-preview,
+  .visual-builder #live-preview .vb-page-brand,
+  .visual-builder #live-preview #preview-hero,
+  .visual-builder #live-preview .vb-hero-copy,
+  .visual-builder #live-preview #preview-sections,
+  .visual-builder #live-preview .vb-preview-footer {
+    visibility: visible;
+  }
+}
