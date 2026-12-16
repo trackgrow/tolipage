@@ -916,7 +916,7 @@ def telegram_customer_webhook(hook_key):
             return {'ok': True, 'ignored': True}
         existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
-            if existing_request.meta_status == 'failed':
+            if page.smart_tracking and existing_request.meta_status == 'failed':
                 send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
@@ -956,7 +956,7 @@ def telegram_customer_webhook(hook_key):
     if not page or page.user_id != bot.user_id: return {'ok': True, 'ignored': True}
     existing = JoinEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
     if existing:
-        if existing.meta_status == 'failed': send_meta_join(existing, invite)
+        if page.smart_tracking and existing.meta_status == 'failed': send_meta_join(existing, invite)
         return {'ok': True, 'duplicate': True}
     # A tracked invite can be used by many people. Each verified member needs
     # a distinct Meta event ID; reusing invite.event_id caused UNIQUE collisions.
