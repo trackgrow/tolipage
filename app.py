@@ -245,6 +245,8 @@ def page_stats(page, start_utc=None, end_utc=None):
         'registration_sent': registration_sent,
         'registration_failed': registration_failed,
         'registration_pending': registration_pending,
+        'subscribe_tracking_disabled': count_for(JoinRequestEvent, meta_status='tracking_disabled'),
+        'registration_tracking_disabled': count_for(JoinEvent, meta_status='tracking_disabled'),
         'subscribe_no_consent': count_for(JoinRequestEvent, meta_status='no_consent'),
         'subscribe_not_configured': count_for(JoinRequestEvent, meta_status='not_configured'),
         'registration_no_consent': count_for(JoinEvent, meta_status='no_consent'),
@@ -910,11 +912,11 @@ def telegram_customer_webhook(hook_key):
         if not invite:
             return {'ok': True, 'unattributed': True}
         page = db.session.get(Page, invite.page_id)
-        if not page or page.user_id != bot.user_id or not page.smart_tracking:
-            return {'ok': True, 'ignored': True, 'tracking_disabled': True}
+        if not page or page.user_id != bot.user_id:
+            return {'ok': True, 'ignored': True}
         existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
-            if existing_request.meta_status == 'failed':
+            if page.smart_tracking and existing_request.meta_status == 'failed':
                 send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
@@ -932,7 +934,11 @@ def telegram_customer_webhook(hook_key):
             if duplicate_request:
                 return {'ok': True, 'duplicate_request': True}
             raise
-        send_meta_join_request(req_event, invite)
+        if page.smart_tracking:
+            send_meta_join_request(req_event, invite)
+        else:
+            req_event.meta_status = 'tracking_disabled'
+            db.session.commit()
         return {'ok': True, 'join_request_tracked': True, 'meta_status': req_event.meta_status}
     update = payload.get('chat_member')
     if not update: return {'ok': True, 'ignored': True}
@@ -947,10 +953,10 @@ def telegram_customer_webhook(hook_key):
     invite = TelegramInvite.query.filter_by(invite_url=invite_url, telegram_bot_id=bot.id, chat_id=str(bot.channel_id)).first() if invite_url else None
     if not invite: return {'ok': True, 'unattributed': True}
     page = db.session.get(Page, invite.page_id)
-    if not page or page.user_id != bot.user_id or not page.smart_tracking: return {'ok': True, 'ignored': True, 'tracking_disabled': True}
+    if not page or page.user_id != bot.user_id: return {'ok': True, 'ignored': True}
     existing = JoinEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
     if existing:
-        if existing.meta_status == 'failed': send_meta_join(existing, invite)
+        if page.smart_tracking and existing.meta_status == 'failed': send_meta_join(existing, invite)
         return {'ok': True, 'duplicate': True}
     # A tracked invite can be used by many people. Each verified member needs
     # a distinct Meta event ID; reusing invite.event_id caused UNIQUE collisions.
@@ -974,7 +980,11 @@ def telegram_customer_webhook(hook_key):
         if duplicate_join:
             return {'ok': True, 'duplicate': True}
         raise
-    send_meta_join(event, invite)
+    if page.smart_tracking:
+        send_meta_join(event, invite)
+    else:
+        event.meta_status = 'tracking_disabled'
+        db.session.commit()
     return {'ok': True, 'verified_join': True}
 
 @app.post('/telegram/webhook')
