@@ -1,6 +1,6 @@
 import unittest
 
-from tracking_utils import page_view_already_counted, telegram_event_id, meta_external_id
+from tracking_utils import page_view_already_counted, telegram_event_id, meta_external_id, valid_meta_pixel_id
 
 
 class TrackingUtilsTests(unittest.TestCase):
@@ -21,6 +21,12 @@ class TrackingUtilsTests(unittest.TestCase):
 
     def test_empty_meta_external_id_is_empty(self):
         self.assertEqual(meta_external_id(''), '')
+
+    def test_meta_pixel_id_validation(self):
+        self.assertTrue(valid_meta_pixel_id('123456789012345'))
+        self.assertFalse(valid_meta_pixel_id(''))
+        self.assertFalse(valid_meta_pixel_id('12345abc'))
+        self.assertFalse(valid_meta_pixel_id('1234'))
 
     def test_page_view_is_counted_only_once_per_session_and_page(self):
         seen = ["7", "9"]
