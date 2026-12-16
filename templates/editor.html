@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261215-pb1">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-responsive1">
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
 <script defer src="{{ url_for('static', filename='editor.js') }}?v=20261215-pb1"></script>
@@ -223,9 +223,9 @@ document.addEventListener('DOMContentLoaded', function () {
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () { activate(tab.dataset.mobilePanel); });
   });
-  if (window.matchMedia('(max-width: 700px)').matches) activate('preview');
+  if (window.matchMedia('(max-width: 1100px)').matches) activate('preview');
   window.addEventListener('resize', function () {
-    if (!window.matchMedia('(max-width: 700px)').matches) {
+    if (!window.matchMedia('(max-width: 1100px)').matches) {
       panels.forEach(function (panel) { panel.classList.remove('mobile-panel-active'); });
     } else if (!document.querySelector('.mobile-panel-active')) activate('preview');
   });
