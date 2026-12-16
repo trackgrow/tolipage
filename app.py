@@ -841,8 +841,8 @@ def send_meta_join(event, invite):
     if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
     if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
     body = {'data': [{'event_name': 'CompleteRegistration', 'event_time': int(datetime.now(timezone.utc).timestamp()),
-        'event_id': event.event_id or secrets.token_hex(16), 'action_source': 'website',
-        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'event_id': event.event_id or secrets.token_hex(16), 'action_source': 'chat',
+        'user_data': user_data,
         'custom_data': {'content_name': 'Verified Telegram channel join', 'content_category': 'telegram_join'}}]}
     test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
     if test_code: body['test_event_code'] = test_code
@@ -871,8 +871,8 @@ def send_meta_join_request(request_event, invite):
     if invite.client_ip: user_data['client_ip_address'] = invite.client_ip
     if invite.user_agent: user_data['client_user_agent'] = invite.user_agent
     body = {'data': [{'event_name': 'Subscribe', 'event_time': int(datetime.now(timezone.utc).timestamp()),
-        'event_id': request_event.event_id, 'action_source': 'website',
-        'event_source_url': invite.event_source_url or 'https://tolipage.onrender.com/', 'user_data': user_data,
+        'event_id': request_event.event_id, 'action_source': 'chat',
+        'user_data': user_data,
         'custom_data': {'content_name': 'Telegram Join Request', 'content_category': 'telegram_join_request'}}]}
     test_code = os.environ.get('META_TEST_EVENT_CODE', '').strip()
     if test_code: body['test_event_code'] = test_code
