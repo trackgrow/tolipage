@@ -220,20 +220,9 @@
 
     <footer class="footer"><strong>{{ page.title|e }}</strong><div style="margin-top:7px">Powered by Tolipage</div></footer>
   </div>
-{% if page.smart_tracking %}
-<div id="tp-consent" hidden style="position:fixed;left:12px;right:12px;bottom:12px;max-width:620px;margin:auto;background:#111a2d;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:14px;font-size:13px;z-index:50">
-We use cookies and share visit details with Meta to measure our ads. Accept?
-<div style="margin-top:10px;display:flex;gap:8px"><button type="button" data-c="1" style="padding:9px 18px">Accept</button><button type="button" data-c="0" style="padding:9px 18px">Reject</button></div></div>
-<script>
-(function(){
-  var box=document.getElementById('tp-consent'),pid={{ pixel_id|tojson }},m=document.cookie.match(/(?:^|; )tp_consent=([01])/);
-  function pixel(){if(!pid)return;
-    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init',pid);fbq('track','PageView');}
-  if(!m)box.hidden=false;else if(m[1]==='1')pixel();
-  box.querySelectorAll('button').forEach(function(b){b.onclick=function(){document.cookie='tp_consent='+b.dataset.c+';path=/;max-age=15552000;SameSite=Lax';box.hidden=true;if(b.dataset.c==='1')pixel();};});
-})();
-</script>
-{% endif %}
+<div class="footer" style="border-top:0;padding-top:0">
+  Basic page-view and Telegram join statistics are recorded by Tolipage.
+  Meta advertising tracking is not activated on this page without visitor permission.
+</div>
 </body>
 </html>
