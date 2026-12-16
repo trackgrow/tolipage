@@ -1,0 +1,14 @@
+import hashlib
+
+
+def telegram_event_id(invite_id, telegram_user_id):
+    """Return a stable, fixed-length event ID unique to an invite/user pair."""
+    value = f"{invite_id}:{telegram_user_id}".encode("utf-8")
+    return hashlib.sha256(value).hexdigest()
+
+
+def page_view_already_counted(viewed_pages, page_id):
+    """Whether this browser session has already counted this page view."""
+    if not isinstance(viewed_pages, list):
+        return False
+    return str(page_id) in viewed_pages

@@ -1,4 +1,4 @@
-import os, re, sys, time, json, secrets, threading, hashlib
+import os, re, sys, time, json, secrets, threading
 from datetime import datetime, timezone, timedelta
 from io import BytesIO
 from urllib.parse import urlparse, urljoin
@@ -8,6 +8,8 @@ from flask import Flask, abort, flash, redirect, render_template, request, url_f
 from flask_login import LoginManager, UserMixin, current_user, login_required, login_user, logout_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
+from sqlalchemy.exc import IntegrityError
+from tracking_utils import telegram_event_id, page_view_already_counted
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -606,9 +608,15 @@ def public_page(slug):
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
 
-    if True:
+    # Count one page view per page per browser session. Refreshes and
+    # back/forward navigation in the same session should not inflate views.
+    viewed_pages = session.get('tp_viewed_pages', [])
+    page_view_key = str(page.id)
+    if not page_view_already_counted(viewed_pages, page.id):
         db.session.add(PageView(page_id=page.id, source=source))
         db.session.commit()
+        viewed_pages = (viewed_pages + [page_view_key])[-100:]
+        session['tp_viewed_pages'] = viewed_pages
 
     session['tp_attribution'] = {
         'source': source,
@@ -703,11 +711,11 @@ def telegram_connect():
                 if chat.get('type') not in ('channel', 'supergroup'): raise ValueError('This must be a Telegram channel or supergroup.')
                 new_key, new_secret = secrets.token_urlsafe(24), secrets.token_urlsafe(32)
                 hook_url = f'{base_url()}/telegram/webhook/{new_key}'
-                tg_call(token, 'setWebhook', {'url': hook_url, 'allowed_updates': ['chat_member', 'chat_join_request'], 'secret_token': new_secret, 'drop_pending_updates': True})
+                tg_call(token, 'setWebhook', {'url': hook_url, 'allowed_updates': ['chat_member', 'chat_join_request'], 'secret_token': new_secret, 'drop_pending_updates': False})
                 if bot:
                     old_token = decrypt_secret(bot.bot_token_enc)
                     if old_token and old_token != token:
-                        try: tg_call(old_token, 'deleteWebhook', {'drop_pending_updates': True})
+                        try: tg_call(old_token, 'deleteWebhook', {'drop_pending_updates': False})
                         except Exception: app.logger.warning('Old customer webhook cleanup failed')
                     bot.bot_username = me.get('username', ''); bot.bot_token_enc = encrypt_secret(token); bot.channel_id = channel_id
                     bot.channel_title = chat.get('title', ''); bot.webhook_key = new_key; bot.webhook_secret = new_secret; bot.connected = True
@@ -731,7 +739,7 @@ def telegram_disconnect():
     if bot:
         token = decrypt_secret(bot.bot_token_enc)
         if token:
-            try: tg_call(token, 'deleteWebhook', {'drop_pending_updates': True})
+            try: tg_call(token, 'deleteWebhook', {'drop_pending_updates': False})
             except Exception: app.logger.warning('Customer webhook deletion failed')
         bot.connected = False; db.session.commit()
     flash('Telegram connection disconnected.', 'success'); return redirect(url_for('telegram_connect'))
@@ -895,9 +903,20 @@ def telegram_customer_webhook(hook_key):
                 send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
-            event_id=(f'{invite.event_id or secrets.token_hex(16)}-{tg_id}')[:80],
+            event_id=telegram_event_id(invite.id, tg_id),
             meta_status='pending')
-        db.session.add(req_event); db.session.commit()
+        db.session.add(req_event)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            duplicate_request = JoinRequestEvent.query.filter_by(
+                invite_id=invite.id,
+                telegram_user_id=str(tg_id)
+            ).first()
+            if duplicate_request:
+                return {'ok': True, 'duplicate_request': True}
+            raise
         send_meta_join_request(req_event, invite)
         return {'ok': True, 'join_request_tracked': True, 'meta_status': req_event.meta_status}
     update = payload.get('chat_member')
@@ -918,9 +937,28 @@ def telegram_customer_webhook(hook_key):
     if existing:
         if existing.meta_status == 'failed': send_meta_join(existing, invite)
         return {'ok': True, 'duplicate': True}
-    event = JoinEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id, event_id=invite.event_id,
-                      meta_status='pending')
-    db.session.add(event); db.session.commit()
+    # A tracked invite can be used by many people. Each verified member needs
+    # a distinct Meta event ID; reusing invite.event_id caused UNIQUE collisions.
+    verified_event_id = telegram_event_id(invite.id, tg_id)
+    event = JoinEvent(
+        page_id=invite.page_id,
+        telegram_user_id=str(tg_id),
+        invite_id=invite.id,
+        event_id=verified_event_id,
+        meta_status='pending'
+    )
+    db.session.add(event)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        duplicate_join = JoinEvent.query.filter_by(
+            invite_id=invite.id,
+            telegram_user_id=str(tg_id)
+        ).first()
+        if duplicate_join:
+            return {'ok': True, 'duplicate': True}
+        raise
     send_meta_join(event, invite)
     return {'ok': True, 'verified_join': True}
 
