@@ -38,3 +38,27 @@ document.addEventListener('DOMContentLoaded',function(){
    all('.pb-selected-text').forEach(x=>x.classList.remove('pb-selected-text'));target.classList.add('pb-selected-text');
  });
 });
+
+// Top toolbar actions and Smart Tracking dialog
+ document.addEventListener('DOMContentLoaded',function(){
+   const root=document.querySelector('.visual-builder');if(!root)return;
+   const modal=root.querySelector('#pb-tracking-modal');
+   const open=()=>{if(modal){modal.hidden=false;const close=modal.querySelector('[data-close-tracking]');if(close)close.focus();}};
+   const shut=()=>{if(modal)modal.hidden=true;};
+   root.querySelectorAll('[data-open-tracking]').forEach(b=>b.addEventListener('click',open));
+   root.querySelectorAll('[data-close-tracking]').forEach(b=>b.addEventListener('click',shut));
+   if(modal)modal.addEventListener('click',e=>{if(e.target===modal)shut();});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!modal.hidden)shut();});
+   root.querySelectorAll('[data-open-page-settings]').forEach(b=>b.addEventListener('click',()=>{
+     const panel=root.querySelector('.vb-right');if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+     const tab=root.querySelector('[data-inspector-tab="content"]');if(tab)tab.click();
+   }));
+   root.querySelectorAll('[data-open-preview]').forEach(b=>b.addEventListener('click',()=>{
+     const tab=root.querySelector('[data-mobile-panel="preview"]');if(tab)tab.click();
+     const canvas=root.querySelector('#live-preview');if(canvas)canvas.scrollIntoView({behavior:'smooth',block:'center'});
+   }));
+   root.querySelectorAll('[data-editor-history]').forEach(b=>b.addEventListener('click',()=>{
+     const panel=root.querySelector('.vb-left');if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+     window.alert('History panel is not available yet. Use the Undo and Redo controls above the canvas for browser navigation.');
+   }));
+ });
