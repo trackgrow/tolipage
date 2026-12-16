@@ -37,8 +37,25 @@ document.addEventListener('DOMContentLoaded', () => {
   let selected = sections.length ? 0 : -1;
   let saving = false;
 
+  const hist = [];
+  let hi = -1, dirty = false;
+  function step(d) {
+    if (!hist[hi + d]) return;
+    hi += d;
+    sections = JSON.parse(hist[hi]);
+    selected = Math.min(selected, sections.length - 1);
+    render();
+  }
+  $('[data-editor-undo]')?.addEventListener('click', () => step(-1));
+  $('[data-editor-redo]')?.addEventListener('click', () => step(1));
+  form.addEventListener('input', () => { dirty = true; });
+  $$('.tp-smart-button').forEach(b => b.addEventListener('click', e => {
+    if ((dirty || hi > 0) && !confirm('Unsaved changes will be lost. Continue?')) e.preventDefault();
+  }));
+
   function syncHidden() {
     hidden.value = JSON.stringify(sections);
+    if (hist[hi] !== hidden.value) { hist.splice(++hi); hist.push(hidden.value); }
     const count = $('#section-count');
     if (count) count.textContent = `${sections.length}/20`;
   }
@@ -491,12 +508,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitter = event.submitter;
     const isPublish = submitter?.classList.contains('vb-publish');
 
-    $$('.vb-save, .vb-publish', form).forEach(button => {
+    setTimeout(() => $$('.vb-save, .vb-publish', form).forEach(button => {
       button.disabled = true;
-      if (button === submitter) {
-        button.textContent = isPublish ? 'Publishing...' : 'Saving...';
-      }
-    });
+      if (button === submitter) button.textContent = isPublish ? 'Publishing...' : 'Saving...';
+    }), 0);
 
     const status = $('.vb-status');
     if (status) status.textContent = isPublish ? 'Publishing...' : 'Saving...';

@@ -27,9 +27,6 @@ document.addEventListener('DOMContentLoaded',function(){
  const outline= root.querySelector('[data-editor-outlines]');
  if(outline)outline.addEventListener('click',()=>{const c=document.getElementById('live-preview');if(!c)return;const on=c.classList.toggle('pb-outlines');outline.setAttribute('aria-pressed',on?'true':'false');});
  // Keep undo/redo buttons honest: use browser form history only when supported by native controls.
- const undo=root.querySelector('[data-editor-undo]'),redo=root.querySelector('[data-editor-redo]');
- if(undo)undo.addEventListener('click',()=>{if(window.history.length>1)window.history.back();});
- if(redo)redo.addEventListener('click',()=>window.history.forward());
  // Selecting visible text opens Content inspector; existing editor.js continues to own saving/editing.
  const preview=document.getElementById('live-preview');
  if(preview)preview.addEventListener('click',e=>{
