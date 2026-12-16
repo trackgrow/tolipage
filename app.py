@@ -749,6 +749,47 @@ def telegram_connect():
     return render_template('telegram_connect.html', bot=bot, meta_configured=bool(current_user.meta_access_token_enc),
                            pixel_configured=bool(current_user.meta_pixel_id), meta_pixel_id=current_user.meta_pixel_id or '')
 
+@app.post('/meta/test-connection')
+@login_required
+def meta_test_connection():
+    pixel_id = (current_user.meta_pixel_id or '').strip()
+    access_token = decrypt_secret(current_user.meta_access_token_enc)
+    if not re.fullmatch(r'\d{5,30}', pixel_id):
+        flash('Meta connection test failed: enter a valid Pixel ID first.', 'error')
+        return redirect(url_for('telegram_connect'))
+    if not access_token:
+        flash('Meta connection test failed: save a CAPI access token first.', 'error')
+        return redirect(url_for('telegram_connect'))
+
+    version = os.environ.get('META_API_VERSION', 'v25.0').strip()
+    endpoint = f'https://graph.facebook.com/{version}/{pixel_id}'
+    try:
+        response = requests.get(
+            endpoint,
+            params={'fields': 'id,name', 'access_token': access_token},
+            timeout=15
+        )
+        try:
+            result = response.json()
+        except ValueError:
+            result = {}
+        returned_id = str(result.get('id') or '') if isinstance(result, dict) else ''
+        if response.ok and returned_id == pixel_id and not result.get('error'):
+            pixel_name = str(result.get('name') or '').strip()
+            suffix = f' ({pixel_name})' if pixel_name else ''
+            flash(f'Meta connection verified successfully for Pixel {pixel_id}{suffix}.', 'success')
+        else:
+            error = result.get('error') if isinstance(result, dict) else None
+            message = error.get('message') if isinstance(error, dict) else ''
+            if not message:
+                message = f'Meta returned HTTP {response.status_code}. Check the Pixel ID and token permissions.'
+            flash(f'Meta connection failed: {str(message)[:350]}', 'error')
+    except requests.RequestException:
+        app.logger.warning('Meta connection test failed due to a network error for user %s', current_user.id)
+        flash('Meta connection test failed: could not reach Meta. Please try again.', 'error')
+    return redirect(url_for('telegram_connect'))
+
+
 @app.post('/telegram/disconnect')
 @login_required
 def telegram_disconnect():
