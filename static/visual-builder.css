@@ -883,3 +883,60 @@ body:has(.visual-builder) > .footer {
   .visual-builder .vb-workspace > [data-editor-panel] { display: flex; }
   .visual-builder .vb-canvas-area { display: block; }
 }
+
+
+/* Mobile and desktop use the SAME three-panel editor. On narrow screens the
+   workspace stays desktop-shaped and can be panned horizontally; no panel tabs. */
+.visual-builder { overflow-x: auto !important; }
+.visual-builder .vb-mobile-tabs { display: none !important; }
+@media (max-width: 1100px) {
+  .visual-builder .vb-topbar {
+    width: 850px !important; min-width: 850px !important;
+    height: 66px !important; min-height: 66px !important;
+    padding: 0 14px !important; flex-wrap: nowrap !important;
+    gap: 10px !important; overflow: visible !important;
+  }
+  .visual-builder .vb-back { flex: 0 0 auto !important; white-space: nowrap; }
+  .visual-builder .vb-brand { flex: 0 0 145px !important; min-width: 145px !important; }
+  .visual-builder .pb-top-tools {
+    order: initial !important; flex: 0 0 auto !important; width: auto !important;
+    display: flex !important; flex-wrap: nowrap !important; overflow: visible !important;
+    gap: 5px !important; margin: 0 !important; padding: 0 !important;
+  }
+  .visual-builder .vb-top-actions {
+    order: initial !important; flex: 0 0 auto !important; width: auto !important;
+    display: flex !important; flex-wrap: nowrap !important; overflow: visible !important;
+    gap: 6px !important; padding: 0 !important; margin-left: auto !important;
+  }
+  .visual-builder .vb-top-actions > * { flex: 0 0 auto !important; }
+  .visual-builder .vb-workspace {
+    display: grid !important; width: 850px !important; min-width: 850px !important;
+    grid-template-columns: 150px minmax(420px, 1fr) 250px !important;
+    align-items: stretch !important; overflow: visible !important;
+    min-height: calc(100vh - 66px) !important;
+  }
+  .visual-builder .vb-workspace > [data-editor-panel] {
+    display: flex !important; width: auto !important; min-width: 0 !important;
+    max-height: calc(100vh - 66px) !important; overflow: hidden !important;
+    border-left: initial !important; border-right: initial !important;
+  }
+  .visual-builder .vb-left {
+    grid-column: 1 !important; grid-row: 1 !important; padding: 12px 8px !important;
+    overflow-y: auto !important;
+  }
+  .visual-builder .vb-canvas-area {
+    grid-column: 2 !important; grid-row: 1 !important; display: block !important;
+    padding: 12px 8px !important; min-width: 0 !important;
+  }
+  .visual-builder .vb-right {
+    grid-column: 3 !important; grid-row: 1 !important; display: flex !important;
+    padding: 12px 9px !important; overflow: hidden !important;
+  }
+  .visual-builder .vb-inspector-scroll {
+    min-height: 0 !important; max-height: none !important;
+    overflow-y: auto !important; overscroll-behavior: contain;
+  }
+  .visual-builder .vb-canvas-wrap { width: 100% !important; max-width: 100% !important; }
+  .visual-builder .vb-canvas { width: 100% !important; max-width: 100% !important; }
+  .visual-builder .pb-modal-card { width: min(520px, calc(100vw - 28px)); }
+}
