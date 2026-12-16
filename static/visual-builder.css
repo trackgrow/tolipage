@@ -1212,3 +1212,55 @@ body:has(.visual-builder) > .footer {
   .visual-builder .vb-canvas.mobile-mode .vb-hero { min-height: 190px !important; padding: 10px 9px !important; }
   .visual-builder .vb-canvas.mobile-mode .vb-hero h1 { font-size: 20px !important; }
 }
+
+/* PERMANENT MOBILE CANVAS VISIBILITY OVERRIDE
+   The legacy mobile-tab selector hides all [data-editor-panel] elements.
+   This higher-specificity rule deliberately keeps the preview panel visible
+   at all times; only the left and right editing drawers slide over the page. */
+@media (max-width: 700px) {
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: sticky !important;
+    top: 58px !important;
+    order: 1 !important;
+    z-index: 50 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] .vb-canvas-wrap {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    height: min(38dvh, 330px) !important;
+    min-height: 190px !important;
+    max-height: 330px !important;
+    overflow: auto !important;
+  }
+
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] #live-preview {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    min-height: 240px !important;
+  }
+}
+
+/* Avoid collapsing the preview on short mobile browser viewports. */
+@media (max-width: 700px) and (max-height: 600px) {
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] .vb-canvas-wrap {
+    height: min(34dvh, 250px) !important;
+    min-height: 180px !important;
+    max-height: 250px !important;
+  }
+}
