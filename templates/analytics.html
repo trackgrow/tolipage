@@ -7,12 +7,22 @@
 @media(max-width:900px){.tp-analytics .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-analytics .content-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.tp-analytics{padding:0 12px;margin-top:18px}.tp-analytics .hero{align-items:stretch}.tp-analytics .filter{width:100%}.tp-analytics .filter label{width:100%}.tp-analytics .filter select{flex:1;min-width:0}.tp-analytics .panel{padding:16px}.tp-analytics .stat{padding:15px}.tp-analytics .page-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tp-analytics .page-name{grid-column:1/-1}.tp-analytics .metric strong{font-size:13px}}
 </style>
-{% set ns = namespace(views=0, clicks=0, requests=0, joins=0) %}
+{% set ns = namespace(views=0, clicks=0, requests=0, joins=0, sub_sent=0, sub_failed=0, sub_pending=0, sub_no_consent=0, sub_not_configured=0, reg_sent=0, reg_failed=0, reg_pending=0, reg_no_consent=0, reg_not_configured=0) %}
 {% for row in rows %}
   {% set ns.views = ns.views + row.views %}
   {% set ns.clicks = ns.clicks + row.clicks %}
   {% set ns.requests = ns.requests + row.join_requests %}
   {% set ns.joins = ns.joins + row.joins %}
+  {% set ns.sub_sent = ns.sub_sent + row.subscribe_sent %}
+  {% set ns.sub_failed = ns.sub_failed + row.subscribe_failed %}
+  {% set ns.sub_pending = ns.sub_pending + row.subscribe_pending %}
+  {% set ns.sub_no_consent = ns.sub_no_consent + row.subscribe_no_consent %}
+  {% set ns.sub_not_configured = ns.sub_not_configured + row.subscribe_not_configured %}
+  {% set ns.reg_sent = ns.reg_sent + row.registration_sent %}
+  {% set ns.reg_failed = ns.reg_failed + row.registration_failed %}
+  {% set ns.reg_pending = ns.reg_pending + row.registration_pending %}
+  {% set ns.reg_no_consent = ns.reg_no_consent + row.registration_no_consent %}
+  {% set ns.reg_not_configured = ns.reg_not_configured + row.registration_not_configured %}
 {% endfor %}
 {% set click_rate = (ns.clicks / ns.views * 100) if ns.views else 0 %}
 {% set request_rate = (ns.requests / ns.views * 100) if ns.views else 0 %}
@@ -39,6 +49,17 @@
     <article class="stat"><div class="stat-label">Button clicks</div><div class="stat-value">{{ '{:,}'.format(ns.clicks) }}</div><div class="stat-hint">{{ '%.1f'|format(click_rate) }}% click-through from views</div></article>
     <article class="stat"><div class="stat-label">Join requests</div><div class="stat-value">{{ '{:,}'.format(ns.requests) }}</div><div class="stat-hint">Telegram requests received</div></article>
     <article class="stat"><div class="stat-label">Verified joins</div><div class="stat-value accent">{{ '{:,}'.format(ns.joins) }}</div><div class="stat-hint">{{ '%.1f'|format(join_rate) }}% view-to-verified-join rate</div></article>
+  </section>
+
+  <section class="panel" style="margin:0 0 15px">
+    <div class="section-head">
+      <div><h2>Meta Conversions API delivery</h2><p class="panel-sub">Actual server-side event status recorded by Tolipage for this reporting period.</p></div>
+    </div>
+    <div class="page-row" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px">
+      <div class="metric"><small>Subscribe · Join requests</small><strong class="accent">{{ ns.sub_sent }} sent</strong><div class="note">{{ ns.sub_failed }} failed · {{ ns.sub_pending }} pending</div><div class="note">{{ ns.sub_no_consent }} no consent · {{ ns.sub_not_configured }} not configured</div></div>
+      <div class="metric"><small>CompleteRegistration · Verified joins</small><strong class="accent">{{ ns.reg_sent }} sent</strong><div class="note">{{ ns.reg_failed }} failed · {{ ns.reg_pending }} pending</div><div class="note">{{ ns.reg_no_consent }} no consent · {{ ns.reg_not_configured }} not configured</div></div>
+    </div>
+    <p class="note">“Sent” means Meta's API returned events_received greater than zero. “No consent” means the visitor did not accept tracking. “Not configured” means a valid Pixel ID or CAPI token was unavailable when the event was processed. Failed events include a Meta API rejection or delivery error.</p>
   </section>
 
   <section class="content-grid">
