@@ -793,7 +793,7 @@ def telegram_join(slug):
         )
 
         # Ad identifiers are stored only after the visitor accepts tracking.
-        consented = bool(page.smart_tracking and request.cookies.get('tp_consent') == '1')
+        consented = bool(page.smart_tracking and (request.args.get('meta_consent') == '1' or request.cookies.get('tp_consent') == '1'))
         attr = session.get('tp_attribution', {})
         fbc = fbp = ip = agent = ''
         if consented:

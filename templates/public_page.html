@@ -12,7 +12,7 @@
   {% set template = page.template|default('telegram')|lower %}
   {% set is_telegram = template == 'telegram' %}
   {% set tracked_telegram_cta = telegram_connected and (is_telegram or not page.button_url) %}
-  {% set cta_url = url_for('telegram_join', slug=page.slug) if tracked_telegram_cta else (url_for('page_click', slug=page.slug) if page.button_url else '#') %}
+  {% set cta_url = (url_for('telegram_join', slug=page.slug, meta_consent='1') if page.smart_tracking else url_for('telegram_join', slug=page.slug)) if tracked_telegram_cta else (url_for('page_click', slug=page.slug) if page.button_url else '#') %}
   {% set headline = page.headline|default(page.title) %}
   {% set button_text = page.button_text|default('Continue') %}
 
@@ -189,7 +189,8 @@
         <h1><span class="gradient">{{ headline|e }}</span></h1>
         {% if page.description %}<p class="desc">{{ page.description|e }}</p>{% endif %}
         {% if page.button_text or template != 'blank' %}
-          <a class="cta" href="{{ cta_url|e }}" {% if not tracked_telegram_cta %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ button_text|e }} <span class="cta-arrow">→</span></a>
+          <a class="cta" href="{{ cta_url|e }}" {% if not tracked_telegram_cta %}target="_blank" rel="noopener noreferrer"{% endif %}>{% if tracked_telegram_cta and page.smart_tracking %}Accept &amp; Join Telegram{% else %}{{ button_text|e }}{% endif %} <span class="cta-arrow">→</span></a>
+          {% if tracked_telegram_cta and page.smart_tracking %}<div class="trust" style="max-width:560px;margin:12px auto 0;line-height:1.6">By tapping “Accept &amp; Join Telegram”, you agree that the page owner may share necessary ad-measurement data with Meta to measure this campaign. <a href="{{ url_for('telegram_join', slug=page.slug)|e }}" style="display:inline-block;margin-top:7px;text-decoration:underline;color:#c4b5fd">Join without ad measurement</a></div>{% endif %}
         {% endif %}
 
         {% if template == 'telegram' %}
@@ -223,64 +224,9 @@
     <div style="margin-top:7px">Powered by Tolipage</div>
     <div style="max-width:620px;margin:14px auto 0;line-height:1.7">
       Basic page-view and Telegram join statistics are recorded by Tolipage.
-      {% if pixel_id %}
-      <div style="margin-top:9px">
-        Optional Meta ad measurement helps the page owner understand advertising results.
-        <button type="button" id="tp-allow-measurement" style="display:inline-block;margin:8px 5px 0;padding:8px 13px;border:1px solid rgba(148,163,184,.35);border-radius:9px;background:rgba(109,93,252,.16);color:#e2e8f0;font:inherit;font-size:12px;font-weight:700;cursor:pointer">
-          Allow ad measurement
-        </button>
-        <span id="tp-measurement-status" aria-live="polite" style="display:block;margin-top:4px;font-size:11px"></span>
-      </div>
-      {% endif %}
-      <div style="margin-top:7px">Your choice is optional and does not affect access to the Telegram page.</div>
+      {% if pixel_id %}Meta ad measurement is requested only when you tap “Accept &amp; Join Telegram” above.{% else %}Meta ad measurement is not enabled on this page.{% endif %}
     </div>
   </footer>
   </div>
-  {% if pixel_id %}
-  <script>
-  (function () {
-    var button = document.getElementById('tp-allow-measurement');
-    var status = document.getElementById('tp-measurement-status');
-    if (!button) return;
-
-    function hasConsent() {
-      return document.cookie.split(';').some(function (item) {
-        return item.trim() === 'tp_consent=1';
-      });
-    }
-
-    function loadPixel() {
-      if (window.fbq) {
-        window.fbq('track', 'PageView');
-        return;
-      }
-      !function(f,b,e,v,n,t,s) {
-        if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-        n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
-        s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
-      }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-      window.fbq('init', {{ pixel_id|tojson }});
-      window.fbq('track', 'PageView');
-    }
-
-    if (hasConsent()) {
-      button.disabled = true;
-      button.textContent = 'Ad measurement enabled';
-      status.textContent = 'Your choice is saved on this browser.';
-      loadPixel();
-    }
-
-    button.addEventListener('click', function () {
-      document.cookie = 'tp_consent=1; path=/; max-age=15552000; SameSite=Lax; Secure';
-      button.disabled = true;
-      button.textContent = 'Ad measurement enabled';
-      status.textContent = 'Thank you. Your choice is saved on this browser.';
-      loadPixel();
-    });
-  })();
-  </script>
-  {% endif %}
 </body>
 </html>
