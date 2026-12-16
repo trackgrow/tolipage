@@ -1800,3 +1800,12 @@ body:has(.visual-builder) > .footer {
 .visual-builder .vb-workspace>.vb-canvas-area.mobile-canvas-compact .vb-canvas-wrap{height:27dvh!important;min-height:190px!important}
 .visual-builder .vb-canvas.mobile-mode{width:100%!important;max-width:390px!important}
 }
+
+
+/* Profile image crop controls */
+.visual-builder .tp-image-zoom-actions{display:flex;align-items:center;gap:10px;margin-top:7px}
+.visual-builder .tp-image-zoom-actions input[type=range]{flex:1;min-width:0}
+.visual-builder .tp-image-zoom-actions button{width:38px;height:38px;flex:0 0 38px;border:1px solid #4a4d70;border-radius:10px;background:#242442;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.visual-builder .tp-image-zoom-actions button:active{transform:scale(.96)}
+.visual-builder .tp-image-drag-help{display:block;margin-top:7px;color:#9baac3;font-size:11px;line-height:1.5}
+.visual-builder #hero-image-wrap{touch-action:none;cursor:grab}
