@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-mobile-stable">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-complete-editor">
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
-<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-mobile-stable"></script>
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-complete-editor"></script>
 <script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261215"></script>
 <script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261214a"></script>
-<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-mobile-stable"></script>
+<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-complete-editor"></script>
 {% endblock %}
 
 {% block content %}
@@ -39,13 +39,8 @@
         <p class="pb-modal-footnote">Meta Pixel fires only while Smart Tracking is enabled for this page. No consent popup is used.</p>
       </section>
     </div>
-    <nav class="vb-mobile-tabs" aria-label="Editor panels">
-      <button type="button" class="active" data-mobile-panel="preview">Preview</button>
-      <button type="button" data-mobile-panel="sections">Sections</button>
-      <button type="button" data-mobile-panel="properties">Properties</button>
-    </nav>
-    <div class="vb-workspace">
-      <aside class="vb-left" data-editor-panel="sections">
+<div class="vb-workspace">
+      <aside class="vb-left" data-editor-panel="sections"><button type="button" class="tp-mobile-panel-close" data-mobile-close aria-label="Close panel">×</button>
         <div class="pb-builder-heading"><strong>Build your page</strong><p>Drag an element onto the canvas. Click it to edit.</p></div>
         <div class="pb-left-tabs" role="tablist" aria-label="Builder panels">
           <button type="button" class="active" data-builder-tab="build">Build</button>
@@ -108,7 +103,7 @@
         </div></div>
         <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
       </main>
-      <aside class="vb-right" data-editor-panel="properties">
+      <aside class="vb-right" data-editor-panel="properties"><button type="button" class="tp-mobile-panel-close" data-mobile-close aria-label="Close panel">×</button>
         <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Choose an element. Click text, an image or a button on your page. Its settings will appear here.</p></div>
         <div class="pb-inspector-tabs" role="tablist"><button type="button" class="active" data-inspector-tab="content">Content</button><button type="button" data-inspector-tab="style">Style</button><button type="button" data-inspector-tab="advanced">Advanced</button></div>
         <div class="vb-inspector-scroll">
@@ -202,72 +197,14 @@
         <div class="vb-delete-page"><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small><button type="button" onclick="document.getElementById('delete-page-form').requestSubmit()">Delete page</button></div>
       </aside>
     </div>
+    <nav class="tp-mobile-dock" aria-label="Mobile editor tools">
+      <button type="button" data-mobile-open="build"><span>＋</span><small>Add</small></button>
+      <button type="button" data-mobile-open="layers"><span>☷</span><small>Layers</small></button>
+      <button type="button" data-mobile-open="properties"><span>✎</span><small>Edit</small></button>
+      <button type="button" data-mobile-open="preview" class="is-current"><span>▣</span><small>Preview</small></button>
+    </nav>
   </form>
   <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  const root = document.querySelector('.visual-builder');
-  if (!root) return;
-  const tabs = Array.from(root.querySelectorAll('[data-mobile-panel]'));
-  const canvasPanel = root.querySelector('[data-editor-panel="preview"]');
-  const leftPanel = root.querySelector('[data-editor-panel="sections"]');
-  const rightPanel = root.querySelector('[data-editor-panel="properties"]');
-  const isMobile = () => window.matchMedia('(max-width: 700px)').matches;
-
-  function activate(name) {
-    tabs.forEach(tab => {
-      const active = tab.dataset.mobilePanel === name;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    if (canvasPanel) {
-      canvasPanel.classList.add('mobile-panel-active');
-      canvasPanel.style.removeProperty('display');
-    }
-    if (leftPanel) leftPanel.classList.toggle('mobile-panel-active', isMobile() && name === 'sections');
-    if (rightPanel) rightPanel.classList.toggle('mobile-panel-active', isMobile() && name === 'properties');
-    if (!isMobile()) {
-      if (leftPanel) leftPanel.classList.remove('mobile-panel-active');
-      if (rightPanel) rightPanel.classList.remove('mobile-panel-active');
-    }
-  }
-
-  tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.mobilePanel)));
-  if (isMobile()) activate('preview');
-  else activate('preview');
-
-  // Tapping a real page element opens its properties while keeping the canvas visible.
-  const preview = root.querySelector('#live-preview');
-  if (preview) preview.addEventListener('click', event => {
-    if (!isMobile()) return;
-    const target = event.target.closest('[data-live], h1, h2, h3, p, img, button, a, .vb-preview-cta');
-    if (!target || target === preview) return;
-    activate('properties');
-    const contentTab = root.querySelector('[data-inspector-tab="content"]');
-    if (contentTab) contentTab.click();
-  });
-
-  // Page settings should open the inspector drawer on phones, not scroll it off-screen.
-  root.querySelectorAll('[data-open-page-settings]').forEach(button => button.addEventListener('click', () => {
-    if (isMobile()) activate('properties');
-  }));
-  root.querySelectorAll('[data-open-preview]').forEach(button => button.addEventListener('click', () => {
-    if (isMobile()) activate('preview');
-    const canvas = root.querySelector('#live-preview');
-    if (canvas) canvas.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-  }));
-
-  window.addEventListener('resize', () => {
-    if (!isMobile()) {
-      if (leftPanel) leftPanel.classList.remove('mobile-panel-active');
-      if (rightPanel) rightPanel.classList.remove('mobile-panel-active');
-      if (canvasPanel) canvasPanel.classList.remove('mobile-panel-active');
-    } else if (!tabs.some(tab => tab.classList.contains('active'))) {
-      activate('preview');
-    }
-  });
-});
-</script>
 </section>
 {% endblock %}
