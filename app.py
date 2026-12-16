@@ -9,6 +9,7 @@ from flask_login import LoginManager, UserMixin, current_user, login_required, l
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy.exc import IntegrityError
+from tracking_utils import telegram_event_id, page_view_already_counted
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -611,7 +612,7 @@ def public_page(slug):
     # back/forward navigation in the same session should not inflate views.
     viewed_pages = session.get('tp_viewed_pages', [])
     page_view_key = str(page.id)
-    if page_view_key not in viewed_pages:
+    if not page_view_already_counted(viewed_pages, page.id):
         db.session.add(PageView(page_id=page.id, source=source))
         db.session.commit()
         viewed_pages = (viewed_pages + [page_view_key])[-100:]
@@ -902,7 +903,7 @@ def telegram_customer_webhook(hook_key):
                 send_meta_join_request(existing_request, invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
-            event_id=hashlib.sha256(f'{invite.id}:{tg_id}'.encode('utf-8')).hexdigest(),
+            event_id=telegram_event_id(invite.id, tg_id),
             meta_status='pending')
         db.session.add(req_event)
         try:
