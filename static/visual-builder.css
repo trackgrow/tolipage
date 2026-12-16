@@ -1793,3 +1793,10 @@ body:has(.visual-builder) > .footer {
   .visual-builder .pb-modal-card{width:min(94vw,520px)!important;max-height:88dvh!important;overflow:auto!important;padding:20px!important}
 }
 @media(min-width:701px){.visual-builder .tp-mobile-dock,.visual-builder .tp-mobile-panel-close{display:none!important}}
+
+/* taller phone preview */
+@media(max-width:700px){
+.visual-builder .vb-workspace>.vb-canvas-area .vb-canvas-wrap{height:calc(100dvh - 330px)!important;min-height:380px!important;max-height:none!important}
+.visual-builder .vb-workspace>.vb-canvas-area.mobile-canvas-compact .vb-canvas-wrap{height:27dvh!important;min-height:190px!important}
+.visual-builder .vb-canvas.mobile-mode{width:100%!important;max-width:390px!important}
+}

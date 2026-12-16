@@ -469,3 +469,25 @@ td small {
         padding: 16px !important;
     }
 }
+
+/* dark theme: analytics + telegram settings */
+body:has(.tp-analytics),body:has(.tg-page){background:#0b1020!important}
+body:has(.tp-analytics) .topbar,body:has(.tg-page) .topbar{background:#111a2d!important;border-bottom:1px solid #293750!important}
+body:has(.tp-analytics) .topbar :is(.brand,.nav-links a:not(.nav-cta),.nav-logout),body:has(.tg-page) .topbar :is(.brand,.nav-links a:not(.nav-cta),.nav-logout){color:#e8edf8!important}
+body:has(.tp-analytics) .footer,body:has(.tg-page) .footer{background:#0b1020!important;color:#94a3bd!important;border-top:1px solid #293750!important}
+body:has(.tp-analytics) .footer .brand,body:has(.tg-page) .footer .brand{color:#e8edf8!important}
+/* page list as cards on phones */
+@media(max-width:700px){
+.table-wrap.tp-cards{overflow:visible;border:0!important;background:none!important}
+.tp-cards table,.tp-cards tbody{display:block;width:100%;min-width:0!important;background:none!important}
+.tp-cards thead{display:none}
+.tp-cards tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #293750;border-radius:14px;background:#111a2d;margin-bottom:12px;padding:8px}
+.tp-cards td{display:block;border:0!important;padding:8px!important;color:#e8edf8;overflow-wrap:anywhere}
+.tp-cards td:first-child,.tp-cards td:last-child{grid-column:1/-1}
+.tp-cards td:nth-child(n+2):nth-child(-n+6)::before{display:block;font-size:10px;font-weight:800;color:#94a3bd;margin-bottom:3px}
+.tp-cards td:nth-child(2)::before{content:"STATUS"}
+.tp-cards td:nth-child(3)::before{content:"VIEWS"}
+.tp-cards td:nth-child(4)::before{content:"CLICKS"}
+.tp-cards td:nth-child(5)::before{content:"REQUESTS"}
+.tp-cards td:nth-child(6)::before{content:"VERIFIED JOINS"}
+}
