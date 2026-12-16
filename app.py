@@ -11,6 +11,7 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import Index, text
 from sqlalchemy.exc import IntegrityError
 from tracking_utils import telegram_event_id, page_view_already_counted, meta_external_id, valid_meta_pixel_id
+from upload_utils import valid_image_signature, resolve_image_content_type
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -475,7 +476,7 @@ def upload_page_image(slug):
     if not uploaded or not uploaded.filename:
         return jsonify(error='Choose an image first.'), 400
 
-    content_type = (uploaded.mimetype or '').lower()
+    content_type = resolve_image_content_type(uploaded.filename, uploaded.mimetype)
 
     if content_type not in {
         'image/jpeg', 'image/png', 'image/webp', 'image/gif'
@@ -486,6 +487,9 @@ def upload_page_image(slug):
 
     if not data or len(data) > 3 * 1024 * 1024:
         return jsonify(error='Image must be smaller than 3 MB.'), 400
+
+    if not valid_image_signature(data, content_type):
+        return jsonify(error='The file content does not match a supported image format.'), 400
 
     asset = UploadedAsset(
         page_id=page.id,

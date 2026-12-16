@@ -38,5 +38,54 @@ class TrackingUtilsTests(unittest.TestCase):
         self.assertFalse(page_view_already_counted("7", 7))
 
 
+class ImageUploadSignatureTests(unittest.TestCase):
+    def test_accepts_jpeg_signature(self):
+        from upload_utils import valid_image_signature
+        self.assertTrue(valid_image_signature(b"\xff\xd8\xff\xe0rest", "image/jpeg"))
+
+    def test_accepts_png_signature(self):
+        from upload_utils import valid_image_signature
+        self.assertTrue(valid_image_signature(b"\x89PNG\r\n\x1a\nrest", "image/png"))
+
+    def test_accepts_gif_signatures(self):
+        from upload_utils import valid_image_signature
+        self.assertTrue(valid_image_signature(b"GIF87arest", "image/gif"))
+        self.assertTrue(valid_image_signature(b"GIF89arest", "image/gif"))
+
+    def test_accepts_webp_signature(self):
+        from upload_utils import valid_image_signature
+        self.assertTrue(valid_image_signature(b"RIFF1234WEBPrest", "image/webp"))
+
+    def test_rejects_mismatched_or_unknown_content(self):
+        from upload_utils import valid_image_signature
+        self.assertFalse(valid_image_signature(b"<html>not an image</html>", "image/png"))
+        self.assertFalse(valid_image_signature(b"\x89PNG\r\n\x1a\n", "image/jpeg"))
+        self.assertFalse(valid_image_signature(b"anything", "image/svg+xml"))
+        self.assertFalse(valid_image_signature(b"", "image/png"))
+
+
+
+class ImageUploadMimeResolutionTests(unittest.TestCase):
+    def test_resolves_android_jpeg_with_empty_mime(self):
+        from upload_utils import resolve_image_content_type
+        self.assertEqual(resolve_image_content_type("photo.jpg", ""), "image/jpeg")
+
+    def test_resolves_generic_octet_stream_by_extension(self):
+        from upload_utils import resolve_image_content_type
+        self.assertEqual(resolve_image_content_type("photo.webp", "application/octet-stream"), "image/webp")
+
+    def test_accepts_declared_supported_mime(self):
+        from upload_utils import resolve_image_content_type
+        self.assertEqual(resolve_image_content_type("photo.bin", "image/png"), "image/png")
+
+    def test_rejects_explicit_unsupported_mime_even_with_image_extension(self):
+        from upload_utils import resolve_image_content_type
+        self.assertIsNone(resolve_image_content_type("photo.jpg", "image/svg+xml"))
+
+    def test_rejects_unknown_extension_when_mime_is_missing(self):
+        from upload_utils import resolve_image_content_type
+        self.assertIsNone(resolve_image_content_type("photo.bin", ""))
+
+
 if __name__ == "__main__":
     unittest.main()
