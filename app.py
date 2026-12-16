@@ -754,41 +754,51 @@ def telegram_connect():
 def meta_test_connection():
     pixel_id = (current_user.meta_pixel_id or '').strip()
     access_token = decrypt_secret(current_user.meta_access_token_enc)
-    if not re.fullmatch(r'\d{5,30}', pixel_id):
-        flash('Meta connection test failed: enter a valid Pixel ID first.', 'error')
+    test_code = (request.form.get('test_event_code') or '').strip()
+    if not re.fullmatch(r'\\d{5,30}', pixel_id):
+        flash('Meta test failed: enter a valid Pixel ID first.', 'error')
         return redirect(url_for('telegram_connect'))
     if not access_token:
-        flash('Meta connection test failed: save a CAPI access token first.', 'error')
+        flash('Meta test failed: save a CAPI access token first.', 'error')
+        return redirect(url_for('telegram_connect'))
+    if not re.fullmatch(r'[A-Za-z0-9_-]{3,100}', test_code):
+        flash('Meta test failed: enter the Test Event Code shown in Events Manager → Test Events.', 'error')
         return redirect(url_for('telegram_connect'))
 
     version = os.environ.get('META_API_VERSION', 'v25.0').strip()
-    endpoint = f'https://graph.facebook.com/{version}/{pixel_id}'
+    endpoint = f'https://graph.facebook.com/{version}/{pixel_id}/events'
+    # A CAPI token may be write-only. Verify it by sending a harmless,
+    # clearly-labelled test event to Meta Test Events, not by reading the Pixel.
+    test_external_id = hashlib.sha256(
+        f'tolipage-test-connection:{current_user.id}'.encode('utf-8')
+    ).hexdigest()
+    body = {
+        'data': [{
+            'event_name': 'TestConnection',
+            'event_time': int(datetime.now(timezone.utc).timestamp()),
+            'event_id': f'tolipage-test-{secrets.token_hex(12)}',
+            'action_source': 'website',
+            'user_data': {'external_id': [test_external_id]},
+            'custom_data': {'content_name': 'Tolipage Meta CAPI connection test'}
+        }],
+        'test_event_code': test_code
+    }
     try:
-        response = requests.get(
-            endpoint,
-            params={'fields': 'id,name', 'access_token': access_token},
-            timeout=15
-        )
+        sent, response_text = post_meta_capi(pixel_id, access_token, body, 'TestConnection')
         try:
-            result = response.json()
-        except ValueError:
+            result = json.loads(response_text or '{}')
+        except (TypeError, ValueError):
             result = {}
-        returned_id = str(result.get('id') or '') if isinstance(result, dict) else ''
-        if response.ok and returned_id == pixel_id and not result.get('error'):
-            pixel_name = str(result.get('name') or '').strip()
-            suffix = f' ({pixel_name})' if pixel_name else ''
-            flash(f'Meta connection verified successfully for Pixel {pixel_id}{suffix}.', 'success')
+        if sent:
+            flash('Meta CAPI test event accepted. Open Events Manager → Test Events and confirm TestConnection appears.', 'success')
         else:
             error = result.get('error') if isinstance(result, dict) else None
             message = error.get('message') if isinstance(error, dict) else ''
-            if not message:
-                message = f'Meta returned HTTP {response.status_code}. Check the Pixel ID and token permissions.'
-            flash(f'Meta connection failed: {str(message)[:350]}', 'error')
+            flash(f'Meta CAPI test failed: {str(message or response_text or "Meta rejected the test event")[:350]}', 'error')
     except requests.RequestException:
-        app.logger.warning('Meta connection test failed due to a network error for user %s', current_user.id)
-        flash('Meta connection test failed: could not reach Meta. Please try again.', 'error')
+        app.logger.warning('Meta CAPI test event failed due to network error for user %s', current_user.id)
+        flash('Meta CAPI test failed: could not reach Meta. Please try again.', 'error')
     return redirect(url_for('telegram_connect'))
-
 
 @app.post('/telegram/disconnect')
 @login_required
