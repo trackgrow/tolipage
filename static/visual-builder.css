@@ -1102,3 +1102,31 @@ body:has(.visual-builder) > .footer {
     z-index: 95 !important;
   }
 }
+
+
+/* FINAL MOBILE PREVIEW VISIBILITY FIX: override legacy mobile-tab hide rule.
+   The canvas must remain visible while build/layers/properties drawers open. */
+@media (max-width: 700px) {
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    z-index: 2 !important;
+  }
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] .vb-canvas-wrap {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  .visual-builder.tp-mobile-build-open .vb-workspace > .vb-canvas-area[data-editor-panel="preview"],
+  .visual-builder.tp-mobile-layers-open .vb-workspace > .vb-canvas-area[data-editor-panel="preview"],
+  .visual-builder.tp-mobile-properties-open .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
+    display: block !important;
+  }
+}
