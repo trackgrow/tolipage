@@ -1,83 +1,220 @@
-document.addEventListener('DOMContentLoaded',function(){
- const root=document.querySelector('.visual-builder');if(!root)return;
- const all=(s,p=root)=>Array.from(p.querySelectorAll(s));
- const canvas=document.getElementById('live-preview');
- const wrap=root.querySelector('.vb-canvas-wrap');
- const zoomOut=root.querySelector('[data-zoom-out]'),zoomIn=root.querySelector('[data-zoom-in]'),zoomFit=root.querySelector('[data-zoom-fit]'),zoomValue=root.querySelector('[data-zoom-value]');
- let zoom=1,panX=0,panY=0,pointers=new Map(),gesture=null;
- const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- function applyZoom(){if(!canvas)return;canvas.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';if(zoomValue)zoomValue.textContent=Math.round(zoom*100)+'%';}
- function setZoom(n){zoom=clamp(n,.5,2.5);if(zoom===1){panX=0;panY=0;}applyZoom();}
- if(zoomIn)zoomIn.addEventListener('click',()=>setZoom(zoom+.1));
- if(zoomOut)zoomOut.addEventListener('click',()=>setZoom(zoom-.1));
- if(zoomFit)zoomFit.addEventListener('click',()=>{zoom=1;panX=0;panY=0;applyZoom();if(wrap)wrap.scrollTo({left:0,top:0,behavior:'smooth'});});
- // Pinch zoom and drag-to-pan on the preview surface. At 100%, taps still select elements.
- if(wrap){
-  wrap.addEventListener('pointerdown',e=>{
-   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   if(pointers.size===1&&zoom>1){gesture={kind:'pan',x:e.clientX,y:e.clientY,px:panX,py:panY};wrap.setPointerCapture?.(e.pointerId);}
-   else if(pointers.size===2){const pts=[...pointers.values()];gesture={kind:'pinch',distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom};}
+/* Tolipage visual editor interactions: touch canvas, responsive panels and tracking UI. */
+document.addEventListener('DOMContentLoaded', function () {
+  const root = document.querySelector('.visual-builder');
+  if (!root) return;
+  const all = (selector, scope = root) => Array.from(scope.querySelectorAll(selector));
+  const canvas = root.querySelector('#live-preview');
+  const wrap = root.querySelector('.vb-canvas-wrap');
+  const mobileQuery = window.matchMedia('(max-width: 700px)');
+  const zoomOut = root.querySelector('[data-zoom-out]');
+  const zoomIn = root.querySelector('[data-zoom-in]');
+  const zoomFit = root.querySelector('[data-zoom-fit]');
+  const zoomValue = root.querySelector('[data-zoom-value]');
+  let zoom = 1, panX = 0, panY = 0, pointers = new Map(), gesture = null;
+  let movedDuringGesture = false;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const setZoomLabel = () => { if (zoomValue) zoomValue.textContent = Math.round(zoom * 100) + '%'; };
+  function applyTransform() {
+    if (!canvas) return;
+    canvas.style.transformOrigin = 'top left';
+    canvas.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`;
+    setZoomLabel();
+  }
+  function setZoom(value, anchor) {
+    const next = clamp(value, 0.5, 2.5);
+    if (anchor && wrap && canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = next / zoom;
+      panX = anchor.x - (anchor.x - panX) * ratio;
+      panY = anchor.y - (anchor.y - panY) * ratio;
+    }
+    zoom = next;
+    if (zoom <= 1) { panX = 0; panY = 0; }
+    applyTransform();
+  }
+  function fitCanvas() {
+    if (!canvas || !wrap) return;
+    const isPhonePreview = canvas.classList.contains('mobile-mode');
+    if (isPhonePreview) {
+      const available = Math.max(240, wrap.clientWidth - 22);
+      setZoom(Math.min(1, available / 390));
+    } else {
+      setZoom(1);
+    }
+    panX = 0; panY = 0; applyTransform();
+    wrap.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+  }
+  if (zoomIn) zoomIn.addEventListener('click', () => setZoom(zoom + 0.1));
+  if (zoomOut) zoomOut.addEventListener('click', () => setZoom(zoom - 0.1));
+  if (zoomFit) zoomFit.addEventListener('click', fitCanvas);
+
+  // One finger pans the canvas; a stationary tap still selects the element underneath.
+  // Two fingers pinch-zoom. This works with touchscreens and desktop pointer devices.
+  if (wrap) {
+    wrap.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      movedDuringGesture = false;
+      try { wrap.setPointerCapture(event.pointerId); } catch (_) {}
+      if (pointers.size === 1) {
+        gesture = { kind: 'pan', x: event.clientX, y: event.clientY, startX: panX, startY: panY };
+      } else if (pointers.size === 2) {
+        const points = Array.from(pointers.values());
+        gesture = {
+          kind: 'pinch',
+          distance: Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)),
+          zoom,
+          midpoint: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
+        };
+      }
+    });
+    wrap.addEventListener('pointermove', event => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2 && gesture && gesture.kind === 'pinch') {
+        const points = Array.from(pointers.values());
+        const distance = Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y));
+        const midpoint = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+        setZoom(gesture.zoom * distance / gesture.distance, midpoint);
+        movedDuringGesture = true;
+        event.preventDefault();
+      } else if (pointers.size === 1 && gesture && gesture.kind === 'pan') {
+        const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+        if (Math.abs(dx) + Math.abs(dy) > 7) movedDuringGesture = true;
+        if (movedDuringGesture) {
+          panX = gesture.startX + dx;
+          panY = gesture.startY + dy;
+          applyTransform();
+          event.preventDefault();
+        }
+      }
+    }, { passive: false });
+    const finishPointer = event => {
+      pointers.delete(event.pointerId);
+      if (!pointers.size) gesture = null;
+      else if (pointers.size === 1) {
+        const point = Array.from(pointers.values())[0];
+        gesture = { kind: 'pan', x: point.x, y: point.y, startX: panX, startY: panY };
+      }
+      window.setTimeout(() => { movedDuringGesture = false; }, 80);
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => wrap.addEventListener(name, finishPointer));
+    wrap.addEventListener('click', event => {
+      if (movedDuringGesture) { event.preventDefault(); event.stopPropagation(); }
+    }, true);
+  }
+
+  // Builder tabs and inspector tabs.
+  all('[data-builder-tab]').forEach(button => button.addEventListener('click', () => {
+    const key = button.dataset.builderTab;
+    all('[data-builder-tab]').forEach(item => item.classList.toggle('active', item === button));
+    all('[data-builder-pane]').forEach(pane => pane.classList.toggle('active', pane.dataset.builderPane === key));
+  }));
+  all('[data-inspector-tab]').forEach(button => button.addEventListener('click', () => {
+    const key = button.dataset.inspectorTab;
+    all('[data-inspector-tab]').forEach(item => item.classList.toggle('active', item === button));
+    all('[data-inspector-group]').forEach(group => { group.hidden = group.dataset.inspectorGroup !== key; });
+  }));
+
+  // Mobile drawer navigation. Canvas stays visible behind the drawer.
+  const panelClasses = ['tp-mobile-build-open', 'tp-mobile-layers-open', 'tp-mobile-properties-open'];
+  function closeMobilePanels() {
+    root.classList.remove(...panelClasses);
+    all('[data-mobile-open]').forEach(button => button.classList.remove('is-current'));
+    const previewButton = root.querySelector('[data-mobile-open="canvas"]');
+    if (previewButton) previewButton.classList.add('is-current');
+  }
+  function openMobilePanel(name) {
+    closeMobilePanels();
+    if (name === 'canvas') {
+      if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const className = name === 'build' ? 'tp-mobile-build-open' : name === 'layers' ? 'tp-mobile-layers-open' : 'tp-mobile-properties-open';
+    root.classList.add(className);
+    const button = root.querySelector(`[data-mobile-open="${name}"]`);
+    if (button) button.classList.add('is-current');
+    const tab = root.querySelector(name === 'layers' ? '[data-builder-tab="layers"]' : '[data-builder-tab="build"]');
+    if (name === 'layers' || name === 'build') if (tab) tab.click();
+  }
+  all('[data-mobile-open]').forEach(button => button.addEventListener('click', () => openMobilePanel(button.dataset.mobileOpen)));
+  const scrim = root.querySelector('[data-close-mobile-panels]');
+  if (scrim) scrim.addEventListener('click', closeMobilePanels);
+  all('[data-add]').forEach(button => button.addEventListener('click', () => window.setTimeout(closeMobilePanels, 120)));
+
+  // Device previews and outlines.
+  all('[data-device]').forEach(button => button.addEventListener('click', () => {
+    const device = button.dataset.device;
+    all('[data-device]').forEach(item => item.classList.toggle('active', item === button));
+    if (!canvas) return;
+    canvas.classList.toggle('mobile-mode', device === 'mobile');
+    canvas.classList.toggle('pb-mobile-mode', device === 'mobile');
+    canvas.classList.toggle('pb-tablet-mode', device === 'tablet');
+    canvas.classList.toggle('desktop-mode', device === 'desktop');
+    window.setTimeout(fitCanvas, 30);
+  }));
+  const outline = root.querySelector('[data-editor-outlines]');
+  if (outline) outline.addEventListener('click', () => {
+    if (!canvas) return;
+    const enabled = canvas.classList.toggle('pb-outlines');
+    outline.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   });
-  wrap.addEventListener('pointermove',e=>{
-   if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   if(pointers.size===2&&gesture?.kind==='pinch'){
-    const pts=[...pointers.values()],d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);setZoom(gesture.zoom*(d/(gesture.distance||1)));e.preventDefault();
-   }else if(pointers.size===1&&gesture?.kind==='pan'){
-    panX=gesture.px+(e.clientX-gesture.x);panY=gesture.py+(e.clientY-gesture.y);applyZoom();e.preventDefault();
-   }
-  },{passive:false});
-  const stop=e=>{pointers.delete(e.pointerId);if(!pointers.size)gesture=null;else if(pointers.size===1&&zoom>1){const p=[...pointers.values()][0];gesture={kind:'pan',x:p.x,y:p.y,px:panX,py:panY};}};
-  wrap.addEventListener('pointerup',stop);wrap.addEventListener('pointercancel',stop);wrap.addEventListener('lostpointercapture',stop);
- }
- // Builder navigation
- all('[data-builder-tab]').forEach(btn=>btn.addEventListener('click',()=>{
-  const key=btn.dataset.builderTab;all('[data-builder-tab]').forEach(x=>x.classList.toggle('active',x===btn));all('[data-builder-pane]').forEach(x=>x.classList.toggle('active',x.dataset.builderPane===key));
- }));
- // Inspector tabs
- all('[data-inspector-tab]').forEach(btn=>btn.addEventListener('click',()=>{
-  const key=btn.dataset.inspectorTab;all('[data-inspector-tab]').forEach(x=>x.classList.toggle('active',x===btn));all('[data-inspector-group]').forEach(x=>{x.hidden=x.dataset.inspectorGroup!==key;});
- }));
- // Device preview
- all('[data-device]').forEach(btn=>btn.addEventListener('click',()=>{
-  const device=btn.dataset.device;all('[data-device]').forEach(x=>x.classList.toggle('active',x===btn));if(!canvas)return;
-  canvas.classList.toggle('mobile-mode',device==='mobile');canvas.classList.toggle('pb-mobile-mode',device==='mobile');canvas.classList.toggle('pb-tablet-mode',device==='tablet');canvas.classList.toggle('desktop-mode',device==='desktop');
-  if(window.matchMedia('(max-width:700px)').matches){setZoom(1);}
- }));
- const outline=root.querySelector('[data-editor-outlines]');if(outline)outline.addEventListener('click',()=>{if(!canvas)return;const on=canvas.classList.toggle('pb-outlines');outline.setAttribute('aria-pressed',on?'true':'false');});
- const undo=root.querySelector('[data-editor-undo]'),redo=root.querySelector('[data-editor-redo]');
- // Existing application does not expose an undo stack; avoid browser-back navigation that could lose the editor.
- if(undo)undo.addEventListener('click',()=>{window.alert('Undo history is not available yet. Your current page changes are safe until you save.');});
- if(redo)redo.addEventListener('click',()=>{window.alert('Redo history is not available yet.');});
- // Touch/click a visible item to open the relevant existing controls.
- if(canvas)canvas.addEventListener('click',e=>{
-  const target=e.target.closest('[data-live],h1,h2,h3,p,small,.vb-preview-cta,img,.vb-hero-image-wrap');if(!target)return;
-  all('.tp-element-selected').forEach(x=>x.classList.remove('tp-element-selected'));target.classList.add('tp-element-selected');
-  const inspector=root.querySelector('.vb-right');
-  const contentTab=root.querySelector('[data-inspector-tab="content"]');
-  const styleTab=root.querySelector('[data-inspector-tab="style"]');
-  const focusField=selector=>{const f=root.querySelector(selector);if(f){f.focus({preventScroll:true});if(f.scrollIntoView)f.scrollIntoView({block:'nearest',behavior:'smooth'});}};
-  if(target.matches('img,.vb-hero-image-wrap')){if(styleTab)styleTab.click();focusField('#hero-image-upload');}
-  else {if(contentTab)contentTab.click();if(target.matches('h1,[data-live="headline"]'))focusField('[name="headline"]');else if(target.matches('p,[data-live="description"]'))focusField('[name="description"]');else if(target.matches('.vb-preview-cta,[data-live="button"]'))focusField('[name="button_text"]');else if(target.matches('[data-live="title"]'))focusField('[name="title"]');}
-  if(window.matchMedia('(max-width:700px)').matches)openMobilePanel('properties');
- });
- // Mobile canvas-first dock: editing panels slide up without hiding the canvas.
- const mobileClasses=['tp-mobile-build-open','tp-mobile-layers-open','tp-mobile-properties-open'];
- function closeMobilePanels(){root.classList.remove(...mobileClasses);all('[data-mobile-open]').forEach(b=>b.classList.remove('is-current'));const c=root.querySelector('[data-mobile-open="canvas"]');if(c)c.classList.add('is-current');}
- function openMobilePanel(name){closeMobilePanels();if(name==='canvas')return;const cls=name==='build'?'tp-mobile-build-open':name==='layers'?'tp-mobile-layers-open':'tp-mobile-properties-open';root.classList.add(cls);const b=root.querySelector('[data-mobile-open="'+name+'"]');if(b)b.classList.add('is-current');if(name==='layers'){const layerTab=root.querySelector('[data-builder-tab="layers"]');if(layerTab)layerTab.click();}else if(name==='build'){const buildTab=root.querySelector('[data-builder-tab="build"]');if(buildTab)buildTab.click();}}
- all('[data-mobile-open]').forEach(b=>b.addEventListener('click',()=>openMobilePanel(b.dataset.mobileOpen)));
- const scrim=root.querySelector('[data-close-mobile-panels]');if(scrim)scrim.addEventListener('click',closeMobilePanels);
- // Adding an element closes the drawer after its existing builder handler runs.
- all('[data-add]').forEach(b=>b.addEventListener('click',()=>setTimeout(closeMobilePanels,80)));
- // Toolbar actions
- const modal=root.querySelector('#pb-tracking-modal');
- const openTracking=()=>{if(modal){closeMobilePanels();modal.hidden=false;const c=modal.querySelector('[data-close-tracking]');if(c)c.focus();}};
- const closeTracking=()=>{if(modal)modal.hidden=true;};
- all('[data-open-tracking]').forEach(b=>b.addEventListener('click',openTracking));all('[data-close-tracking]').forEach(b=>b.addEventListener('click',closeTracking));
- if(modal)modal.addEventListener('click',e=>{if(e.target===modal)closeTracking();});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeTracking();closeMobilePanels();}});
- all('[data-open-page-settings]').forEach(b=>b.addEventListener('click',()=>{if(window.matchMedia('(max-width:700px)').matches)openMobilePanel('properties');const tab=root.querySelector('[data-inspector-tab="content"]');if(tab)tab.click();}));
- all('[data-open-preview]').forEach(b=>b.addEventListener('click',()=>{closeMobilePanels();if(wrap)wrap.scrollIntoView({behavior:'smooth',block:'center'});}));
- all('[data-editor-history]').forEach(b=>b.addEventListener('click',()=>{if(window.matchMedia('(max-width:700px)').matches)openMobilePanel('layers');window.alert('History timeline is not available in this version yet. Undo/Redo buttons are reserved; page saving and publishing remain unchanged.');}));
- // Telegram/Smart Tracking actions retain the existing Flask form endpoints.
- applyZoom();
+
+  // Select canvas elements and open the correct existing editor controls.
+  if (canvas) canvas.addEventListener('click', event => {
+    if (movedDuringGesture) return;
+    const target = event.target.closest('[data-live],h1,h2,h3,p,small,.vb-preview-cta,img,.vb-hero-image-wrap,.vb-preview-section');
+    if (!target || !canvas.contains(target)) return;
+    all('.tp-element-selected').forEach(item => item.classList.remove('tp-element-selected'));
+    target.classList.add('tp-element-selected');
+    const isImage = target.matches('img,.vb-hero-image-wrap');
+    const isSection = target.matches('.vb-preview-section');
+    const inspectorTab = root.querySelector(isImage ? '[data-inspector-tab="style"]' : '[data-inspector-tab="content"]');
+    if (inspectorTab) inspectorTab.click();
+    if (mobileQuery.matches) openMobilePanel('properties');
+    const focusSelector = isImage ? '#hero-image-upload' :
+      isSection ? '#selected-title' :
+      target.matches('h1,[data-live="headline"]') ? '[name="headline"]' :
+      target.matches('p,[data-live="description"]') ? '[name="description"]' :
+      target.matches('.vb-preview-cta,[data-live="button"]') ? '[name="button_text"]' :
+      target.matches('[data-live="title"]') ? '[name="title"]' : null;
+    if (focusSelector) window.setTimeout(() => {
+      const field = root.querySelector(focusSelector);
+      if (field) {
+        field.focus({ preventScroll: true });
+        if (field.scrollIntoView) field.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }, mobileQuery.matches ? 260 : 0);
+  });
+
+  // Tracking modal and top actions.
+  const modal = root.querySelector('#pb-tracking-modal');
+  const openTracking = () => {
+    closeMobilePanels();
+    if (modal) {
+      modal.hidden = false;
+      const close = modal.querySelector('[data-close-tracking]');
+      if (close) close.focus();
+    }
+  };
+  const closeTracking = () => { if (modal) modal.hidden = true; };
+  all('[data-open-tracking]').forEach(button => button.addEventListener('click', openTracking));
+  all('[data-close-tracking]').forEach(button => button.addEventListener('click', closeTracking));
+  if (modal) modal.addEventListener('click', event => { if (event.target === modal) closeTracking(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeTracking(); closeMobilePanels(); } });
+  all('[data-open-page-settings]').forEach(button => button.addEventListener('click', () => {
+    if (mobileQuery.matches) openMobilePanel('properties');
+    const tab = root.querySelector('[data-inspector-tab="content"]');
+    if (tab) tab.click();
+  }));
+  all('[data-open-preview]').forEach(button => button.addEventListener('click', () => { closeMobilePanels(); if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
+  all('[data-editor-history]').forEach(button => button.addEventListener('click', () => {
+    window.alert('History timeline is not available in this version yet. Your saved page and current editing controls are unchanged.');
+  }));
+  const undo = root.querySelector('[data-editor-undo]'), redo = root.querySelector('[data-editor-redo]');
+  if (undo) undo.addEventListener('click', () => window.alert('Undo history is not available yet.'));
+  if (redo) redo.addEventListener('click', () => window.alert('Redo history is not available yet.'));
+
+  applyTransform();
+  window.addEventListener('resize', () => { if (canvas && canvas.classList.contains('mobile-mode')) fitCanvas(); });
 });
