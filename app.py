@@ -10,7 +10,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import Index, text
 from sqlalchemy.exc import IntegrityError
-from tracking_utils import telegram_event_id, page_view_already_counted, meta_external_id
+from tracking_utils import telegram_event_id, page_view_already_counted, meta_external_id, valid_meta_pixel_id
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -833,7 +833,7 @@ def send_meta_join(event, invite):
     if not page: event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
     pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
-    if not re.fullmatch(r'\\d{5,30}', pixel_id) or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
+    if not valid_meta_pixel_id(pixel_id) or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(event.telegram_user_id or '')
     user_data = {'external_id': [meta_external_id(tg_user_id)]} if tg_user_id else {}
     if invite.fbc: user_data['fbc'] = invite.fbc
