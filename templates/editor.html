@@ -102,7 +102,7 @@
           <div id="preview-sections"></div>
           <footer class="vb-preview-footer">Powered by <b>Tolipage</b></footer>
         </div></div>
-        <div class="vb-canvas-foot"><span>● Auto preview enabled</span><span>Changes save when you tap Save design</span></div>
+        <div class="vb-canvas-foot"><span>● Live preview enabled</span><span>Tap any heading, text, image or button to edit · Pinch to zoom</span></div>
       </main>
       <aside class="vb-right" data-editor-panel="properties">
         <div class="vb-inspector-head"><div class="vb-side-title">PROPERTIES</div><p>Tap any heading, text, image or button on the canvas to edit it here.</p></div>
@@ -202,9 +202,8 @@
     <nav class="tp-mobile-dock" aria-label="Mobile editor tools">
       <button type="button" data-mobile-open="build"><span>＋</span><small>Add</small></button>
       <button type="button" data-mobile-open="layers"><span>▤</span><small>Layers</small></button>
-      <button type="button" class="is-current" data-mobile-open="canvas"><span>▣</span><small>Canvas</small></button>
+      <button type="button" class="is-current" data-mobile-open="canvas"><span>▣</span><small>Preview</small></button>
       <button type="button" data-mobile-open="properties"><span>✎</span><small>Edit</small></button>
-      <button type="button" data-open-tracking><span>↯</span><small>Tracking</small></button>
     </nav>
   </form>
   <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
