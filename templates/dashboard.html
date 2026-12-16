@@ -27,8 +27,7 @@
   <div class="notice">
     <b>🔗 Telegram tracking</b>
     <span>Connect your Telegram bot and channel to track join requests and verified joins.</span>
-    <a class="btn btn-primary" href="{{ url_for('telegram_connect') }}">
-      Connect Telegram →
+    <a class="btn btn-primary" href="{{ url_for('telegram_connect') }}">{{ 'Telegram connected ✓ · Manage' if tg_connected else 'Connect Telegram →' }}
     </a>
   </div>
 
@@ -78,7 +77,7 @@
 
   {% if pages %}
 
-  <div class="table-wrap">
+  <div class="table-wrap tp-cards">
     <table>
       <thead>
         <tr>

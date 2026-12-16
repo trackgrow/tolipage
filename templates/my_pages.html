@@ -27,8 +27,7 @@
   <div class="notice">
     <b>🔗 Telegram Channel Connection</b>
     <span>Connect your Telegram bot and channel before creating your Telegram landing page.</span>
-    <a class="btn btn-primary" href="{{ url_for('telegram_connect') }}">
-      Connect Telegram →
+    <a class="btn btn-primary" href="{{ url_for('telegram_connect') }}">{{ 'Telegram connected ✓ · Manage' if tg_connected else 'Connect Telegram →' }}
     </a>
   </div>
 
@@ -42,7 +41,7 @@
 
   {% if pages %}
 
-  <div class="table-wrap">
+  <div class="table-wrap tp-cards">
     <table>
       <thead>
         <tr>
