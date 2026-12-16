@@ -54,7 +54,6 @@ document.addEventListener('DOMContentLoaded',function(){
      const tab=root.querySelector('[data-inspector-tab="content"]');if(tab)tab.click();
    }));
    root.querySelectorAll('[data-open-preview]').forEach(b=>b.addEventListener('click',()=>{
-     const tab=root.querySelector('[data-mobile-panel="preview"]');if(tab)tab.click();
      const canvas=root.querySelector('#live-preview');if(canvas)canvas.scrollIntoView({behavior:'smooth',block:'center'});
    }));
    root.querySelectorAll('[data-editor-history]').forEach(b=>b.addEventListener('click',()=>{
