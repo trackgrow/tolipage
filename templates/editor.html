@@ -21,8 +21,24 @@
     <header class="vb-topbar">
       <a class="vb-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
       <div class="vb-brand"><span class="vb-mark">T</span><span>Tolipage <small>VISUAL BUILDER</small></span></div>
-      <div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button class="vb-save" type="submit">Save design ✓</button></div>
+      <div class="pb-top-tools"><button type="button" class="pb-top-tool" data-open-page-settings>⚙ Page settings</button><button type="button" class="pb-top-tool" data-editor-history>History</button><button type="button" class="pb-top-tool pb-tracking-open" data-open-tracking>↯ Tracking</button></div><div class="vb-top-actions"><span class="vb-status {{ page.status }}">{{ page.status }}</span><button type="button" class="pb-top-tool" data-open-preview>Preview</button><button class="vb-save" type="submit">Save</button>{% if page.status != 'published' %}<button class="vb-publish" type="submit" formaction="{{ url_for('publish_page', slug=page.slug) }}" formmethod="post">Publish ↗</button>{% else %}<a class="vb-publish" target="_blank" href="{{ url_for('public_page', slug=page.slug) }}">Live page ↗</a>{% endif %}</div>
     </header>
+    <div class="pb-modal-backdrop" id="pb-tracking-modal" hidden>
+      <section class="pb-modal-card" role="dialog" aria-modal="true" aria-labelledby="pb-tracking-title">
+        <button type="button" class="pb-modal-close" data-close-tracking aria-label="Close">×</button>
+        <span class="tp-smart-kicker">PAGE TRACKING</span><h2 id="pb-tracking-title">Your page. Your tracking.</h2>
+        <p class="pb-modal-lead">Connect Telegram once for your account. Each landing page keeps its own unique tracked join link.</p>
+        <div class="pb-modal-telegram">
+          {% if telegram_bot %}<span class="tp-smart-badge is-on">TELEGRAM CONNECTED</span><strong>{{ telegram_bot.channel_title or telegram_bot.channel_id }}</strong><a href="{{ url_for('telegram_connect') }}">Manage connection ↗</a>
+          {% else %}<span class="tp-smart-badge is-off">TELEGRAM NOT CONNECTED</span><strong>Connect your Telegram channel</strong><a href="{{ url_for('telegram_connect') }}">Connect Telegram ↗</a>{% endif %}
+        </div>
+        <div class="pb-modal-tracking-row"><div><strong>Smart Tracking</strong><p>Track page views, button clicks and verified Telegram joins for this page.</p></div><span class="tp-smart-badge {{ 'is-on' if page.smart_tracking else 'is-off' }}">{{ 'ACTIVE' if page.smart_tracking else 'INACTIVE' }}</span></div>
+        {% if page.smart_tracking %}<div class="tp-smart-note is-active">Smart Tracking is active on this landing page.</div><button class="tp-smart-button is-disable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="disable" formnovalidate>Turn off Smart Tracking</button>
+        {% elif active_tracking_page %}<div class="tp-smart-note is-warning">Already active on <strong>{{ active_tracking_page.title|e }}</strong>. Turn it off on that page first. This page will remain inactive.</div><button class="tp-smart-button" type="button" disabled>Enable for this page</button>
+        {% else %}<div class="tp-smart-note">Only one landing page per account can use Smart Tracking at a time.</div><button class="tp-smart-button is-enable" type="submit" formaction="{{ url_for('toggle_smart_tracking', slug=page.slug) }}" formmethod="post" name="action" value="enable" formnovalidate>Enable Smart Tracking</button>{% endif %}
+        <p class="pb-modal-footnote">Meta Pixel fires only while Smart Tracking is enabled for this page. No consent popup is used.</p>
+      </section>
+    </div>
     <nav class="vb-mobile-tabs" aria-label="Editor panels">
       <button type="button" class="active" data-mobile-panel="preview">Preview</button>
       <button type="button" data-mobile-panel="sections">Sections</button>
