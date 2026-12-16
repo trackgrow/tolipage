@@ -3,6 +3,23 @@
 This is a lightweight format check, not a substitute for full image decoding.
 """
 from typing import Optional
+from pathlib import Path
+
+
+_IMAGE_EXTENSIONS = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif",
+}
+
+
+def resolve_image_content_type(filename: str, declared_type: Optional[str]) -> Optional[str]:
+    """Resolve Android/octet-stream uploads using extension; signature is checked separately."""
+    declared = str(declared_type or "").split(";", 1)[0].strip().lower()
+    if declared in _IMAGE_SIGNATURES:
+        return declared
+    if declared not in ("", "application/octet-stream", "binary/octet-stream"):
+        return None
+    return _IMAGE_EXTENSIONS.get(Path(str(filename or "")).suffix.lower())
 
 
 _IMAGE_SIGNATURES = {
