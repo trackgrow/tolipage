@@ -1441,3 +1441,299 @@ body:has(.visual-builder) > .footer {
     max-height: 210px !important;
   }
 }
+
+
+/* ================================================================
+   STABLE MOBILE EDITING WORKSPACE
+   Keep the live canvas visible while Build / Sections / Properties
+   open as compact bottom sheets. Desktop rules are intentionally
+   untouched. This block is the final mobile cascade override.
+   ================================================================ */
+@media (max-width: 700px) {
+  .visual-builder {
+    min-height: 100dvh !important;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+  }
+
+  .visual-builder .vb-topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 140 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    height: auto !important;
+    min-height: 54px !important;
+    padding: 8px 10px !important;
+  }
+  .visual-builder .vb-brand { flex: 0 0 auto !important; }
+  .visual-builder .pb-top-tools {
+    order: 3 !important;
+    display: flex !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    scrollbar-width: none !important;
+  }
+  .visual-builder .pb-top-tools::-webkit-scrollbar { display: none !important; }
+  .visual-builder .pb-top-tool {
+    flex: 0 0 auto !important;
+    min-height: 36px !important;
+    padding: 8px 10px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+  .visual-builder .vb-top-actions {
+    display: flex !important;
+    flex: 1 0 100% !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+  }
+  .visual-builder .vb-status { display: none !important; }
+  .visual-builder .vb-save,
+  .visual-builder .vb-publish {
+    min-height: 37px !important;
+    padding: 8px 12px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Keep the canvas as a permanent first panel. Never let the tab script hide it. */
+  .visual-builder .vb-workspace {
+    display: block !important;
+    position: relative !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  .visual-builder .vb-workspace > .vb-canvas-area,
+  .visual-builder .vb-workspace > .vb-canvas-area[data-editor-panel="preview"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 25 !important;
+    order: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 8px 9px 9px !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    background: #0c1527 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #344967 !important;
+  }
+  .visual-builder .vb-canvas-toolbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    margin: 0 0 7px !important;
+  }
+  .visual-builder .vb-canvas-toolbar > div:first-child {
+    flex: 0 0 auto !important;
+    min-width: 65px !important;
+  }
+  .visual-builder .pb-canvas-actions {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 70px) !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    scrollbar-width: none !important;
+  }
+  .visual-builder .pb-canvas-actions::-webkit-scrollbar,
+  .visual-builder .vb-device-switch::-webkit-scrollbar { display: none !important; }
+  .visual-builder .vb-device-switch {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+  }
+  .visual-builder .vb-device-switch button {
+    flex: 0 0 auto !important;
+    padding: 7px 8px !important;
+    font-size: 9px !important;
+    white-space: nowrap !important;
+  }
+  .visual-builder .pb-icon-button {
+    flex: 0 0 auto !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 5px 7px !important;
+  }
+  .visual-builder .tp-zoom-controls {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    gap: 3px !important;
+  }
+  .visual-builder .vb-canvas-wrap {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: clamp(210px, 37dvh, 330px) !important;
+    min-height: 210px !important;
+    max-height: 330px !important;
+    padding: 7px !important;
+    margin: 0 !important;
+    overflow: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
+    box-sizing: border-box !important;
+    border: 1px solid #344967 !important;
+    border-radius: 13px !important;
+    background: #17263f !important;
+  }
+  .visual-builder .vb-canvas,
+  .visual-builder .vb-canvas.mobile-mode,
+  .visual-builder .vb-canvas.pb-mobile-mode,
+  .visual-builder .vb-canvas.pb-tablet-mode {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: min(100%, 920px) !important;
+    max-width: 100% !important;
+    min-height: 500px !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+  .visual-builder .vb-canvas.mobile-mode,
+  .visual-builder .vb-canvas.pb-mobile-mode {
+    width: min(390px, calc(100vw - 54px)) !important;
+    max-width: calc(100vw - 54px) !important;
+    min-height: 540px !important;
+    border-radius: 18px !important;
+  }
+  .visual-builder .vb-canvas-foot { display: none !important; }
+
+  /* Legacy three-tab script may activate one panel at a time.
+     Canvas remains visible; only the selected editor drawer changes. */
+  .visual-builder .vb-workspace > .vb-left,
+  .visual-builder .vb-workspace > .vb-right {
+    display: none !important;
+    position: fixed !important;
+    left: 9px !important;
+    right: 9px !important;
+    top: auto !important;
+    bottom: calc(68px + env(safe-area-inset-bottom)) !important;
+    z-index: 105 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: min(49dvh, 430px) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 13px 13px 18px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    border: 1px solid #344967 !important;
+    border-radius: 17px 17px 13px 13px !important;
+    background: #111f35 !important;
+    color: #eef3ff !important;
+    box-shadow: 0 -10px 32px #02081770 !important;
+    transform: translateY(calc(100% + 24px)) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform .2s ease, visibility .2s ease !important;
+  }
+  .visual-builder .vb-workspace > .vb-left.mobile-panel-active,
+  .visual-builder .vb-workspace > .vb-right.mobile-panel-active {
+    display: flex !important;
+    flex-direction: column !important;
+    transform: translateY(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .visual-builder .vb-workspace > .vb-right.mobile-panel-active { display: block !important; }
+  .visual-builder .vb-inspector-scroll {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 10px !important;
+  }
+  .visual-builder .vb-property-group { padding: 8px 0 !important; }
+  .visual-builder .vb-property-group input,
+  .visual-builder .vb-property-group textarea,
+  .visual-builder .vb-property-group select {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 42px !important;
+    font-size: 15px !important;
+  }
+  .visual-builder .vb-property-group textarea { min-height: 76px !important; }
+  .visual-builder .pb-element-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .visual-builder .vb-section-list { grid-template-columns: 1fr 1fr !important; }
+
+  /* Panel selector stays reachable at the bottom; no dark scrim over preview. */
+  .visual-builder .vb-mobile-tabs {
+    position: fixed !important;
+    left: 9px !important;
+    right: 9px !important;
+    bottom: calc(7px + env(safe-area-inset-bottom)) !important;
+    z-index: 150 !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 7px !important;
+    margin: 0 !important;
+    border: 1px solid #344967 !important;
+    border-radius: 15px !important;
+    background: #111f35 !important;
+    box-shadow: 0 8px 28px #02081799 !important;
+  }
+  .visual-builder .vb-mobile-tabs button {
+    min-width: 0 !important;
+    min-height: 44px !important;
+    padding: 8px 5px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #bdcbe0 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+  }
+  .visual-builder .vb-mobile-tabs button.active {
+    background: #6857ed !important;
+    color: #fff !important;
+  }
+  .visual-builder .tp-editor-scrim { display: none !important; }
+}
+
+/* Compact the canvas slightly while the on-screen keyboard is active. */
+@media (max-width: 700px) {
+  .visual-builder:has(input:focus, textarea:focus, select:focus) .vb-canvas-wrap {
+    height: clamp(145px, 22dvh, 190px) !important;
+    min-height: 145px !important;
+    max-height: 190px !important;
+  }
+  .visual-builder:has(input:focus, textarea:focus, select:focus) .vb-workspace > .vb-left,
+  .visual-builder:has(input:focus, textarea:focus, select:focus) .vb-workspace > .vb-right {
+    max-height: 43dvh !important;
+  }
+}
