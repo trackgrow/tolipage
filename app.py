@@ -244,7 +244,11 @@ def page_stats(page, start_utc=None, end_utc=None):
         'subscribe_pending': subscribe_pending,
         'registration_sent': registration_sent,
         'registration_failed': registration_failed,
-        'registration_pending': registration_pending
+        'registration_pending': registration_pending,
+        'subscribe_no_consent': count_for(JoinRequestEvent, meta_status='no_consent'),
+        'subscribe_not_configured': count_for(JoinRequestEvent, meta_status='not_configured'),
+        'registration_no_consent': count_for(JoinEvent, meta_status='no_consent'),
+        'registration_not_configured': count_for(JoinEvent, meta_status='not_configured')
     }
 
 
