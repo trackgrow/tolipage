@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-threepanel2">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261215-pb1">
 <link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261214a">
 
 <script defer src="{{ url_for('static', filename='editor.js') }}?v=20261215-pb1"></script>
@@ -39,7 +39,7 @@
         <p class="pb-modal-footnote">Meta Pixel fires only while Smart Tracking is enabled for this page. No consent popup is used.</p>
       </section>
     </div>
-    <div class="vb-workspace">
+<div class="vb-workspace-scroll" aria-label="Editor workspace; swipe horizontally to access panels on mobile"><div class="vb-workspace">
       <aside class="vb-left" data-editor-panel="sections">
         <div class="pb-builder-heading"><strong>Build your page</strong><p>Drag an element onto the canvas. Click it to edit.</p></div>
         <div class="pb-left-tabs" role="tablist" aria-label="Builder panels">
@@ -196,10 +196,35 @@
         </div>
         <div class="vb-delete-page"><b>Delete this page</b><small>This permanently removes the page and its recorded metrics.</small><button type="button" onclick="document.getElementById('delete-page-form').requestSubmit()">Delete page</button></div>
       </aside>
-    </div>
+    </div></div>
   </form>
   <form id="delete-page-form" method="post" action="{{ url_for('delete_page', slug=page.slug) }}" onsubmit="return confirm('Permanently delete this page?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
 
-
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const tabs = document.querySelectorAll('[data-mobile-panel]');
+  const panels = document.querySelectorAll('[data-editor-panel]');
+  if (!tabs.length || !panels.length) return;
+  function activate(name) {
+    tabs.forEach(function (tab) {
+      const active = tab.dataset.mobilePanel === name;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    panels.forEach(function (panel) {
+      panel.classList.toggle('mobile-panel-active', panel.dataset.editorPanel === name);
+    });
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { activate(tab.dataset.mobilePanel); });
+  });
+  if (window.matchMedia('(max-width: 700px)').matches) activate('preview');
+  window.addEventListener('resize', function () {
+    if (!window.matchMedia('(max-width: 700px)').matches) {
+      panels.forEach(function (panel) { panel.classList.remove('mobile-panel-active'); });
+    } else if (!document.querySelector('.mobile-panel-active')) activate('preview');
+  });
+});
+</script>
 </section>
 {% endblock %}
