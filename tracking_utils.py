@@ -19,3 +19,9 @@ def meta_external_id(value):
     import hashlib
     normalized = str(value or '').strip().lower()
     return hashlib.sha256(normalized.encode('utf-8')).hexdigest() if normalized else ''
+
+
+def valid_meta_pixel_id(value):
+    """Meta Pixel IDs are numeric strings, not arbitrary URL fragments."""
+    import re
+    return bool(re.fullmatch(r'\\d{5,30}', str(value or '').strip()))
