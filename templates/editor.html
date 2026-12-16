@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Visual Builder — {{ page.title }} | Tolipage{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-fix2">
-<link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261216-fix2">
+<link rel="stylesheet" href="{{ url_for('static', filename='visual-builder.css') }}?v=20261216-profile-crop1">
+<link rel="stylesheet" href="{{ url_for('static', filename='template-presets.css') }}?v=20261216-profile-crop1">
 
-<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-fix2"></script>
-<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261216-fix2"></script>
-<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261216-fix2"></script>
-<script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261216-fix2"></script>
-<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-fix2"></script>
+<script defer src="{{ url_for('static', filename='editor.js') }}?v=20261216-profile-crop1"></script>
+<script defer src="{{ url_for('static', filename='image-controls.js') }}?v=20261216-profile-crop1"></script>
+<script defer src="{{ url_for('static', filename='design-controls.js') }}?v=20261216-profile-crop1"></script>
+<script defer src="{{ url_for('static', filename='template-presets.js') }}?v=20261216-profile-crop1"></script>
+<script defer src="{{ url_for('static', filename='pagebanao-editor-ui.js') }}?v=20261216-profile-crop1"></script>
 {% endblock %}
 
 {% block content %}
@@ -169,7 +169,9 @@
               <label>Image shape<select id="image-shape"><option value="rounded">Rounded rectangle</option><option value="circle">Circle / profile</option><option value="square">Square</option></select></label>
               <label>Image size<select id="image-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option><option value="custom">Custom width</option></select></label>
               <label id="image-custom-width-wrap">Custom width <span id="image-width-value">520 px</span><input id="image-custom-width" type="range" min="120" max="1000" step="10" value="520"></label>
-              <label>Zoom <span id="image-zoom-value">1.0×</span><input id="image-zoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label>Zoom <span id="image-zoom-value">1.00×</span></label>
+              <div class="tp-image-zoom-actions"><button type="button" id="image-zoom-out" aria-label="Zoom out">−</button><input id="image-zoom" type="range" min="1" max="3" step="0.05" value="1"><button type="button" id="image-zoom-in" aria-label="Zoom in">+</button></div>
+              <small class="tp-image-drag-help">Tip: Preview image ko finger se drag karke position set karein.</small>
               <label>Horizontal position <span id="image-x-value">50%</span><input id="image-position-x" type="range" min="0" max="100" value="50"></label>
               <label>Vertical position <span id="image-y-value">50%</span><input id="image-position-y" type="range" min="0" max="100" value="50"></label>
               <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
