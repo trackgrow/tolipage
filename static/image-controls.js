@@ -14,7 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
     zoom: document.querySelector('#image-zoom'),
     x: document.querySelector('#image-position-x'),
     y: document.querySelector('#image-position-y'),
-    fit: document.querySelector('#image-fit')
+    fit: document.querySelector('#image-fit'),
+    zoomIn: document.querySelector('#image-zoom-in'),
+    zoomOut: document.querySelector('#image-zoom-out')
   };
 
   const defaults = {shape:'rounded', size:'medium', custom_width:520, zoom:1, x:50, y:50, fit:'cover'};
@@ -86,6 +88,37 @@ document.addEventListener('DOMContentLoaded', () => {
   bind(controls.x, 'x', Number);
   bind(controls.y, 'y', Number);
   bind(controls.fit, 'fit');
+
+  const setZoom = delta => {
+    settings.zoom = Math.max(1, Math.min(3, Math.round((Number(settings.zoom) + delta) * 100) / 100));
+    apply();
+  };
+  controls.zoomIn?.addEventListener('click', () => setZoom(0.1));
+  controls.zoomOut?.addEventListener('click', () => setZoom(-0.1));
+
+  // Drag the image inside its crop frame to choose the visible area.
+  let drag = null;
+  wrap.style.touchAction = 'none';
+  wrap.style.cursor = 'grab';
+  wrap.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    drag = {x: event.clientX, y: event.clientY, posX: Number(settings.x), posY: Number(settings.y)};
+    wrap.setPointerCapture?.(event.pointerId);
+    wrap.style.cursor = 'grabbing';
+    event.preventDefault();
+  });
+  wrap.addEventListener('pointermove', event => {
+    if (!drag) return;
+    const rect = wrap.getBoundingClientRect();
+    const scale = Math.max(1, Number(settings.zoom) || 1);
+    settings.x = Math.max(0, Math.min(100, Math.round(drag.posX - ((event.clientX - drag.x) / Math.max(1, rect.width)) * 100 / scale)));
+    settings.y = Math.max(0, Math.min(100, Math.round(drag.posY - ((event.clientY - drag.y) / Math.max(1, rect.height)) * 100 / scale)));
+    apply();
+  });
+  const stopDrag = () => { drag = null; wrap.style.cursor = 'grab'; };
+  wrap.addEventListener('pointerup', stopDrag);
+  wrap.addEventListener('pointercancel', stopDrag);
+  wrap.addEventListener('lostpointercapture', stopDrag);
 
   form.addEventListener('submit', () => {
     hidden.value = JSON.stringify(settings);
