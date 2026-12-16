@@ -755,7 +755,7 @@ def meta_test_connection():
     pixel_id = (current_user.meta_pixel_id or '').strip()
     access_token = decrypt_secret(current_user.meta_access_token_enc)
     test_code = (request.form.get('test_event_code') or '').strip()
-    if not re.fullmatch(r'\\d{5,30}', pixel_id):
+    if not re.fullmatch(r'\d{5,30}', pixel_id):
         flash('Meta test failed: enter a valid Pixel ID first.', 'error')
         return redirect(url_for('telegram_connect'))
     if not access_token:
@@ -769,9 +769,7 @@ def meta_test_connection():
     endpoint = f'https://graph.facebook.com/{version}/{pixel_id}/events'
     # A CAPI token may be write-only. Verify it by sending a harmless,
     # clearly-labelled test event to Meta Test Events, not by reading the Pixel.
-    test_external_id = hashlib.sha256(
-        f'tolipage-test-connection:{current_user.id}'.encode('utf-8')
-    ).hexdigest()
+    test_external_id = meta_external_id(f'tolipage-test-connection:{current_user.id}')
     body = {
         'data': [{
             'event_name': 'TestConnection',
