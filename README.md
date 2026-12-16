@@ -34,7 +34,7 @@ If you are updating the existing `trackgrow/tolipage` GitHub repository and exis
 3. Replace the repository files with the contents of this project folder. Keep the folder structure exactly as shown (`app.py`, `templates/`, `static/`, `requirements.txt`). Do not upload the outer ZIP as `app.py`.
 4. Ensure Render build command is `pip install -r requirements.txt` and start command is `gunicorn app:app`. Health check path: `/health`.
 5. Commit the complete file set together and wait for Render to show **Live**. The app creates/migrates tables on the first data-backed request after Gunicorn has bound the port.
-6. Open the dashboard and then `/telegram/connect`. Each customer must reconnect their own bot once after this update so Telegram registers `chat_join_request` in the webhook. Reconnect during a quiet period because Telegram webhook setup drops pending updates.
+6. Open the dashboard and then `/telegram/connect`. Each customer must reconnect their own bot once after this update so Telegram registers `chat_join_request` in the webhook. Webhook setup preserves queued Telegram updates (`drop_pending_updates=false`), but reconnect during a quiet period is still recommended so the webhook transition can be monitored.
 7. Test using a private test channel and a test Meta Pixel/Test Events code before running ads.
 
 ## Fresh Render setup
