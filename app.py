@@ -391,7 +391,7 @@ def register():
     if current_user.is_authenticated: return redirect(url_for('dashboard'))
     if request.method == 'POST':
         name, email, password = request.form.get('name', '').strip(), request.form.get('email', '').strip().lower(), request.form.get('password', '')
-        if not name or len(name) > 100 or not re.fullmatch(r'[^\\s@]+@[^\\s@]+\\.[^\\s@]+', email) or len(password) < 8:
+        if not name or len(name) > 100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email) or len(password) < 8:
             flash('Enter your name, a valid email and a password of at least 8 characters.', 'error')
         elif User.query.filter_by(email=email).first(): flash('An account with this email already exists.', 'error')
         elif not os.environ.get('RESEND_API_KEY') or not os.environ.get('RESEND_FROM_EMAIL'):
@@ -429,7 +429,7 @@ def verify_email():
             flash('Too many incorrect attempts. Please start signup again.', 'error')
             return redirect(url_for('register'))
         expected = __import__('hashlib').sha256(otp.encode()).hexdigest()
-        if not re.fullmatch(r'\\d{6}', otp) or not secrets.compare_digest(expected, pending.otp_hash):
+        if not re.fullmatch(r'\d{6}', otp) or not secrets.compare_digest(expected, pending.otp_hash):
             pending.attempts += 1; db.session.commit()
             flash('Incorrect verification code. Please check your email and try again.', 'error')
         elif User.query.filter_by(email=email).first():
