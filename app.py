@@ -1,6 +1,7 @@
 import os, re, sys, time, json, secrets, threading
 from datetime import datetime, timezone, timedelta
-from io import BytesIO
+from io import BytesIO, StringIO
+import csv
 from urllib.parse import urlparse, urljoin
 import requests
 from cryptography.fernet import Fernet, InvalidToken
@@ -1430,6 +1431,62 @@ def analytics():
 def admin():
     if current_user.role != 'admin': abort(403)
     return render_template('admin.html', users=User.query.order_by(User.created_at.desc()).all(), pages=Page.query.order_by(Page.created_at.desc()).all())
+
+@app.get('/admin/customers/<int:user_id>')
+@login_required
+def admin_customer_detail(user_id):
+    if current_user.role != 'admin': abort(403)
+    customer = db.session.get(User, user_id) or abort(404)
+    pages = Page.query.filter_by(user_id=customer.id).order_by(Page.created_at.desc()).all()
+    page_rows = []
+    totals = {'views': 0, 'clicks': 0, 'join_requests': 0, 'joins': 0}
+    for page in pages:
+        metrics = page_stats(page)
+        page_rows.append({'page': page, 'metrics': metrics})
+        for key in totals:
+            totals[key] += metrics[key]
+    bot = TelegramBot.query.filter_by(user_id=customer.id).first()
+    ad_spend = AdSpend.query.filter_by(user_id=customer.id).order_by(AdSpend.updated_at.desc()).all()
+    spend_total = sum(item.spend or 0 for item in ad_spend)
+    revenue_total = sum(item.revenue or 0 for item in ad_spend)
+    return render_template('admin_customer.html', customer=customer, page_rows=page_rows,
+                           totals=totals, bot=bot, ad_spend=ad_spend,
+                           spend_total=spend_total, revenue_total=revenue_total)
+
+
+@app.get('/admin/customers/export.csv')
+@login_required
+def admin_customers_export():
+    if current_user.role != 'admin': abort(403)
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Customer ID', 'Name', 'Email', 'Role', 'Account Created',
+                     'Telegram Connected', 'Meta Pixel ID', 'Page Title', 'Page Slug',
+                     'Page Status', 'Page Created', 'Views', 'Clicks', 'Join Requests',
+                     'Verified Joins'])
+    customers = User.query.order_by(User.created_at.desc()).all()
+    for customer in customers:
+        bot = TelegramBot.query.filter_by(user_id=customer.id).first()
+        pages = Page.query.filter_by(user_id=customer.id).order_by(Page.created_at.desc()).all()
+        if not pages:
+            writer.writerow([customer.id, customer.name, customer.email, customer.role,
+                             customer.created_at.isoformat() if customer.created_at else '',
+                             'Yes' if bot and bot.connected else 'No', customer.meta_pixel_id or '',
+                             '', '', '', '', 0, 0, 0, 0])
+        for page in pages:
+            metrics = page_stats(page)
+            writer.writerow([customer.id, customer.name, customer.email, customer.role,
+                             customer.created_at.isoformat() if customer.created_at else '',
+                             'Yes' if bot and bot.connected else 'No', customer.meta_pixel_id or '',
+                             page.title, page.slug, page.status,
+                             page.created_at.isoformat() if page.created_at else '',
+                             metrics['views'], metrics['clicks'], metrics['join_requests'],
+                             metrics['joins']])
+    response = make_response('\ufeff' + output.getvalue())
+    response.headers['Content-Type'] = 'text/csv; charset=utf-8'
+    response.headers['Content-Disposition'] = 'attachment; filename=tolipage-customers.csv'
+    return response
+
 
 @app.post('/admin/users/<int:user_id>/role')
 @login_required
