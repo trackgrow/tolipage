@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Customer details — Tolipage Admin{% endblock %}
+{% block head %}
+<style>
+.customer-admin{color:#e8edf8;padding-bottom:36px}.customer-admin .back{color:#b2a8ff;text-decoration:none}
+.customer-admin .admin-stat{background:#111a2d;border:1px solid #293750;border-radius:14px;padding:18px}
+.customer-admin .admin-stat small{color:#9aa9c2;font-size:11px;font-weight:800;letter-spacing:.7px}
+.customer-admin .admin-stat strong{display:block;color:#f5f7ff;font-size:27px;margin-top:8px}
+.customer-admin .detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.customer-admin .detail-card{background:#111a2d;border:1px solid #293750;border-radius:13px;padding:16px;min-width:0}
+.customer-admin .detail-card small{display:block;color:#93a2bd;margin-bottom:7px}
+.customer-admin .detail-card strong{color:#f4f6ff;overflow-wrap:anywhere}
+.customer-admin .content-heading{margin:26px 0 12px}.customer-admin .content-heading h2{color:#f4f6ff}
+.customer-admin .table-wrap{overflow-x:auto;background:#111a2d;border:1px solid #293750;border-radius:13px}
+.customer-admin table{width:100%;border-collapse:collapse;min-width:680px}
+.customer-admin th{background:#17243a;color:#aab8d0;text-align:left;font-size:10px;padding:13px}
+.customer-admin td{color:#dce5f5;border-top:1px solid #293750;padding:13px;font-size:12px}
+.customer-admin td small{color:#93a2bd}
+@media(max-width:700px){.customer-admin .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-admin{padding:16px!important}}
+</style>
+{% endblock %}
+{% block content %}
+<section class="app-shell admin-dark customer-admin">
+  <a class="back" href="{{ url_for('admin') }}">← Back to Admin</a>
+  <div class="page-heading" style="margin-top:18px">
+    <div><div class="eyebrow">ADMIN / CUSTOMER RECORD</div><h1>{{ customer.name }}</h1><p>{{ customer.email }} · Customer ID #{{ customer.id }}</p></div>
+    <span class="status published">ADMIN ONLY</span>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-card"><small>ACCOUNT ROLE</small><strong>{{ customer.role|capitalize }}</strong></div>
+    <div class="detail-card"><small>ACCOUNT CREATED</small><strong>{{ customer.created_at.strftime('%d %b %Y') if customer.created_at else '—' }}</strong></div>
+    <div class="detail-card"><small>TELEGRAM BOT</small><strong>{{ 'Connected' if bot and bot.connected else 'Not connected' }}</strong></div>
+    <div class="detail-card"><small>META PIXEL</small><strong>{{ customer.meta_pixel_id or 'Not configured' }}</strong></div>
+  </div>
+  <div class="detail-grid">
+    <div class="admin-stat"><small>TOTAL PAGES</small><strong>{{ page_rows|length }}</strong></div>
+    <div class="admin-stat"><small>PAGE VIEWS</small><strong>{{ totals.views }}</strong></div>
+    <div class="admin-stat"><small>BUTTON CLICKS</small><strong>{{ totals.clicks }}</strong></div>
+    <div class="admin-stat"><small>JOIN REQUESTS / VERIFIED</small><strong>{{ totals.join_requests }} / {{ totals.joins }}</strong></div>
+  </div>
+  <div class="content-heading"><h2>Landing pages & performance</h2><p>Page-wise traffic and Telegram conversion totals.</p></div>
+  <div class="table-wrap"><table><thead><tr><th>PAGE</th><th>STATUS</th><th>VIEWS</th><th>CLICKS</th><th>REQUESTS</th><th>VERIFIED JOINS</th><th>CREATED</th></tr></thead><tbody>
+  {% for row in page_rows %}<tr><td><strong>{{ row.page.title }}</strong><br><small>/p/{{ row.page.slug }}</small></td><td>{{ row.page.status }}</td><td>{{ row.metrics.views }}</td><td>{{ row.metrics.clicks }}</td><td>{{ row.metrics.join_requests }}</td><td>{{ row.metrics.joins }}</td><td>{{ row.page.created_at.strftime('%d %b %Y') if row.page.created_at else '—' }}</td></tr>
+  {% else %}<tr><td colspan="7">No landing pages created.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="content-heading"><h2>Ad spend & revenue records</h2><p>Values entered by this customer in Tolipage.</p></div>
+  <div class="detail-grid">
+    <div class="admin-stat"><small>TOTAL AD SPEND (₹)</small><strong>{{ '%.2f'|format(spend_total) }}</strong></div>
+    <div class="admin-stat"><small>TOTAL REVENUE (₹)</small><strong>{{ '%.2f'|format(revenue_total) }}</strong></div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>PERIOD</th><th>AD</th><th>CAMPAIGN</th><th>SOURCE</th><th>SPEND (₹)</th><th>REVENUE (₹)</th><th>UPDATED</th></tr></thead><tbody>
+  {% for item in ad_spend %}<tr><td>{{ item.period }}</td><td>{{ item.ad_name }}</td><td>{{ item.campaign }}</td><td>{{ item.source }}</td><td>{{ '%.2f'|format(item.spend or 0) }}</td><td>{{ '%.2f'|format(item.revenue or 0) }}</td><td>{{ item.updated_at.strftime('%d %b %Y') if item.updated_at else '—' }}</td></tr>
+  {% else %}<tr><td colspan="7">No ad spend or revenue records.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p style="color:#93a2bd;font-size:12px;margin-top:18px">Passwords, Telegram bot tokens and Meta access tokens are never displayed or exported.</p>
+</section>
+{% endblock %}
