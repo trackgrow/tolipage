@@ -189,8 +189,8 @@
         <h1><span class="gradient">{{ headline|e }}</span></h1>
         {% if page.description %}<p class="desc">{{ page.description|e }}</p>{% endif %}
         {% if page.button_text or template != 'blank' %}
-          <a class="cta" href="{{ cta_url|e }}" {% if not tracked_telegram_cta %}target="_blank" rel="noopener noreferrer"{% endif %}>{% if tracked_telegram_cta and page.smart_tracking %}Accept &amp; Join Telegram{% else %}{{ button_text|e }}{% endif %} <span class="cta-arrow">→</span></a>
-          {% if tracked_telegram_cta and page.smart_tracking %}<div class="trust" style="max-width:560px;margin:12px auto 0;line-height:1.6">By tapping “Accept &amp; Join Telegram”, you agree that the page owner may share necessary ad-measurement data with Meta to measure this campaign. <a href="{{ url_for('telegram_join', slug=page.slug)|e }}" style="display:inline-block;margin-top:7px;text-decoration:underline;color:#c4b5fd">Join without ad measurement</a></div>{% endif %}
+          <a class="cta" href="{{ cta_url|e }}" {% if not tracked_telegram_cta %}target="_blank" rel="noopener noreferrer"{% endif %}>{% if tracked_telegram_cta %}Join Telegram{% else %}{{ button_text|e }}{% endif %} <span class="cta-arrow">→</span></a>
+          {% if tracked_telegram_cta and page.smart_tracking %}<div class="trust" style="max-width:560px;margin:12px auto 0;line-height:1.6">When you tap Join Telegram, your join request is sent and necessary ad-measurement data may be shared with Meta.</div>{% endif %}
         {% endif %}
 
         {% if template == 'telegram' %}
@@ -224,7 +224,7 @@
     <div style="margin-top:7px">Powered by Tolipage</div>
     <div style="max-width:620px;margin:14px auto 0;line-height:1.7">
       Basic page-view and Telegram join statistics are recorded by Tolipage.
-      {% if pixel_id %}Meta ad measurement is requested only when you tap “Accept &amp; Join Telegram” above.{% else %}Meta ad measurement is not enabled on this page.{% endif %}
+      {% if pixel_id %}Meta ad measurement is used when you tap the Join Telegram button above.{% else %}Meta ad measurement is not enabled on this page.{% endif %}
     </div>
   </footer>
   </div>
