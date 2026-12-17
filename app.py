@@ -188,6 +188,37 @@ class JoinEvent(db.Model):
     meta_status = db.Column(db.String(30), default='not_sent')
     meta_response = db.Column(db.Text, default='')
 
+
+class EmailVerification(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(180), unique=True, nullable=False, index=True)
+    name = db.Column(db.String(100), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    otp_hash = db.Column(db.String(64), nullable=False)
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    last_sent_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+def send_signup_otp(email, otp):
+    api_key = os.environ.get('RESEND_API_KEY', '').strip()
+    from_email = os.environ.get('RESEND_FROM_EMAIL', '').strip()
+    if not api_key or not from_email:
+        app.logger.error('Signup OTP email is not configured: set RESEND_API_KEY and RESEND_FROM_EMAIL.')
+        return False
+    try:
+        response = requests.post('https://api.resend.com/emails',
+            headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+            json={'from': from_email, 'to': [email], 'subject': 'Your Tolipage verification code',
+                  'html': f'<div style="font-family:Arial,sans-serif"><h2>Verify your Tolipage email</h2><p>Your verification code is:</p><p style="font-size:30px;font-weight:bold;letter-spacing:8px">{otp}</p><p>This code expires in 10 minutes. If you did not request this, ignore this email.</p></div>'},
+            timeout=15)
+        if not response.ok:
+            app.logger.error('Resend rejected signup OTP email: %s', response.text[:500])
+            return False
+        return True
+    except requests.RequestException:
+        app.logger.exception('Signup OTP email delivery failed')
+        return False
+
 class AdSpend(db.Model):
     __table_args__ = (db.UniqueConstraint(
         'user_id', 'period', 'ad_name', 'campaign', 'source', 'medium',
@@ -360,12 +391,58 @@ def register():
     if current_user.is_authenticated: return redirect(url_for('dashboard'))
     if request.method == 'POST':
         name, email, password = request.form.get('name', '').strip(), request.form.get('email', '').strip().lower(), request.form.get('password', '')
-        if not name or len(name) > 100 or not email or len(password) < 8: flash('Enter your name, a valid email and a password of at least 8 characters.', 'error')
+        if not name or len(name) > 100 or not re.fullmatch(r'[^\\s@]+@[^\\s@]+\\.[^\\s@]+', email) or len(password) < 8:
+            flash('Enter your name, a valid email and a password of at least 8 characters.', 'error')
         elif User.query.filter_by(email=email).first(): flash('An account with this email already exists.', 'error')
+        elif not os.environ.get('RESEND_API_KEY') or not os.environ.get('RESEND_FROM_EMAIL'):
+            flash('Email verification is not configured yet. Please try again later.', 'error')
         else:
-            user = User(name=name, email=email); user.set_password(password); db.session.add(user); db.session.commit(); login_user(user)
-            flash('Your Tolipage account is ready.', 'success'); return redirect(url_for('dashboard'))
+            otp = f"{secrets.randbelow(1000000):06d}"
+            pending = EmailVerification.query.filter_by(email=email).first() or EmailVerification(email=email, name=name, password_hash=generate_password_hash(password), otp_hash='', expires_at=utcnow())
+            pending.name, pending.password_hash = name, generate_password_hash(password)
+            pending.otp_hash = __import__('hashlib').sha256(otp.encode()).hexdigest()
+            pending.expires_at, pending.attempts, pending.last_sent_at = utcnow() + timedelta(minutes=10), 0, utcnow()
+            db.session.add(pending); db.session.commit()
+            if send_signup_otp(email, otp):
+                session['signup_verification_email'] = email
+                flash('A 6-digit verification code has been sent to your email.', 'success')
+                return redirect(url_for('verify_email'))
+            db.session.delete(pending); db.session.commit()
+            flash('We could not send the verification email. Please try again later.', 'error')
     return render_template('auth.html', mode='register')
+
+@app.route('/verify-email', methods=['GET', 'POST'])
+def verify_email():
+    if current_user.is_authenticated: return redirect(url_for('dashboard'))
+    email = session.get('signup_verification_email')
+    pending = EmailVerification.query.filter_by(email=email).first() if email else None
+    if not pending:
+        flash('Start account creation again to request a new code.', 'error')
+        return redirect(url_for('register'))
+    if request.method == 'POST':
+        otp = request.form.get('otp', '').strip()
+        if pending.expires_at <= utcnow():
+            db.session.delete(pending); db.session.commit(); session.pop('signup_verification_email', None)
+            flash('Verification code expired. Please create your account again.', 'error')
+            return redirect(url_for('register'))
+        if pending.attempts >= 5:
+            flash('Too many incorrect attempts. Please start signup again.', 'error')
+            return redirect(url_for('register'))
+        expected = __import__('hashlib').sha256(otp.encode()).hexdigest()
+        if not re.fullmatch(r'\\d{6}', otp) or not secrets.compare_digest(expected, pending.otp_hash):
+            pending.attempts += 1; db.session.commit()
+            flash('Incorrect verification code. Please check your email and try again.', 'error')
+        elif User.query.filter_by(email=email).first():
+            db.session.delete(pending); db.session.commit(); session.pop('signup_verification_email', None)
+            flash('An account with this email already exists.', 'error')
+            return redirect(url_for('login'))
+        else:
+            user = User(name=pending.name, email=email, password_hash=pending.password_hash)
+            db.session.add(user); db.session.delete(pending); db.session.commit()
+            session.pop('signup_verification_email', None); login_user(user)
+            flash('Your email is verified and your Tolipage account is ready.', 'success')
+            return redirect(url_for('dashboard'))
+    return render_template('auth.html', mode='verify_email', email=email)
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
