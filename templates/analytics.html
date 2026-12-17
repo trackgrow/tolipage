@@ -152,14 +152,35 @@
 
 
   <section class="panel" style="margin-top:15px">
-    <div class="section-head"><div><h2>Ad-level performance</h2><p class="panel-sub">See which individual ad creative drives landing-page visits and verified Telegram members. Ad names come from utm_content.</p></div><span class="panel-sub">{{ ad_rows|length }} ad group(s)</span></div>
+    <div class="section-head"><div><h2>Ad-level performance &amp; profitability</h2><p class="panel-sub">Enter ad spend and revenue for the selected reporting period to calculate cost per verified Telegram join, ROAS and ROI.</p></div><span class="panel-sub">{{ ad_rows|length }} ad group(s)</span></div>
     {% if ad_rows %}
       <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:1050px">
-          <thead><tr style="text-align:left;color:#9bb0c9;font-size:10px;letter-spacing:.1em"><th style="padding:12px 8px">AD NAME</th><th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">REQUEST → VERIFIED</th></tr></thead>
+        <table style="width:100%;border-collapse:collapse;min-width:1550px">
+          <thead><tr style="text-align:left;color:#9bb0c9;font-size:10px;letter-spacing:.1em">
+            <th style="padding:12px 8px">AD NAME</th><th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">SPEND (₹)</th><th style="padding:12px 8px">REVENUE (₹)</th><th style="padding:12px 8px">COST / VERIFIED JOIN</th><th style="padding:12px 8px">ROAS</th><th style="padding:12px 8px">ROI</th><th style="padding:12px 8px">SAVE</th>
+          </tr></thead>
           <tbody>
           {% for item in ad_rows %}
-            <tr style="border-top:1px solid #203650"><td style="padding:13px 8px;font-weight:800">{{ item.ad_name|e }}</td><td style="padding:13px 8px">{{ item.campaign|e }}</td><td style="padding:13px 8px">{{ item.source|replace('_',' ')|title }}</td><td style="padding:13px 8px">{{ item.medium|e }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.views) }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.clicks) }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.join_requests) }}</td><td style="padding:13px 8px;color:#20d4d0;font-weight:900">{{ '{:,}'.format(item.joins) }}</td><td style="padding:13px 8px">{{ '%.1f'|format(item.join_rate) }}%</td></tr>
+            <tr style="border-top:1px solid #203650">
+              <td style="padding:13px 8px;font-weight:800">{{ item.ad_name|e }}</td><td style="padding:13px 8px">{{ item.campaign|e }}</td><td style="padding:13px 8px">{{ item.source|replace('_',' ')|title }}</td><td style="padding:13px 8px">{{ item.medium|e }}</td>
+              <td style="padding:13px 8px">{{ '{:,}'.format(item.views) }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.clicks) }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.join_requests) }}</td><td style="padding:13px 8px;color:#20d4d0;font-weight:900">{{ '{:,}'.format(item.joins) }}</td>
+              <td colspan="6" style="padding:9px 8px">
+                <form method="post" action="{{ url_for('save_ad_spend') }}" style="display:flex;align-items:center;gap:7px;min-width:540px">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="period" value="{{ period }}">
+                  <input type="hidden" name="ad_name" value="{{ item.ad_name|e }}">
+                  <input type="hidden" name="campaign" value="{{ item.campaign|e }}">
+                  <input type="hidden" name="source" value="{{ item.source|e }}">
+                  <input type="hidden" name="medium" value="{{ item.medium|e }}">
+                  <input type="number" name="spend" min="0" max="1000000000000" step="0.01" required value="{{ '%.2f'|format(item.spend) }}" aria-label="Ad spend in rupees" style="width:112px;padding:8px;border-radius:7px;border:1px solid #29435f;background:#071625;color:#eaf4ff">
+                  <input type="number" name="revenue" min="0" max="1000000000000" step="0.01" required value="{{ '%.2f'|format(item.revenue) }}" aria-label="Revenue in rupees" style="width:112px;padding:8px;border-radius:7px;border:1px solid #29435f;background:#071625;color:#eaf4ff">
+                  <button class="btn" type="submit">Save</button>
+                </form>
+              </td>
+              <td style="padding:13px 8px">{{ '₹%.2f'|format(item.cost_per_join) if item.cost_per_join is not none else '—' }}</td>
+              <td style="padding:13px 8px">{{ '%.2fx'|format(item.roas) if item.roas is not none else '—' }}</td>
+              <td style="padding:13px 8px">{{ '%.1f'|format(item.roi) ~ '%' if item.roi is not none else '—' }}</td>
+            </tr>
           {% endfor %}
           </tbody>
         </table>
@@ -167,7 +188,7 @@
     {% else %}
       <div class="empty">No ad-level activity recorded for this period yet. Add the Tolipage UTM template to your Meta ads and new ad names will appear here.</div>
     {% endif %}
-    <p class="note">Ad name is read from utm_content (Meta ad-name parameter). Data is grouped by ad, campaign, source and medium. “(not set)” means the visit did not include that value. Historical events are not backfilled.</p>
+    <p class="note">Enter spend and revenue in INR for the selected reporting period, then press Save. Cost per verified join = spend ÷ verified joins. ROAS = revenue ÷ spend. ROI = (revenue − spend) ÷ spend × 100. Each customer's values are private to their own Tolipage account. Spend and revenue are manual entries; Tolipage does not connect to or change Meta Ads Manager. If spend is zero or there are no verified joins, the related metric is shown as —.</p>
   </section>
 
   <section class="panel" style="margin-top:15px">
