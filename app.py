@@ -1281,7 +1281,7 @@ def analytics():
         reverse=True
     )
     for item in campaign_rows:
-        item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
+        item['join_rate'] = round(item['joins'] / item['join_requests'] * 100, 1) if item['join_requests'] else 0
         item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
 
     period_labels = {
