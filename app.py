@@ -1235,6 +1235,55 @@ def analytics():
         item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
         item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
 
+    # UTM campaign report: campaign attribution is stored on each recorded
+    # view/click/invite. Existing historical rows remain unattributed.
+    campaign_totals = {}
+    def add_campaign(campaign, source_value, medium, metric, count):
+        key = (campaign or '(not set)', source_value or 'direct', medium or '(not set)')
+        item = campaign_totals.setdefault(key, {
+            'campaign': key[0], 'source': key[1], 'medium': key[2],
+            'views': 0, 'clicks': 0, 'join_requests': 0, 'joins': 0
+        })
+        item[metric] += int(count or 0)
+
+    if page_ids:
+        campaign_queries = (
+            (db.session.query(PageView.utm_campaign, PageView.source, PageView.utm_medium,
+                              db.func.count(PageView.id)).filter(PageView.page_id.in_(page_ids)),
+             PageView, PageView.utm_campaign, PageView.source, PageView.utm_medium, 'views'),
+            (db.session.query(PageClick.utm_campaign, PageClick.source, PageClick.utm_medium,
+                              db.func.count(PageClick.id)).filter(PageClick.page_id.in_(page_ids)),
+             PageClick, PageClick.utm_campaign, PageClick.source, PageClick.utm_medium, 'clicks'),
+            (db.session.query(TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium,
+                              db.func.count(JoinRequestEvent.id)).join(
+                 JoinRequestEvent, JoinRequestEvent.invite_id == TelegramInvite.id
+             ).filter(JoinRequestEvent.page_id.in_(page_ids)),
+             JoinRequestEvent, TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium, 'join_requests'),
+            (db.session.query(TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium,
+                              db.func.count(JoinEvent.id)).join(
+                 JoinEvent, JoinEvent.invite_id == TelegramInvite.id
+             ).filter(JoinEvent.page_id.in_(page_ids)),
+             JoinEvent, TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium, 'joins')
+        )
+        for query, model, campaign_col, source_col, medium_col, metric in campaign_queries:
+            if start_utc is not None:
+                query = query.filter(model.created_at >= start_utc)
+            if end_utc is not None:
+                query = query.filter(model.created_at < end_utc)
+            for campaign, source_value, medium, count in query.group_by(
+                campaign_col, source_col, medium_col
+            ).all():
+                add_campaign(campaign, source_value, medium, metric, count)
+
+    campaign_rows = sorted(
+        campaign_totals.values(),
+        key=lambda item: (item['joins'], item['join_requests'], item['clicks'], item['views']),
+        reverse=True
+    )
+    for item in campaign_rows:
+        item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
+        item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
+
     period_labels = {
         'today': 'Today',
         'yesterday': 'Yesterday',
@@ -1247,6 +1296,7 @@ def analytics():
         'analytics.html',
         rows=rows,
         source_rows=source_rows,
+        campaign_rows=campaign_rows,
         period=period,
         period_label=period_labels[period]
     )
