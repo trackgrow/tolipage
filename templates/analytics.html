@@ -28,7 +28,7 @@
 {% endfor %}
 {% set click_rate = (ns.clicks / ns.views * 100) if ns.views else 0 %}
 {% set request_rate = (ns.requests / ns.views * 100) if ns.views else 0 %}
-{% set join_rate = (ns.joins / ns.views * 100) if ns.views else 0 %}
+{% set join_rate = (ns.joins / ns.requests * 100) if ns.requests else 0 %}
 {% set max_views = (rows|map(attribute='views')|max) if rows else 1 %}
 <div class="tp-analytics">
   <header class="hero">
@@ -50,7 +50,7 @@
     <article class="stat"><div class="stat-label">Total page views</div><div class="stat-value">{{ '{:,}'.format(ns.views) }}</div><div class="stat-hint">Landing-page visits in this period</div></article>
     <article class="stat"><div class="stat-label">Button clicks</div><div class="stat-value">{{ '{:,}'.format(ns.clicks) }}</div><div class="stat-hint">{{ '%.1f'|format(click_rate) }}% click-through from views</div></article>
     <article class="stat"><div class="stat-label">Join requests</div><div class="stat-value">{{ '{:,}'.format(ns.requests) }}</div><div class="stat-hint">Telegram requests received</div></article>
-    <article class="stat"><div class="stat-label">Verified joins</div><div class="stat-value accent">{{ '{:,}'.format(ns.joins) }}</div><div class="stat-hint">{{ '%.1f'|format(join_rate) }}% view-to-verified-join rate</div></article>
+    <article class="stat"><div class="stat-label">Verified joins</div><div class="stat-value accent">{{ '{:,}'.format(ns.joins) }}</div><div class="stat-hint">{{ '%.1f'|format(join_rate) }}% request-to-verified rate</div></article>
   </section>
 
   <section class="panel" style="margin:0 0 15px">
@@ -70,8 +70,8 @@
       <div class="funnel-item"><div class="funnel-head"><span>Page views</span><strong>{{ '{:,}'.format(ns.views) }}</strong></div><div class="track"><div class="fill" style="width:100%"></div></div></div>
       <div class="funnel-item"><div class="funnel-head"><span>Button clicks</span><strong>{{ '{:,}'.format(ns.clicks) }} · {{ '%.1f'|format(click_rate) }}%</strong></div><div class="track"><div class="fill" style="width:{{ [click_rate,100]|min }}%"></div></div></div>
       <div class="funnel-item"><div class="funnel-head"><span>Join requests</span><strong>{{ '{:,}'.format(ns.requests) }} · {{ '%.1f'|format(request_rate) }}%</strong></div><div class="track"><div class="fill" style="width:{{ [request_rate,100]|min }}%"></div></div></div>
-      <div class="funnel-item"><div class="funnel-head"><span>Verified joins</span><strong>{{ '{:,}'.format(ns.joins) }} · {{ '%.1f'|format(join_rate) }}%</strong></div><div class="track"><div class="fill" style="width:{{ [join_rate,100]|min }}%"></div></div></div>
-      <p class="note">Join requests and verified channel memberships are separate events. A request is not counted as a verified join.</p>
+      <div class="funnel-item"><div class="funnel-head"><span>Verified joins</span><strong>{{ '{:,}'.format(ns.joins) }} · {{ '%.1f'|format(join_rate) }}% of requests</strong></div><div class="track"><div class="fill" style="width:{{ [join_rate,100]|min }}%"></div></div></div>
+      <p class="note">Request-to-verified rate = verified joins ÷ Telegram join requests. A request is not counted as a verified join. Rates can exceed 100% when the selected period contains verified joins from requests recorded earlier.</p>
     </article>
 
     <article class="panel">
@@ -86,12 +86,12 @@
   </section>
 
   <section class="panel" style="margin-top:15px">
-    <div class="section-head"><div><h2>UTM campaign performance</h2><p class="panel-sub">Compare ad campaigns using utm_campaign, utm_source and utm_medium values from landing-page links.</p></div><span class="panel-sub">{{ campaign_rows|length }} campaign/source group(s)</span></div>
+    <div class="section-head"><div><h2>UTM campaign performance</h2><p class="panel-sub">Compare Meta and other ad campaigns using utm_campaign, utm_source and utm_medium values from landing-page links.</p></div><span class="panel-sub">{{ campaign_rows|length }} campaign/source group(s)</span></div>
     {% if campaign_rows %}
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;min-width:850px">
           <thead><tr style="text-align:left;color:#9bb0c9;font-size:10px;letter-spacing:.1em">
-            <th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">JOIN RATE</th>
+            <th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">REQUEST → VERIFIED</th>
           </tr></thead>
           <tbody>
           {% for item in campaign_rows %}
@@ -116,12 +116,12 @@
   </section>
 
   <section class="panel" style="margin-top:15px">
-    <div class="section-head"><div><h2>Traffic source performance</h2><p class="panel-sub">Compare recorded traffic sources with Telegram requests and verified joins.</p></div><span class="panel-sub">{{ source_rows|length }} source(s)</span></div>
+    <div class="section-head"><div><h2>Traffic source performance</h2><p class="panel-sub">Compare acquisition sources with Telegram requests and verified joins.</p></div><span class="panel-sub">{{ source_rows|length }} source(s)</span></div>
     {% if source_rows %}
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;min-width:650px">
           <thead><tr style="text-align:left;color:#9bb0c9;font-size:10px;letter-spacing:.1em">
-            <th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">JOIN RATE</th>
+            <th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">REQUEST → VERIFIED</th>
           </tr></thead>
           <tbody>
           {% for item in source_rows %}
@@ -140,7 +140,7 @@
     {% else %}
       <div class="empty">No traffic-source activity recorded for this period yet.</div>
     {% endif %}
-    <p class="note">Sources come from recorded UTM source / src values and tracked Telegram invites. Direct visits are grouped as Direct. Historical events are not rewritten.</p>
+    <p class="note">Sources come from recorded UTM source / src values and tracked Telegram invites. Telegram CTA clicks are attributed to the visitor's acquisition source; older CTA rows previously labelled Telegram Join are grouped under Direct because their original source was not stored separately. Historical records are not rewritten.</p>
   </section>
 
   <section class="panel" style="margin-top:15px">
