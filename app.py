@@ -1152,6 +1152,55 @@ def analytics():
         for page in pages
     ]
 
+    # Traffic-source breakdown uses only source values already recorded by
+    # Tolipage. Join conversions are attributed through their tracked invite.
+    page_ids = [page.id for page in pages]
+    source_totals = {}
+    def add_source(source, metric, count):
+        key = (source or 'direct')[:100]
+        item = source_totals.setdefault(key, {
+            'source': key, 'views': 0, 'clicks': 0,
+            'join_requests': 0, 'joins': 0
+        })
+        item[metric] += int(count or 0)
+
+    if page_ids:
+        view_query = db.session.query(PageView.source, db.func.count(PageView.id)).filter(
+            PageView.page_id.in_(page_ids)
+        )
+        click_query = db.session.query(PageClick.source, db.func.count(PageClick.id)).filter(
+            PageClick.page_id.in_(page_ids)
+        )
+        request_query = db.session.query(TelegramInvite.source, db.func.count(JoinRequestEvent.id)).join(
+            JoinRequestEvent, JoinRequestEvent.invite_id == TelegramInvite.id
+        ).filter(JoinRequestEvent.page_id.in_(page_ids))
+        join_query = db.session.query(TelegramInvite.source, db.func.count(JoinEvent.id)).join(
+            JoinEvent, JoinEvent.invite_id == TelegramInvite.id
+        ).filter(JoinEvent.page_id.in_(page_ids))
+
+        grouped_queries = (
+            (view_query, PageView, PageView.source, 'views'),
+            (click_query, PageClick, PageClick.source, 'clicks'),
+            (request_query, JoinRequestEvent, TelegramInvite.source, 'join_requests'),
+            (join_query, JoinEvent, TelegramInvite.source, 'joins')
+        )
+        for query, model, source_column, metric in grouped_queries:
+            if start_utc is not None:
+                query = query.filter(model.created_at >= start_utc)
+            if end_utc is not None:
+                query = query.filter(model.created_at < end_utc)
+            for source_value, count in query.group_by(source_column).all():
+                add_source(source_value, metric, count)
+
+    source_rows = sorted(
+        source_totals.values(),
+        key=lambda item: (item['joins'], item['join_requests'], item['clicks'], item['views']),
+        reverse=True
+    )
+    for item in source_rows:
+        item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
+        item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
+
     period_labels = {
         'today': 'Today',
         'yesterday': 'Yesterday',
@@ -1163,6 +1212,7 @@ def analytics():
     return render_template(
         'analytics.html',
         rows=rows,
+        source_rows=source_rows,
         period=period,
         period_label=period_labels[period]
     )
