@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Customer Details — Tolipage Admin{% endblock %}
+{% block head %}
+<style>
+.customer-admin { color:#e8edf8; padding-bottom:36px; }
+.customer-admin .back { color:#b8adff; text-decoration:none; font-weight:700; }
+.customer-admin h1,.customer-admin h2 { color:#f4f6ff; }
+.customer-admin .muted { color:#94a3bd; }
+.customer-admin .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; margin:20px 0; }
+.customer-admin .stat,.customer-admin .panel { background:#111a2d; border:1px solid #293750; border-radius:13px; padding:17px; margin-bottom:16px; }
+.customer-admin .stat small { color:#96a5bf; font-size:10px; font-weight:800; letter-spacing:.7px; }
+.customer-admin .stat strong { display:block; color:#f4f6ff; font-size:25px; margin-top:7px; }
+.customer-admin .table-wrap { overflow-x:auto; border:1px solid #293750; border-radius:12px; }
+.customer-admin table { width:100%; min-width:620px; border-collapse:collapse; background:#111a2d; }
+.customer-admin th { text-align:left; color:#9eacc5; background:#17243a; font-size:10px; padding:13px; }
+.customer-admin td { color:#dce5f5; padding:13px; border-top:1px solid #25334a; font-size:12px; }
+.customer-admin a { color:#b8adff; }
+.customer-admin .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+.customer-admin .detail-grid p { margin:7px 0; overflow-wrap:anywhere; }
+</style>
+{% endblock %}
+{% block content %}
+<section class="app-shell customer-admin">
+    <a class="back" href="{{ url_for('admin') }}">← Back to Admin</a>
+    <div style="margin-top:20px">
+        <div class="muted">ADMIN / CUSTOMER RECORD</div>
+        <h1>{{ customer.name }}</h1>
+        <p class="muted">{{ customer.email }} · Customer ID #{{ customer.id }}</p>
+    </div>
+
+    <div class="detail-grid">
+        <div class="panel">
+            <h2>Account</h2>
+            <p><strong>Name:</strong> {{ customer.name }}</p>
+            <p><strong>Email:</strong> {{ customer.email }}</p>
+            <p><strong>Role:</strong> {{ customer.role }}</p>
+            <p><strong>Joined:</strong> {{ customer.created_at.strftime('%d %b %Y, %I:%M %p') if customer.created_at else '—' }}</p>
+        </div>
+        <div class="panel">
+            <h2>Telegram connection</h2>
+            {% if bot %}
+                <p><strong>Status:</strong> {{ 'Connected' if bot.connected else 'Disconnected' }}</p>
+                <p><strong>Bot username:</strong> {{ '@' ~ bot.bot_username if bot.bot_username else '—' }}</p>
+                <p><strong>Channel:</strong> {{ bot.channel_title or '—' }}</p>
+                <p><strong>Channel ID:</strong> {{ bot.channel_id }}</p>
+            {% else %}
+                <p class="muted">No Telegram bot connected.</p>
+            {% endif %}
+        </div>
+        <div class="panel">
+            <h2>Meta configuration</h2>
+            <p><strong>Account Pixel ID:</strong> {{ customer.meta_pixel_id or 'Not set' }}</p>
+            <p class="muted">Access tokens are intentionally not displayed.</p>
+        </div>
+    </div>
+
+    <div class="cards">
+        <div class="stat"><small>LANDING PAGES</small><strong>{{ pages|length }}</strong></div>
+        <div class="stat"><small>PAGE VIEWS</small><strong>{{ totals.views }}</strong></div>
+        <div class="stat"><small>CLICKS</small><strong>{{ totals.clicks }}</strong></div>
+        <div class="stat"><small>JOIN REQUESTS</small><strong>{{ totals.join_requests }}</strong></div>
+        <div class="stat"><small>VERIFIED JOINS</small><strong>{{ totals.joins }}</strong></div>
+        <div class="stat"><small>AD SPEND (₹)</small><strong>{{ '%.2f'|format(spend_total) }}</strong></div>
+        <div class="stat"><small>REVENUE (₹)</small><strong>{{ '%.2f'|format(revenue_total) }}</strong></div>
+    </div>
+
+    <div class="panel">
+        <h2>Customer landing pages</h2>
+        <p class="muted">{{ pages|length }} page(s) owned by this customer.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>PAGE</th><th>STATUS</th><th>SMART TRACKING</th><th>PIXEL ID</th><th>CREATED</th><th>OPEN</th></tr></thead>
+                <tbody>
+                {% for page in pages %}
+                    <tr>
+                        <td><strong>{{ page.title }}</strong><br><span class="muted">/{{ page.slug }}</span></td>
+                        <td>{{ page.status }}</td>
+                        <td>{{ 'On' if page.smart_tracking else 'Off' }}</td>
+                        <td>{{ page.pixel_id or '—' }}</td>
+                        <td>{{ page.created_at.strftime('%d %b %Y') if page.created_at else '—' }}</td>
+                        <td><a href="{{ url_for('public_page', slug=page.slug) }}" target="_blank" rel="noopener">View page</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="muted">No pages created.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Ad spend and revenue records</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>PERIOD</th><th>AD</th><th>CAMPAIGN</th><th>SOURCE</th><th>SPEND (₹)</th><th>REVENUE (₹)</th><th>UPDATED</th></tr></thead>
+                <tbody>
+                {% for item in ad_spend %}
+                    <tr>
+                        <td>{{ item.period }}</td><td>{{ item.ad_name }}</td><td>{{ item.campaign }}</td>
+                        <td>{{ item.source }}</td><td>{{ '%.2f'|format(item.spend or 0) }}</td>
+                        <td>{{ '%.2f'|format(item.revenue or 0) }}</td>
+                        <td>{{ item.updated_at.strftime('%d %b %Y') if item.updated_at else '—' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="muted">No saved ad spend records.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}
