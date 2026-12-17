@@ -1178,21 +1178,18 @@ def analytics():
             JoinEvent, JoinEvent.invite_id == TelegramInvite.id
         ).filter(JoinEvent.page_id.in_(page_ids))
 
-        for query in (view_query, click_query, request_query, join_query):
+        grouped_queries = (
+            (view_query, PageView, PageView.source, 'views'),
+            (click_query, PageClick, PageClick.source, 'clicks'),
+            (request_query, JoinRequestEvent, TelegramInvite.source, 'join_requests'),
+            (join_query, JoinEvent, TelegramInvite.source, 'joins')
+        )
+        for query, model, source_column, metric in grouped_queries:
             if start_utc is not None:
-                model = (PageView if query is view_query else
-                         PageClick if query is click_query else
-                         JoinRequestEvent if query is request_query else JoinEvent)
                 query = query.filter(model.created_at >= start_utc)
             if end_utc is not None:
-                model = (PageView if query is view_query else
-                         PageClick if query is click_query else
-                         JoinRequestEvent if query is request_query else JoinEvent)
                 query = query.filter(model.created_at < end_utc)
-            metric = ('views' if query is view_query else
-                      'clicks' if query is click_query else
-                      'join_requests' if query is request_query else 'joins')
-            for source_value, count in query.group_by(1).all():
+            for source_value, count in query.group_by(source_column).all():
                 add_source(source_value, metric, count)
 
     source_rows = sorted(
