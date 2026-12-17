@@ -120,12 +120,20 @@ class PageView(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
     source = db.Column(db.String(100), default='direct')
+    utm_campaign = db.Column(db.String(250), default='')
+    utm_medium = db.Column(db.String(250), default='')
+    utm_content = db.Column(db.String(250), default='')
+    utm_term = db.Column(db.String(250), default='')
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
 
 class PageClick(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
     source = db.Column(db.String(100), default='direct')
+    utm_campaign = db.Column(db.String(250), default='')
+    utm_medium = db.Column(db.String(250), default='')
+    utm_content = db.Column(db.String(250), default='')
+    utm_term = db.Column(db.String(250), default='')
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
 
 class TelegramInvite(db.Model):
@@ -136,6 +144,10 @@ class TelegramInvite(db.Model):
     invite_url = db.Column(db.String(1000), unique=True, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     source = db.Column(db.String(100), default='direct')
+    utm_campaign = db.Column(db.String(250), default='')
+    utm_medium = db.Column(db.String(250), default='')
+    utm_content = db.Column(db.String(250), default='')
+    utm_term = db.Column(db.String(250), default='')
     fbc = db.Column(db.String(500), default='')
     fbp = db.Column(db.String(500), default='')
     client_ip = db.Column(db.String(80), default='')
@@ -628,22 +640,26 @@ def public_page(slug):
         '',
         request.args.get('utm_source') or request.args.get('src') or 'direct'
     )[:100] or 'direct'
+    previous_attribution = session.get('tp_attribution', {})
+    if not isinstance(previous_attribution, dict):
+        previous_attribution = {}
+    campaign_values = {
+        key: (request.args.get(key, '').strip()[:250] or previous_attribution.get(key, '')[:250])
+        for key in ('utm_campaign', 'utm_medium', 'utm_content', 'utm_term')
+    }
 
     # Count one page view per page per browser session. Refreshes and
     # back/forward navigation in the same session should not inflate views.
     viewed_pages = session.get('tp_viewed_pages', [])
     page_view_key = str(page.id)
     if not page_view_already_counted(viewed_pages, page.id):
-        db.session.add(PageView(page_id=page.id, source=source))
+        db.session.add(PageView(page_id=page.id, source=source, **campaign_values))
         db.session.commit()
         viewed_pages = (viewed_pages + [page_view_key])[-100:]
         session['tp_viewed_pages'] = viewed_pages
 
     # Preserve the original ad-click attribution throughout the browser
     # session. A later page refresh/navigation without fbclid must not erase it.
-    previous_attribution = session.get('tp_attribution', {})
-    if not isinstance(previous_attribution, dict):
-        previous_attribution = {}
     incoming_fbclid = request.args.get('fbclid', '').strip()[:500]
     attribution_fbclid = incoming_fbclid or previous_attribution.get('fbclid', '')
     fbclid_timestamp = (
@@ -664,7 +680,8 @@ def public_page(slug):
         'fbclid_timestamp': fbclid_timestamp,
         'utm_campaign': request.args.get('utm_campaign', '')[:250] or previous_attribution.get('utm_campaign', ''),
         'utm_medium': request.args.get('utm_medium', '')[:250] or previous_attribution.get('utm_medium', ''),
-        'utm_content': request.args.get('utm_content', '')[:250] or previous_attribution.get('utm_content', '')
+        'utm_content': campaign_values['utm_content'],
+        'utm_term': campaign_values['utm_term']
     }
 
     try:
@@ -708,7 +725,14 @@ def page_click(slug):
     )[:100] or 'direct'
 
     if True:
-        db.session.add(PageClick(page_id=page.id, source=source))
+        attr = session.get('tp_attribution', {})
+        db.session.add(PageClick(
+            page_id=page.id, source=source,
+            utm_campaign=(request.args.get('utm_campaign', '')[:250] or attr.get('utm_campaign', '')),
+            utm_medium=(request.args.get('utm_medium', '')[:250] or attr.get('utm_medium', '')),
+            utm_content=(request.args.get('utm_content', '')[:250] or attr.get('utm_content', '')),
+            utm_term=(request.args.get('utm_term', '')[:250] or attr.get('utm_term', ''))
+        ))
         db.session.commit()
 
     destination = page.button_url or os.environ.get('DEFAULT_TELEGRAM_URL', '')
@@ -884,6 +908,10 @@ def telegram_join(slug):
             chat_id=bot.channel_id,
             invite_url=result['invite_link'],
             source=attr.get('source', 'direct'),
+            utm_campaign=attr.get('utm_campaign', '')[:250],
+            utm_medium=attr.get('utm_medium', '')[:250],
+            utm_content=attr.get('utm_content', '')[:250],
+            utm_term=attr.get('utm_term', '')[:250],
             fbc=fbc[:500],
             fbp=fbp,
             client_ip=ip,
@@ -894,7 +922,13 @@ def telegram_join(slug):
         )
 
         db.session.add(invite)
-        db.session.add(PageClick(page_id=page.id, source='telegram_join'))
+        db.session.add(PageClick(
+            page_id=page.id, source='telegram_join',
+            utm_campaign=attr.get('utm_campaign', '')[:250],
+            utm_medium=attr.get('utm_medium', '')[:250],
+            utm_content=attr.get('utm_content', '')[:250],
+            utm_term=attr.get('utm_term', '')[:250]
+        ))
         db.session.commit()
 
         return redirect(result['invite_link'])
@@ -1201,6 +1235,55 @@ def analytics():
         item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
         item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
 
+    # UTM campaign report: campaign attribution is stored on each recorded
+    # view/click/invite. Existing historical rows remain unattributed.
+    campaign_totals = {}
+    def add_campaign(campaign, source_value, medium, metric, count):
+        key = (campaign or '(not set)', source_value or 'direct', medium or '(not set)')
+        item = campaign_totals.setdefault(key, {
+            'campaign': key[0], 'source': key[1], 'medium': key[2],
+            'views': 0, 'clicks': 0, 'join_requests': 0, 'joins': 0
+        })
+        item[metric] += int(count or 0)
+
+    if page_ids:
+        campaign_queries = (
+            (db.session.query(PageView.utm_campaign, PageView.source, PageView.utm_medium,
+                              db.func.count(PageView.id)).filter(PageView.page_id.in_(page_ids)),
+             PageView, PageView.utm_campaign, PageView.source, PageView.utm_medium, 'views'),
+            (db.session.query(PageClick.utm_campaign, PageClick.source, PageClick.utm_medium,
+                              db.func.count(PageClick.id)).filter(PageClick.page_id.in_(page_ids)),
+             PageClick, PageClick.utm_campaign, PageClick.source, PageClick.utm_medium, 'clicks'),
+            (db.session.query(TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium,
+                              db.func.count(JoinRequestEvent.id)).join(
+                 JoinRequestEvent, JoinRequestEvent.invite_id == TelegramInvite.id
+             ).filter(JoinRequestEvent.page_id.in_(page_ids)),
+             JoinRequestEvent, TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium, 'join_requests'),
+            (db.session.query(TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium,
+                              db.func.count(JoinEvent.id)).join(
+                 JoinEvent, JoinEvent.invite_id == TelegramInvite.id
+             ).filter(JoinEvent.page_id.in_(page_ids)),
+             JoinEvent, TelegramInvite.utm_campaign, TelegramInvite.source, TelegramInvite.utm_medium, 'joins')
+        )
+        for query, model, campaign_col, source_col, medium_col, metric in campaign_queries:
+            if start_utc is not None:
+                query = query.filter(model.created_at >= start_utc)
+            if end_utc is not None:
+                query = query.filter(model.created_at < end_utc)
+            for campaign, source_value, medium, count in query.group_by(
+                campaign_col, source_col, medium_col
+            ).all():
+                add_campaign(campaign, source_value, medium, metric, count)
+
+    campaign_rows = sorted(
+        campaign_totals.values(),
+        key=lambda item: (item['joins'], item['join_requests'], item['clicks'], item['views']),
+        reverse=True
+    )
+    for item in campaign_rows:
+        item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
+        item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
+
     period_labels = {
         'today': 'Today',
         'yesterday': 'Yesterday',
@@ -1213,6 +1296,7 @@ def analytics():
         'analytics.html',
         rows=rows,
         source_rows=source_rows,
+        campaign_rows=campaign_rows,
         period=period,
         period_label=period_labels[period]
     )
@@ -1249,7 +1333,9 @@ def bootstrap():
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
             'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT FALSE'},
-            'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
+            'page_view': {'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''"},
+            'page_click': {'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''"},
+            'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
                 'client_ip': "VARCHAR(80) DEFAULT ''", 'user_agent': "VARCHAR(1000) DEFAULT ''", 'event_source_url': "VARCHAR(1500) DEFAULT ''",
                 'consented': 'BOOLEAN NOT NULL DEFAULT FALSE', 'event_id': 'VARCHAR(80)', 'telegram_bot_id': 'INTEGER', 'chat_id': "VARCHAR(80) DEFAULT ''"},
             'join_event': {'invite_id': 'INTEGER', 'event_id': 'VARCHAR(80)', 'meta_status': "VARCHAR(30) DEFAULT 'not_sent'", 'meta_response': "TEXT DEFAULT ''"}}
