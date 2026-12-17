@@ -18,8 +18,10 @@
       {% elif mode == 'register' %}
       <label>Your name<input name="name" maxlength="100" placeholder="Your name" required></label>
       {% endif %}
+      {% if mode != 'verify_email' %}
       <label>Email address<input type="email" name="email" placeholder="you@example.com" required></label>
       <label>Password<input type="password" name="password" minlength="8" placeholder="At least 8 characters" required></label>
+      {% endif %}
 
       {% if mode == 'verify_email' %}{% elif mode == 'login' %}
       <div class="auth-switch"><a href="{{ url_for('forgot_password') }}">Forgot password?</a></div>
