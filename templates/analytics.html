@@ -164,22 +164,22 @@
             <tr style="border-top:1px solid #203650">
               <td style="padding:13px 8px;font-weight:800">{{ item.ad_name|e }}</td><td style="padding:13px 8px">{{ item.campaign|e }}</td><td style="padding:13px 8px">{{ item.source|replace('_',' ')|title }}</td><td style="padding:13px 8px">{{ item.medium|e }}</td>
               <td style="padding:13px 8px">{{ '{:,}'.format(item.views) }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.clicks) }}</td><td style="padding:13px 8px">{{ '{:,}'.format(item.join_requests) }}</td><td style="padding:13px 8px;color:#20d4d0;font-weight:900">{{ '{:,}'.format(item.joins) }}</td>
-              <td colspan="6" style="padding:9px 8px">
-                <form method="post" action="{{ url_for('save_ad_spend') }}" style="display:flex;align-items:center;gap:7px;min-width:540px">
+              <td style="padding:9px 8px">
+                <form method="post" action="{{ url_for('save_ad_spend') }}" style="display:flex;align-items:center;gap:8px;min-width:900px">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="period" value="{{ period }}">
                   <input type="hidden" name="ad_name" value="{{ item.ad_name|e }}">
                   <input type="hidden" name="campaign" value="{{ item.campaign|e }}">
                   <input type="hidden" name="source" value="{{ item.source|e }}">
                   <input type="hidden" name="medium" value="{{ item.medium|e }}">
-                  <input type="number" name="spend" min="0" max="1000000000000" step="0.01" required value="{{ '%.2f'|format(item.spend) }}" aria-label="Ad spend in rupees" style="width:112px;padding:8px;border-radius:7px;border:1px solid #29435f;background:#071625;color:#eaf4ff">
-                  <input type="number" name="revenue" min="0" max="1000000000000" step="0.01" required value="{{ '%.2f'|format(item.revenue) }}" aria-label="Revenue in rupees" style="width:112px;padding:8px;border-radius:7px;border:1px solid #29435f;background:#071625;color:#eaf4ff">
+                  <label style="font-size:10px;color:#9bb0c9">Spend ₹<input type="number" name="spend" min="0" max="1000000000000" step="0.01" required value="{{ '%.2f'|format(item.spend) }}" aria-label="Ad spend in rupees" style="display:block;width:105px;padding:8px;border-radius:7px;border:1px solid #29435f;background:#071625;color:#eaf4ff"></label>
+                  <label style="font-size:10px;color:#9bb0c9">Revenue ₹<input type="number" name="revenue" min="0" max="1000000000000" step="0.01" required value="{{ '%.2f'|format(item.revenue) }}" aria-label="Revenue in rupees" style="display:block;width:105px;padding:8px;border-radius:7px;border:1px solid #29435f;background:#071625;color:#eaf4ff"></label>
+                  <span style="font-size:11px;white-space:nowrap">Cost / join: <b>{{ '₹%.2f'|format(item.cost_per_join) if item.cost_per_join is not none else '—' }}</b></span>
+                  <span style="font-size:11px;white-space:nowrap">ROAS: <b>{{ '%.2fx'|format(item.roas) if item.roas is not none else '—' }}</b></span>
+                  <span style="font-size:11px;white-space:nowrap">ROI: <b>{{ '%.1f'|format(item.roi) ~ '%' if item.roi is not none else '—' }}</b></span>
                   <button class="btn" type="submit">Save</button>
                 </form>
               </td>
-              <td style="padding:13px 8px">{{ '₹%.2f'|format(item.cost_per_join) if item.cost_per_join is not none else '—' }}</td>
-              <td style="padding:13px 8px">{{ '%.2fx'|format(item.roas) if item.roas is not none else '—' }}</td>
-              <td style="padding:13px 8px">{{ '%.1f'|format(item.roi) ~ '%' if item.roi is not none else '—' }}</td>
             </tr>
           {% endfor %}
           </tbody>
