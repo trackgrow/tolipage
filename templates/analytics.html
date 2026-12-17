@@ -86,6 +86,36 @@
   </section>
 
   <section class="panel" style="margin-top:15px">
+    <div class="section-head"><div><h2>UTM campaign performance</h2><p class="panel-sub">Compare ad campaigns using utm_campaign, utm_source and utm_medium values from landing-page links.</p></div><span class="panel-sub">{{ campaign_rows|length }} campaign/source group(s)</span></div>
+    {% if campaign_rows %}
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:850px">
+          <thead><tr style="text-align:left;color:#9bb0c9;font-size:10px;letter-spacing:.1em">
+            <th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">JOIN RATE</th>
+          </tr></thead>
+          <tbody>
+          {% for item in campaign_rows %}
+            <tr style="border-top:1px solid #203650">
+              <td style="padding:13px 8px;font-weight:800">{{ item.campaign|replace('_',' ')|e }}</td>
+              <td style="padding:13px 8px">{{ item.source|replace('_',' ')|title }}</td>
+              <td style="padding:13px 8px">{{ item.medium|replace('_',' ')|e }}</td>
+              <td style="padding:13px 8px">{{ '{:,}'.format(item.views) }}</td>
+              <td style="padding:13px 8px">{{ '{:,}'.format(item.clicks) }}</td>
+              <td style="padding:13px 8px">{{ '{:,}'.format(item.join_requests) }}</td>
+              <td style="padding:13px 8px;color:#20d4d0;font-weight:900">{{ '{:,}'.format(item.joins) }}</td>
+              <td style="padding:13px 8px">{{ '%.1f'|format(item.join_rate) }}%</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">No campaign activity recorded for this period yet.</div>
+    {% endif %}
+    <p class="note">Use links such as /p/your-page?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign=summer_offer. Campaign data is captured from the visitor's first landing-page URL and carried through to tracked Telegram joins in that browser session. “(not set)” means the link did not include that UTM value or the event predates this update. Historical records are not rewritten. Meta Pixel, CAPI events, consent and Telegram webhook logic are unchanged.</p>
+  </section>
+
+  <section class="panel" style="margin-top:15px">
     <div class="section-head"><div><h2>Traffic source performance</h2><p class="panel-sub">Compare recorded traffic sources with Telegram requests and verified joins.</p></div><span class="panel-sub">{{ source_rows|length }} source(s)</span></div>
     {% if source_rows %}
       <div style="overflow-x:auto">
