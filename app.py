@@ -1338,9 +1338,22 @@ def analytics():
         key=lambda item: (item['joins'], item['join_requests'], item['clicks'], item['views']),
         reverse=True
     )
+    campaign_financials = {}
+    for record in AdSpend.query.filter_by(user_id=current_user.id, period=period).all():
+        key = (record.campaign or '(not set)', record.source or 'direct', record.medium or '(not set)')
+        totals = campaign_financials.setdefault(key, {'spend': 0.0, 'revenue': 0.0})
+        totals['spend'] += float(record.spend or 0)
+        totals['revenue'] += float(record.revenue or 0)
+
     for item in campaign_rows:
         item['join_rate'] = round(item['joins'] / item['join_requests'] * 100, 1) if item['join_requests'] else 0
         item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
+        financials = campaign_financials.get((item['campaign'], item['source'], item['medium']), {})
+        item['spend'] = round(financials.get('spend', 0.0), 2)
+        item['revenue'] = round(financials.get('revenue', 0.0), 2)
+        item['cost_per_join'] = round(item['spend'] / item['joins'], 2) if item['joins'] else None
+        item['roas'] = round(item['revenue'] / item['spend'], 2) if item['spend'] else None
+        item['roi'] = round((item['revenue'] - item['spend']) / item['spend'] * 100, 1) if item['spend'] else None
 
 
     # Ad-level report groups the already captured utm_content (Meta ad name).

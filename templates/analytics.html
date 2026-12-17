@@ -121,12 +121,12 @@
   </section>
 
   <section class="panel" style="margin-top:15px">
-    <div class="section-head"><div><h2>UTM campaign performance</h2><p class="panel-sub">Compare Meta and other ad campaigns using utm_campaign, utm_source and utm_medium values from landing-page links.</p></div><span class="panel-sub">{{ campaign_rows|length }} campaign/source group(s)</span></div>
+    <div class="section-head"><div><h2>UTM campaign performance &amp; profitability</h2><p class="panel-sub">Compare campaign traffic, verified Telegram joins, ad spend and return. Financial totals are rolled up from the ad-level spend entries below.</p></div><span class="panel-sub">{{ campaign_rows|length }} campaign/source group(s)</span></div>
     {% if campaign_rows %}
       <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:850px">
+        <table style="width:100%;border-collapse:collapse;min-width:1250px">
           <thead><tr style="text-align:left;color:#9bb0c9;font-size:10px;letter-spacing:.1em">
-            <th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">REQUEST → VERIFIED</th>
+            <th style="padding:12px 8px">CAMPAIGN</th><th style="padding:12px 8px">SOURCE</th><th style="padding:12px 8px">MEDIUM</th><th style="padding:12px 8px">VIEWS</th><th style="padding:12px 8px">CLICKS</th><th style="padding:12px 8px">REQUESTS</th><th style="padding:12px 8px">VERIFIED JOINS</th><th style="padding:12px 8px">REQUEST → VERIFIED</th><th style="padding:12px 8px">SPEND (₹)</th><th style="padding:12px 8px">REVENUE (₹)</th><th style="padding:12px 8px">COST / JOIN</th><th style="padding:12px 8px">ROAS</th><th style="padding:12px 8px">ROI</th>
           </tr></thead>
           <tbody>
           {% for item in campaign_rows %}
@@ -139,6 +139,11 @@
               <td style="padding:13px 8px">{{ '{:,}'.format(item.join_requests) }}</td>
               <td style="padding:13px 8px;color:#20d4d0;font-weight:900">{{ '{:,}'.format(item.joins) }}</td>
               <td style="padding:13px 8px">{{ '%.1f'|format(item.join_rate) }}%</td>
+              <td style="padding:13px 8px">₹{{ '{:,.2f}'.format(item.spend) }}</td>
+              <td style="padding:13px 8px">₹{{ '{:,.2f}'.format(item.revenue) }}</td>
+              <td style="padding:13px 8px">{{ '₹{:,.2f}'.format(item.cost_per_join) if item.cost_per_join is not none else '—' }}</td>
+              <td style="padding:13px 8px">{{ '%.2fx'|format(item.roas) if item.roas is not none else '—' }}</td>
+              <td style="padding:13px 8px">{{ '%.1f%%'|format(item.roi) if item.roi is not none else '—' }}</td>
             </tr>
           {% endfor %}
           </tbody>
@@ -147,7 +152,7 @@
     {% else %}
       <div class="empty">No campaign activity recorded for this period yet.</div>
     {% endif %}
-    <p class="note">Use links such as /p/your-page?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign=summer_offer. Campaign data is captured from the visitor's first landing-page URL and carried through to tracked Telegram joins in that browser session. “(not set)” means the link did not include that UTM value or the event predates this update. Historical records are not rewritten. Meta Pixel, CAPI events, consent and Telegram webhook logic are unchanged.</p>
+    <p class="note">Spend and revenue totals are automatically summed from saved ad-level entries matching campaign, source and medium for this reporting period. Cost per join = campaign spend ÷ verified joins; ROAS = revenue ÷ spend; ROI = (revenue − spend) ÷ spend × 100. If a campaign has no matching saved ad-level financial entry, these values show as —. Meta Pixel, CAPI events, consent and Telegram webhook logic are unchanged.</p>
   </section>
 
 
