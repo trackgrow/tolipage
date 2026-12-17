@@ -19,10 +19,61 @@
   </div>
 
 
+
 </section>
 
+<section class="tp-home-carousel shell" aria-label="Tolipage product screenshots">
+  <div class="tp-home-carousel-head">
+    <div><div class="eyebrow">SEE TOLIPAGE IN ACTION</div><h2>One workspace. <span class="gradient-text">Complete clarity.</span></h2><p>Explore the tools that connect your landing pages, Telegram community and campaign results.</p></div>
+    <div class="tp-home-arrows"><button type="button" data-tph-prev aria-label="Previous slide">‹</button><button type="button" data-tph-next aria-label="Next slide">›</button></div>
+  </div>
+  <div class="tp-home-window" data-tph-root>
+    <div class="tp-home-track">
+      <article class="tp-home-slide">
+        <div class="tph-browser"><div class="tph-bar"><span>● ● ●</span><b>Tolipage / Integrations</b><i>CONNECTED</i></div><div class="tph-body"><div class="tph-integrations">
+          <div class="tph-panel"><div class="tph-icon">✈</div><div class="tph-panel-title">Telegram connection</div><p>Connect your channel to create tracked join-request links.</p><div class="tph-success">✓ Connection verified successfully</div><div class="tph-redacted">Bot and channel details hidden</div><div class="tph-muted-button">Connection settings</div></div>
+          <div class="tph-panel"><div class="tph-icon tph-meta">◉</div><div class="tph-panel-title">Meta Conversions API</div><p>Measure consented campaign events with server-side delivery.</p><div class="tph-field"><small>PIXEL CONNECTION</small><b>Saved securely</b></div><div class="tph-success">✓ Credentials saved</div><div class="tph-muted-button">Meta settings</div></div>
+        </div></div></div><div class="tph-caption"><b>Telegram + Meta integration</b><span>Connect Telegram and configure Meta measurement in one workspace. Private identifiers are hidden.</span></div>
+      </article>
+      <article class="tp-home-slide">
+        <div class="tph-browser"><div class="tph-bar"><span>● ● ●</span><b>Tolipage / Dashboard</b><i>OVERVIEW</i></div><div class="tph-body"><div class="tph-kpis"><div><small>TOTAL PAGE VIEWS</small><strong>85</strong><span>Landing-page visits</span></div><div><small>BUTTON CLICKS</small><strong>46</strong><span>54.1% click-through</span></div><div><small>JOIN REQUESTS</small><strong>29</strong><span>Telegram requests</span></div><div><small>VERIFIED JOINS</small><strong>23</strong><span>79.3% verified rate</span></div></div><div class="tph-delivery"><b>Meta Conversions API delivery</b><div><span>SUBSCRIBE · JOIN REQUESTS</span><strong>27 sent</strong><small>0 failed · 1 pending</small></div><div><span>COMPLETEREGISTRATION · VERIFIED JOINS</span><strong>23 sent</strong><small>0 failed · 0 pending</small></div></div></div></div><div class="tph-caption"><b>Dashboard overview</b><span>See page views, clicks, Telegram requests, verified joins and Meta delivery.</span></div>
+      </article>
+      <article class="tp-home-slide">
+        <div class="tph-browser"><div class="tph-bar"><span>● ● ●</span><b>Tolipage / Campaign analytics</b><i>UTM REPORT</i></div><div class="tph-body"><div class="tph-analytics-head"><div><small>CAMPAIGN PERFORMANCE</small><h3>Understand your traffic</h3></div><span>Last 30 days⌄</span></div><div class="tph-kpis tph-kpis-three"><div><small>PAGE VIEWS</small><strong>8,420</strong><span>Visits tracked</span></div><div><small>JOIN REQUESTS</small><strong>740</strong><span>Requests received</span></div><div><small>VERIFIED JOINS</small><strong>612</strong><span>Membership confirmed</span></div></div><div class="tph-table"><div class="tph-th"><b>CAMPAIGN / SOURCE</b><b>VIEWS</b><b>CLICKS</b><b>JOINS</b></div><div><b>Facebook Ads</b><span>4,820</span><span>1,340</span><strong>412</strong></div><div><b>Instagram</b><span>2,180</span><span>560</span><strong>128</strong></div><div><b>Direct</b><span>1,420</span><span>260</span><strong>72</strong></div></div></div></div><div class="tph-caption"><b>Campaign insights</b><span>Compare UTM campaigns, traffic sources and verified Telegram joins.</span></div>
+      </article>
+      <article class="tp-home-slide">
+        <div class="tph-browser"><div class="tph-bar"><span>● ● ●</span><b>Tolipage / Ad profitability</b><i>PERFORMANCE</i></div><div class="tph-body"><div class="tph-analytics-head"><div><small>SPEND & REVENUE</small><h3>Measure campaign returns</h3></div><span>Selected period⌄</span></div><div class="tph-profit"><div><small>AD SPEND</small><strong>₹5,000</strong></div><div><small>REVENUE</small><strong>₹18,500</strong></div><div><small>VERIFIED JOINS</small><strong>80</strong></div><div><small>COST / JOIN</small><strong>₹62.50</strong></div></div><div class="tph-roas"><div><small>RETURN ON AD SPEND</small><strong>3.70x ROAS</strong><span>ROI · 270%</span></div><div class="tph-roas-ring">3.7x</div></div></div></div><div class="tph-caption"><b>Ad spend & profitability</b><span>Track manual spend and revenue with cost per join, ROAS and ROI.</span></div>
+      </article>
+    </div>
+  </div>
+  <div class="tp-home-dots" role="tablist" aria-label="Select product preview"><button type="button" aria-label="Slide 1" aria-selected="true" class="active"></button><button type="button" aria-label="Slide 2" aria-selected="false"></button><button type="button" aria-label="Slide 3" aria-selected="false"></button><button type="button" aria-label="Slide 4" aria-selected="false"></button></div>
+  <div class="tph-note">Product interface previews · example figures are illustrative</div>
+</section>
 
-
+<script>
+(() => {
+ const root=document.querySelector("[data-tph-root]");
+ if(!root)return;
+ const track=root.querySelector(".tp-home-track");
+ const slides=Array.from(track.children);
+ const dots=Array.from(document.querySelectorAll(".tp-home-dots button"));
+ const prev=document.querySelector("[data-tph-prev]");
+ const next=document.querySelector("[data-tph-next]");
+ const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let index=0,timer=null,touchX=0;
+ const show=n=>{index=(n+slides.length)%slides.length;track.style.transform="translateX(-"+(index*100)+"%)";dots.forEach((d,i)=>{d.classList.toggle("active",i===index);d.setAttribute("aria-selected",i===index?"true":"false");});};
+ const stop=()=>{if(timer)clearInterval(timer);timer=null;};
+ const start=()=>{stop();if(!reduced)timer=setInterval(()=>show(index+1),5000);};
+ prev.addEventListener("click",()=>{show(index-1);start();});
+ next.addEventListener("click",()=>{show(index+1);start();});
+ dots.forEach((d,i)=>d.addEventListener("click",()=>{show(i);start();}));
+ root.addEventListener("mouseenter",stop);root.addEventListener("mouseleave",start);
+ root.addEventListener("focusin",stop);root.addEventListener("focusout",start);
+ root.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].clientX;stop();},{passive:true});
+ root.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>45)show(index+(dx<0?1:-1));start();},{passive:true});
+ show(0);start();
+})();
+</script>
 
 <section class="logo-strip shell">
   <span>MADE FOR BUILDERS, CREATORS & MARKETERS</span>
@@ -281,6 +332,59 @@ body:has(.hero) .btn-ghost:hover { background: #26334b !important; }
 }
 .mock-sample-note{margin:0 0 10px;font-size:10px;line-height:1.4;color:#8b98b2;text-align:right}
 
+
+
+/* Homepage product carousel placed directly below the hero trust row */
+.tp-home-carousel{padding:30px 0 62px}
+.tp-home-carousel-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:20px}
+.tp-home-carousel-head h2{font-size:clamp(26px,4vw,38px);margin:8px 0}
+.tp-home-carousel-head p{color:#a6b3ca;margin:0;max-width:650px;line-height:1.6}
+.tp-home-arrows{display:flex;gap:8px;flex-shrink:0}
+.tp-home-arrows button{width:42px;height:42px;border-radius:50%;border:1px solid #40506c;background:#15233b;color:#fff;font-size:26px;cursor:pointer}
+.tp-home-window{overflow:hidden;border:1px solid #293750;border-radius:22px;background:linear-gradient(140deg,#111d32,#0c1426);box-shadow:0 22px 55px #0005}
+.tp-home-track{display:flex;transition:transform .5s ease}
+.tp-home-slide{flex:0 0 100%;min-width:0;padding:20px 20px 0}
+.tph-browser{max-width:900px;margin:auto;border:1px solid #34445f;border-radius:15px;overflow:hidden;background:#0a1425;box-shadow:0 12px 35px #0005}
+.tph-bar{height:42px;padding:0 15px;display:flex;align-items:center;gap:16px;background:#15223a;border-bottom:1px solid #2b3b55;color:#94a5c0;font-size:10px}
+.tph-bar b{color:#e8efff;font-size:11px}.tph-bar i{margin-left:auto;color:#55d7a9;font-style:normal;font-size:9px;letter-spacing:.7px}
+.tph-body{padding:22px;min-height:300px}
+.tph-integrations{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tph-panel{padding:20px;border:1px solid #344663;border-radius:13px;background:#111f35}
+.tph-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#34436b;color:#fff;font-size:19px;margin-bottom:12px}
+.tph-meta{background:#314a66}.tph-panel-title{font-size:18px;font-weight:800;color:#f0f5ff}
+.tph-panel p{font-size:12px;color:#a3b3cb;line-height:1.5;margin:7px 0 14px}
+.tph-success{padding:11px;border-radius:8px;background:#103c3b;color:#5ee0b1;font-size:12px;font-weight:700}
+.tph-redacted{margin-top:9px;padding:12px;border-radius:8px;background:#0b1729;border:1px solid #34445f;color:#b5c4d8;font-size:11px}
+.tph-muted-button{margin-top:12px;padding:10px;border:1px solid #40516c;border-radius:8px;color:#c2cde0;font-size:11px;text-align:center}
+.tph-field{padding:12px;border:1px solid #34445f;border-radius:8px;color:#dce6f7;margin:12px 0}
+.tph-field small,.tph-kpis small,.tph-profit small{display:block;color:#8fa1bd;font-size:9px;letter-spacing:.8px;font-weight:800;margin-bottom:7px}
+.tph-field b{font-size:12px}
+.tph-caption{display:flex;justify-content:space-between;gap:15px;padding:16px 4px 18px;color:#9baac2;font-size:12px}
+.tph-caption b{color:#f0f4ff;font-size:14px}
+.tph-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tph-kpis>div,.tph-profit>div{padding:16px;border:1px solid #30425c;border-radius:11px;background:#122139}
+.tph-kpis strong,.tph-profit strong{display:block;font-size:29px;color:#f2f6ff;margin-bottom:4px}
+.tph-kpis span{font-size:11px;color:#9bacc5}
+.tph-delivery{margin-top:14px;padding:15px;border:1px solid #30425c;border-radius:11px;background:#101d31;color:#eaf0fc}
+.tph-delivery>div{display:inline-grid;vertical-align:top;width:48%;gap:7px;padding:12px;margin-top:12px;border:1px solid #40516c;border-radius:9px}
+.tph-delivery span,.tph-delivery small{font-size:10px;color:#9aabc4}.tph-delivery strong{font-size:20px;color:#38d4c5}
+.tph-analytics-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.tph-analytics-head small{font-size:9px;color:#98a9c4;letter-spacing:1px}.tph-analytics-head h3{font-size:21px;color:#f1f5ff;margin:6px 0}
+.tph-analytics-head>span{font-size:10px;color:#c2cce0;border:1px solid #40516c;border-radius:7px;padding:8px}
+.tph-kpis-three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
+.tph-table{border:1px solid #30425c;border-radius:10px;overflow:hidden}
+.tph-table>div{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:8px;padding:12px 14px;border-bottom:1px solid #293b55;color:#c6d2e5;font-size:11px}
+.tph-table>div:last-child{border:0}.tph-table .tph-th{font-size:9px;color:#8fa1bd;letter-spacing:.5px}.tph-table strong{color:#56d8ad}
+.tph-profit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0}
+.tph-roas{padding:18px;border:1px solid #344663;border-radius:11px;background:#122139;display:flex;align-items:center;justify-content:space-between}
+.tph-roas small{display:block;color:#92a4bf;font-size:9px;letter-spacing:1px}.tph-roas strong{display:block;font-size:27px;color:#f1f5ff;margin:6px 0}.tph-roas span{font-size:11px;color:#55d7a9}
+.tph-roas-ring{width:76px;height:76px;border:7px solid #39cfc2;border-right-color:#806bfa;border-bottom-color:#806bfa;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.tp-home-dots{display:flex;justify-content:center;gap:8px;margin:17px 0 8px}
+.tp-home-dots button{width:8px;height:8px;border:0;border-radius:10px;background:#52617c;padding:0;cursor:pointer}
+.tp-home-dots button.active{width:25px;background:linear-gradient(90deg,#9b82ff,#39d5c7)}
+.tph-note{text-align:center;color:#8292ad;font-size:10px}
+@media(max-width:600px){.tp-home-carousel{padding:24px 0 42px}.tp-home-carousel-head{align-items:flex-end}.tp-home-carousel-head p{font-size:12px}.tp-home-arrows button{width:35px;height:35px}.tp-home-slide{padding:12px 10px 0}.tph-body{padding:13px;min-height:275px}.tph-integrations{gap:8px}.tph-panel{padding:11px}.tph-panel-title{font-size:14px}.tph-panel p{font-size:10px}.tph-success,.tph-redacted,.tph-muted-button{font-size:9px;padding:8px}.tph-kpis{gap:7px}.tph-kpis>div,.tph-profit>div{padding:10px}.tph-kpis strong,.tph-profit strong{font-size:22px}.tph-kpis small,.tph-profit small{font-size:7px}.tph-delivery{padding:10px}.tph-delivery>div{width:100%;margin-top:8px}.tph-analytics-head h3{font-size:16px}.tph-kpis-three{grid-template-columns:repeat(3,minmax(0,1fr))}.tph-table>div{padding:10px 7px;gap:4px;font-size:9px}.tph-table .tph-th{font-size:7px}.tph-profit{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tph-roas{padding:12px}.tph-roas strong{font-size:21px}.tph-roas-ring{width:62px;height:62px}.tph-caption{flex-direction:column;gap:5px;font-size:10px}.tph-caption b{font-size:12px}.tph-bar{padding:0 9px;gap:8px;font-size:8px}.tph-bar b{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.tp-home-track{transition:none}}
 
 </style>
 
