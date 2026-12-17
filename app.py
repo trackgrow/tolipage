@@ -177,6 +177,23 @@ class JoinEvent(db.Model):
     meta_status = db.Column(db.String(30), default='not_sent')
     meta_response = db.Column(db.Text, default='')
 
+class AdSpend(db.Model):
+    __table_args__ = (db.UniqueConstraint(
+        'user_id', 'period', 'ad_name', 'campaign', 'source', 'medium',
+        name='uq_ad_spend_user_period_ad'
+    ),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    period = db.Column(db.String(20), nullable=False, default='today')
+    ad_name = db.Column(db.String(250), nullable=False, default='(not set)')
+    campaign = db.Column(db.String(250), nullable=False, default='(not set)')
+    source = db.Column(db.String(100), nullable=False, default='direct')
+    medium = db.Column(db.String(250), nullable=False, default='(not set)')
+    spend = db.Column(db.Float, nullable=False, default=0)
+    revenue = db.Column(db.Float, nullable=False, default=0)
+    updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 @login_manager.user_loader
 def load_user(user_id): return db.session.get(User, int(user_id))
 
@@ -1141,6 +1158,47 @@ def telegram_customer_webhook(hook_key):
 @csrf.exempt
 def legacy_telegram_webhook(): return {'ok': True, 'ignored': True, 'message': 'Connect your own bot in Telegram settings.'}
 
+@app.post('/analytics/ad-spend')
+@login_required
+def save_ad_spend():
+    period = request.form.get('period', 'today').strip().lower()
+    if period not in ('today', 'yesterday', '7', '30', 'all'):
+        abort(400)
+
+    def money_value(field):
+        raw = request.form.get(field, '0').strip() or '0'
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            abort(400, description='Enter a valid non-negative amount.')
+        if value != value or value < 0 or value > 1000000000000:
+            abort(400, description='Enter a valid non-negative amount.')
+        return round(value, 2)
+
+    ad_name = (request.form.get('ad_name') or '(not set)').strip()[:250] or '(not set)'
+    campaign = (request.form.get('campaign') or '(not set)').strip()[:250] or '(not set)'
+    source = (request.form.get('source') or 'direct').strip()[:100] or 'direct'
+    medium = (request.form.get('medium') or '(not set)').strip()[:250] or '(not set)'
+    spend = money_value('spend')
+    revenue = money_value('revenue')
+
+    record = AdSpend.query.filter_by(
+        user_id=current_user.id, period=period, ad_name=ad_name,
+        campaign=campaign, source=source, medium=medium
+    ).first()
+    if record is None:
+        record = AdSpend(
+            user_id=current_user.id, period=period, ad_name=ad_name,
+            campaign=campaign, source=source, medium=medium
+        )
+        db.session.add(record)
+    record.spend = spend
+    record.revenue = revenue
+    db.session.commit()
+    flash('Ad spend and revenue saved for this reporting period.', 'success')
+    return redirect(url_for('analytics', period=period))
+
+
 @app.get('/analytics')
 @login_required
 def analytics():
@@ -1311,8 +1369,18 @@ def analytics():
                 add_ad(ad_name, campaign, source_value, medium, metric, count)
 
     ad_rows = sorted(ad_totals.values(), key=lambda item: (item['joins'], item['join_requests'], item['clicks'], item['views']), reverse=True)
+    saved_ad_spend = {
+        (record.ad_name, record.campaign, record.source, record.medium): record
+        for record in AdSpend.query.filter_by(user_id=current_user.id, period=period).all()
+    }
     for item in ad_rows:
         item['join_rate'] = round(item['joins'] / item['join_requests'] * 100, 1) if item['join_requests'] else 0
+        spend_record = saved_ad_spend.get((item['ad_name'], item['campaign'], item['source'], item['medium']))
+        item['spend'] = spend_record.spend if spend_record else 0
+        item['revenue'] = spend_record.revenue if spend_record else 0
+        item['cost_per_join'] = round(item['spend'] / item['joins'], 2) if item['joins'] else None
+        item['roas'] = round(item['revenue'] / item['spend'], 2) if item['spend'] else None
+        item['roi'] = round((item['revenue'] - item['spend']) / item['spend'] * 100, 1) if item['spend'] else None
 
     period_labels = {
         'today': 'Today',
