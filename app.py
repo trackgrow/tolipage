@@ -639,13 +639,30 @@ def public_page(slug):
         viewed_pages = (viewed_pages + [page_view_key])[-100:]
         session['tp_viewed_pages'] = viewed_pages
 
+    # Preserve the original ad-click attribution throughout the browser
+    # session. A later page refresh/navigation without fbclid must not erase it.
+    previous_attribution = session.get('tp_attribution', {})
+    if not isinstance(previous_attribution, dict):
+        previous_attribution = {}
+    incoming_fbclid = request.args.get('fbclid', '').strip()[:500]
+    attribution_fbclid = incoming_fbclid or previous_attribution.get('fbclid', '')
+    fbclid_timestamp = (
+        int(time.time() * 1000)
+        if incoming_fbclid
+        else previous_attribution.get('fbclid_timestamp', 0)
+    )
     session['tp_attribution'] = {
-        'source': source,
-        'event_source_url': request.url[:1500],
-        'fbclid': request.args.get('fbclid', '')[:500],
-        'utm_campaign': request.args.get('utm_campaign', '')[:250],
-        'utm_medium': request.args.get('utm_medium', '')[:250],
-        'utm_content': request.args.get('utm_content', '')[:250]
+        'source': source if source != 'direct' else previous_attribution.get('source', source),
+        'event_source_url': (
+            request.url[:1500]
+            if incoming_fbclid or not previous_attribution.get('event_source_url')
+            else previous_attribution.get('event_source_url', '')[:1500]
+        ),
+        'fbclid': attribution_fbclid,
+        'fbclid_timestamp': fbclid_timestamp,
+        'utm_campaign': request.args.get('utm_campaign', '')[:250] or previous_attribution.get('utm_campaign', ''),
+        'utm_medium': request.args.get('utm_medium', '')[:250] or previous_attribution.get('utm_medium', ''),
+        'utm_content': request.args.get('utm_content', '')[:250] or previous_attribution.get('utm_content', '')
     }
 
     try:
@@ -850,7 +867,12 @@ def telegram_join(slug):
         attr = session.get('tp_attribution', {})
         fbc = fbp = ip = agent = ''
         if consented:
-            fbc = request.cookies.get('_fbc', '') or (f"fb.1.{int(time.time() * 1000)}.{attr['fbclid']}" if attr.get('fbclid') else '')
+            # Use the timestamp from the original landing-page ad click,
+            # not the later Telegram button click, when constructing fbc.
+            fbc = request.cookies.get('_fbc', '')[:500] or (
+                f"fb.1.{int(attr.get('fbclid_timestamp') or int(time.time() * 1000))}.{attr['fbclid']}"
+                if attr.get('fbclid') else ''
+            )
             fbp = request.cookies.get('_fbp', '')[:500]
             ip, agent = client_ip(), request.user_agent.string[:1000]
 
