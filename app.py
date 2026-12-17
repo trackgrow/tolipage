@@ -1526,9 +1526,19 @@ def bootstrap():
                 present = {c['name'] for c in insp.get_columns(table)}
                 for col, definition in additions.items():
                     if col not in present: conn.execute(db.text(f'ALTER TABLE "{table}" ADD COLUMN "{col}" {definition}'))
-        admin_email, admin_password = os.environ.get('ADMIN_EMAIL', '').strip().lower(), os.environ.get('ADMIN_PASSWORD', '')
-        if admin_email and admin_password and not User.query.filter_by(email=admin_email).first():
-            user = User(name='Tolipage Admin', email=admin_email, role='admin'); user.set_password(admin_password); db.session.add(user); db.session.commit()
+        admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
+        admin_password = os.environ.get('ADMIN_PASSWORD', '')
+        if admin_email:
+            admin_user = User.query.filter_by(email=admin_email).first()
+            if admin_user:
+                if admin_user.role != 'admin':
+                    admin_user.role = 'admin'
+                    db.session.commit()
+            elif admin_password:
+                admin_user = User(name='Tolipage Admin', email=admin_email, role='admin')
+                admin_user.set_password(admin_password)
+                db.session.add(admin_user)
+                db.session.commit()
 
 # Run schema creation/migrations after Gunicorn has bound its HTTP port.
 # The homepage and health probe remain lightweight during service startup.
