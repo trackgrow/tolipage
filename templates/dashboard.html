@@ -14,6 +14,9 @@
     </div>
 
     <div class="dashboard-actions">
+      {% if current_user.role == 'admin' %}
+      <a class="btn btn-primary" href="{{ url_for('admin') }}">🛡️ Admin Panel</a>
+      {% endif %}
       <a class="btn btn-primary" href="{{ url_for('analytics') }}">
   📊 Analytics
       </a>
