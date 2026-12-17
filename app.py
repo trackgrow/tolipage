@@ -923,7 +923,7 @@ def telegram_join(slug):
 
         db.session.add(invite)
         db.session.add(PageClick(
-            page_id=page.id, source='telegram_join',
+            page_id=page.id, source=attr.get('source', 'direct'),
             utm_campaign=attr.get('utm_campaign', '')[:250],
             utm_medium=attr.get('utm_medium', '')[:250],
             utm_content=attr.get('utm_content', '')[:250],
@@ -1191,7 +1191,7 @@ def analytics():
     page_ids = [page.id for page in pages]
     source_totals = {}
     def add_source(source, metric, count):
-        key = (source or 'direct')[:100]
+        key = ('direct' if (source or '').lower() == 'telegram_join' else (source or 'direct'))[:100]
         item = source_totals.setdefault(key, {
             'source': key, 'views': 0, 'clicks': 0,
             'join_requests': 0, 'joins': 0
@@ -1232,14 +1232,14 @@ def analytics():
         reverse=True
     )
     for item in source_rows:
-        item['join_rate'] = round(item['joins'] / item['views'] * 100, 1) if item['views'] else 0
+        item['join_rate'] = round(item['joins'] / item['join_requests'] * 100, 1) if item['join_requests'] else 0
         item['request_rate'] = round(item['join_requests'] / item['views'] * 100, 1) if item['views'] else 0
 
     # UTM campaign report: campaign attribution is stored on each recorded
     # view/click/invite. Existing historical rows remain unattributed.
     campaign_totals = {}
     def add_campaign(campaign, source_value, medium, metric, count):
-        key = (campaign or '(not set)', source_value or 'direct', medium or '(not set)')
+        key = (campaign or '(not set)', 'direct' if (source_value or '').lower() == 'telegram_join' else (source_value or 'direct'), medium or '(not set)')
         item = campaign_totals.setdefault(key, {
             'campaign': key[0], 'source': key[1], 'medium': key[2],
             'views': 0, 'clicks': 0, 'join_requests': 0, 'joins': 0
