@@ -85,6 +85,8 @@
 .admin-dark td small {
     color: #8494b0;
 }
+ .admin-dark .customer-view-link { color: #b8adff; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.admin-dark .customer-view-link:hover { text-decoration: underline; }
 .admin-dark .role-form {
     display: flex;
     align-items: center;
@@ -171,6 +173,7 @@
                     <th>EMAIL</th>
                     <th>ROLE</th>
                     <th>JOINED</th>
+                    <th>CUSTOMER DATA</th>
                     <th>UPDATE ROLE</th>
                 </tr>
             </thead>
@@ -181,6 +184,9 @@
                     <td>{{ user.email }}</td>
                     <td><span class="status">{{ user.role }}</span></td>
                     <td>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</td>
+                    <td>
+                        <a class="customer-view-link" href="{{ url_for('admin_user_detail', user_id=user.id) }}">View details</a>
+                    </td>
                     <td>
                         {% if user.id != current_user.id %}
                         <form method="post" action="{{ url_for('admin_role', user_id=user.id) }}" class="role-form">
@@ -197,7 +203,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="5" class="empty-row">No users found.</td></tr>
+                <tr><td colspan="6" class="empty-row">No users found.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
