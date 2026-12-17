@@ -1431,6 +1431,34 @@ def admin():
     if current_user.role != 'admin': abort(403)
     return render_template('admin.html', users=User.query.order_by(User.created_at.desc()).all(), pages=Page.query.order_by(Page.created_at.desc()).all())
 
+@app.get('/admin/users/<int:user_id>')
+@login_required
+def admin_user_detail(user_id):
+    if current_user.role != 'admin':
+        abort(403)
+    customer = db.session.get(User, user_id) or abort(404)
+    customer_pages = Page.query.filter_by(user_id=customer.id).order_by(Page.created_at.desc()).all()
+    page_ids = [page.id for page in customer_pages]
+    totals = {'views': 0, 'clicks': 0, 'join_requests': 0, 'joins': 0}
+    for page in customer_pages:
+        stats = page_stats(page)
+        for key in totals:
+            totals[key] += stats[key]
+    bot = TelegramBot.query.filter_by(user_id=customer.id).first()
+    ad_spend = AdSpend.query.filter_by(user_id=customer.id).order_by(AdSpend.updated_at.desc()).all()
+    spend_total = sum(float(item.spend or 0) for item in ad_spend)
+    revenue_total = sum(float(item.revenue or 0) for item in ad_spend)
+    return render_template(
+        'admin_customer.html',
+        customer=customer,
+        pages=customer_pages,
+        totals=totals,
+        bot=bot,
+        ad_spend=ad_spend,
+        spend_total=spend_total,
+        revenue_total=revenue_total
+    )
+
 @app.post('/admin/users/<int:user_id>/role')
 @login_required
 def admin_role(user_id):
