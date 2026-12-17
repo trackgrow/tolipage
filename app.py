@@ -648,8 +648,10 @@ def public_page(slug):
     attribution_fbclid = incoming_fbclid or previous_attribution.get('fbclid', '')
     fbclid_timestamp = (
         int(time.time() * 1000)
-        if incoming_fbclid
-        else previous_attribution.get('fbclid_timestamp', 0)
+        if incoming_fbclid and incoming_fbclid != previous_attribution.get('fbclid')
+        else previous_attribution.get('fbclid_timestamp') or (
+            int(time.time() * 1000) if incoming_fbclid else 0
+        )
     )
     session['tp_attribution'] = {
         'source': source if source != 'direct' else previous_attribution.get('source', source),
