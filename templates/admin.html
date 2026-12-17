@@ -159,7 +159,8 @@
     <div class="content-heading">
         <div>
             <h2>Users Management</h2>
-            <p>{{ users|length }} registered accounts</p>
+            <p>{{ users|length }} registered accounts · All customer records are admin-only.</p>
+            <a class="btn btn-primary" href="{{ url_for('admin_customers_export') }}">Export customers CSV ↓</a>
         </div>
     </div>
 
@@ -171,6 +172,7 @@
                     <th>EMAIL</th>
                     <th>ROLE</th>
                     <th>JOINED</th>
+                    <th>CUSTOMER DATA</th>
                     <th>UPDATE ROLE</th>
                 </tr>
             </thead>
@@ -181,6 +183,7 @@
                     <td>{{ user.email }}</td>
                     <td><span class="status">{{ user.role }}</span></td>
                     <td>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</td>
+                    <td><a class="table-action" href="{{ url_for('admin_customer_detail', user_id=user.id) }}">View full data →</a></td>
                     <td>
                         {% if user.id != current_user.id %}
                         <form method="post" action="{{ url_for('admin_role', user_id=user.id) }}" class="role-form">
@@ -197,7 +200,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="5" class="empty-row">No users found.</td></tr>
+                <tr><td colspan="6" class="empty-row">No users found.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
