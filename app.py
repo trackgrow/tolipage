@@ -1164,9 +1164,9 @@ def telegram_customer_webhook(hook_key):
         # the same account requests again through a newly generated invite link.
         existing_request = JoinRequestEvent.query.filter_by(page_id=page.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
-            if page.smart_tracking and existing_request.meta_status == 'failed':
-                original_invite = db.session.get(TelegramInvite, existing_request.invite_id) or invite
-                send_meta_join_request(existing_request, original_invite)
+            # A repeated Telegram update for the same account/page must never
+            # trigger another Subscribe API call, even if the first delivery
+            # failed. This keeps one incoming join request = at most one send.
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
             event_id=telegram_event_id(invite.id, tg_id),
