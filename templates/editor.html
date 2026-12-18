@@ -175,7 +175,8 @@
               <label>Image fit<select id="image-fit"><option value="cover">Fill / crop</option><option value="contain">Show full image</option></select></label>
               <p>Adjust the image here. The same settings will appear on your live page after saving.</p>
             </div>
-            <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" placeholder="Your Pixel ID"></label>
+            <label>Meta Pixel ID <small>(optional)</small><input name="pixel_id" value="{{ page.pixel_id }}" maxlength="40" inputmode="numeric" placeholder="Your Meta Pixel ID"><small>Used by the browser Pixel on this landing page. Leave blank to use your account default.</small></label>
+            <label>Meta Dataset ID for CAPI <small>(optional)</small><input name="dataset_id" value="{{ page.dataset_id or '' }}" maxlength="40" inputmode="numeric" placeholder="Your Meta Dataset ID"><small>Used for server-side Subscribe and CompleteRegistration events on this page. Leave blank to use the Pixel ID above, then your account default.</small></label>
           </div>
           <div class="vb-property-group vb-selected-editor" id="selected-editor" data-inspector-group="content"><h3>Selected section</h3><p class="vb-empty-selection">Choose a section from the left panel to edit it.</p>
             <div id="section-properties" hidden>

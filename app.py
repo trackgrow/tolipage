@@ -114,6 +114,7 @@ class Page(db.Model):
     image_style_json = db.Column(db.Text, default='{}', nullable=False)
     design_json = db.Column(db.Text, default='{}', nullable=False)
     pixel_id = db.Column(db.String(40), default='')
+    dataset_id = db.Column(db.String(40), default='')
     sections_json = db.Column(db.Text, default='[]', nullable=False)
     status = db.Column(db.String(20), default='draft')
     smart_tracking = db.Column(db.Boolean, default=False, nullable=False)
@@ -461,7 +462,7 @@ def edit_page(slug):
         page.button_text = request.form.get('button_text', page.button_text).strip()[:60] or 'Continue'
         page.button_url = request.form.get('button_url', '').strip()[:500]
         page.background = request.form.get('background', '#101827'); page.accent = request.form.get('accent', '#6d5dfc')
-        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]
+        page.image_url = request.form.get('image_url', '').strip()[:1000]; page.image_style_json = json.dumps(clean_image_style(request.form.get('image_style_json', '{}'))); page.design_json = json.dumps(clean_design(request.form.get('design_json', '{}'))); page.pixel_id = request.form.get('pixel_id', '').strip()[:40]; page.dataset_id = request.form.get('dataset_id', '').strip()[:40]
         try:
             sections = json.loads(request.form.get('sections_json', '[]'))
             if not isinstance(sections, list) or len(sections) > 20: raise ValueError()
@@ -469,6 +470,7 @@ def edit_page(slug):
         except (ValueError, TypeError, KeyError):
             flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot, active_tracking_page=active_tracking_page)
         if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
+        elif page.dataset_id and not re.fullmatch(r'\d{5,30}', page.dataset_id): flash('Meta Dataset ID must contain 5 to 30 digits.', 'error')
         else:
             if request.form.get('publish'): page.status, page.published_at = 'published', utcnow()
             db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
@@ -1016,7 +1018,7 @@ def send_meta_join(event, invite):
     page = db.session.get(Page, event.page_id)
     if not page: event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
-    pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
+    pixel_id = (page.dataset_id or page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not valid_meta_pixel_id(pixel_id) or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(event.telegram_user_id or '')
     user_data = {'external_id': [meta_external_id(tg_user_id)]} if tg_user_id else {}
@@ -1046,7 +1048,7 @@ def send_meta_join_request(request_event, invite):
         request_event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id)
     access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
-    pixel_id = (page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
+    pixel_id = (page.dataset_id or page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not valid_meta_pixel_id(pixel_id) or not access_token:
         request_event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(request_event.telegram_user_id or '')
@@ -1515,7 +1517,7 @@ def bootstrap():
         from sqlalchemy import inspect
         migrations = {
             'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
-            'page': {'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT FALSE'},
+            'page': {'dataset_id': "VARCHAR(40) DEFAULT ''", 'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT FALSE'},
             'page_view': {'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''"},
             'page_click': {'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''"},
             'telegram_invite': {'source': "VARCHAR(100) DEFAULT 'direct'", 'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''", 'fbc': "VARCHAR(500) DEFAULT ''", 'fbp': "VARCHAR(500) DEFAULT ''",
