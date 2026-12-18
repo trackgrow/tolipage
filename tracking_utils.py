@@ -25,3 +25,40 @@ def valid_meta_pixel_id(value):
     """Meta Pixel IDs are numeric strings, not arbitrary URL fragments."""
     import re
     return bool(re.fullmatch(r'\d{5,30}', str(value or '').strip()))
+
+def is_automated_page_view(user_agent, method="GET"):
+    """Identify common non-human page fetches that should not count as visits.
+
+    This is a conservative UA-based filter for link previews and crawlers.
+    It intentionally does not block Facebook/Instagram in-app browsers.
+    """
+    if str(method or "").upper() == "HEAD":
+        return True
+    ua = str(user_agent or "").strip().lower()
+    if not ua:
+        return True
+    automated_markers = (
+        "facebookexternalhit",
+        "facebot",
+        "meta-externalagent",
+        "meta-externalfetcher",
+        "facebookcatalog",
+        "whatsapp",
+        "telegrambot",
+        "twitterbot",
+        "linkedinbot",
+        "slackbot",
+        "discordbot",
+        "googlebot",
+        "bingbot",
+        "yandexbot",
+        "baiduspider",
+        "duckduckbot",
+        "applebot",
+        "pinterestbot",
+        "crawler",
+        "spider",
+        "preview",
+    )
+    return any(marker in ua for marker in automated_markers)
+
