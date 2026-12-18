@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Meta Integration · Tolipage{% endblock %}
+{% block content %}
+<style>
+.mi-wrap{max-width:920px;margin:30px auto 60px;padding:0 18px;color:#edf4ff}
+.mi-head{margin-bottom:22px}.mi-kicker{font-size:11px;letter-spacing:.18em;font-weight:900;color:#9c91ff;margin:0 0 9px}.mi-head h1{font-size:clamp(27px,5vw,38px);margin:0 0 9px;letter-spacing:-1px}.mi-head p{max-width:700px;color:#9aadc5;font-size:14px;line-height:1.7;margin:0}
+.mi-card{border:1px solid #2b405e;border-radius:20px;padding:22px;background:linear-gradient(145deg,#15243a,#101a2b);margin:16px 0;box-shadow:0 20px 55px #02081738}
+.mi-card h2{font-size:18px;margin:0 0 7px}.mi-sub{font-size:12px;color:#9aadc5;line-height:1.65;margin:0 0 16px}
+.mi-label{display:block;font-size:12px;font-weight:800;color:#dce8f8;margin:15px 0 7px}.mi-input{width:100%;min-height:48px;border:1px solid #344a68;border-radius:11px;background:#0a1525;color:#f5f8ff;padding:11px 13px;font:inherit;font-size:14px;outline:none}.mi-input:focus{border-color:#7770ff;box-shadow:0 0 0 3px #7770ff22}.mi-help{font-size:11px;color:#91a6c0;line-height:1.55;margin:6px 0 0}
+.mi-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:11px;padding:11px 18px;background:linear-gradient(100deg,#6c5cf4,#348de8);color:#fff!important;font-size:13px;font-weight:900;text-decoration:none;cursor:pointer;margin-top:18px}.mi-btn.secondary{background:#1b2d45;border:1px solid #3b5270}.mi-note{border:1px solid #354a66;border-radius:13px;background:#0c192a;padding:13px;color:#aebfd3;font-size:11px;line-height:1.65;margin-top:16px}.mi-status{font-size:12px;color:#83e7be;margin-top:10px}
+@media(max-width:600px){.mi-wrap{margin:18px auto 40px}.mi-card{padding:18px}}
+</style>
+<div class="mi-wrap">
+  <header class="mi-head">
+    <p class="mi-kicker">CUSTOMER WORKSPACE / META</p>
+    <h1>Meta Integration</h1>
+    <p>Connect your own Meta Pixel and Dataset. Tolipage uses your saved credentials for your landing pages only. Other customers cannot access your settings.</p>
+  </header>
+  <section class="mi-card">
+    <h2>① Your Meta credentials</h2>
+    <p class="mi-sub">Copy these values from your own Meta Events Manager. Keep your access token private.</p>
+    <form method="post" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="mi-label" for="meta_pixel_id">Meta Pixel ID</label>
+      <input class="mi-input" id="meta_pixel_id" name="meta_pixel_id" inputmode="numeric" maxlength="30" value="{{ meta_pixel_id }}" placeholder="Your Pixel ID">
+      <p class="mi-help">Used by the browser Pixel on your landing pages. A page-level Pixel ID can override this default.</p>
+      <label class="mi-label" for="meta_dataset_id">Meta Dataset ID</label>
+      <input class="mi-input" id="meta_dataset_id" name="meta_dataset_id" inputmode="numeric" maxlength="30" value="{{ meta_dataset_id }}" placeholder="Your Dataset ID">
+      <p class="mi-help">Used for server-side Conversions API events. If your Pixel and Dataset share the same ID, enter it in both fields.</p>
+      <label class="mi-label" for="meta_access_token">Conversions API Access Token</label>
+      <input class="mi-input" id="meta_access_token" name="meta_access_token" type="password" autocomplete="new-password" placeholder="{% if meta_configured %}Saved token exists — leave blank to keep it{% else %}Paste your own CAPI access token{% endif %}">
+      <p class="mi-help">{% if meta_configured %}A token is already saved encrypted. Leave blank to keep the existing token.{% else %}Your token is encrypted before storage and is never shown again.{% endif %}</p>
+      <button class="mi-btn" type="submit">Save Meta settings</button>
+    </form>
+    <p class="mi-status">{% if meta_configured %}✓ CAPI token saved{% else %}CAPI token not saved yet{% endif %}</p>
+  </section>
+  <section class="mi-card">
+    <h2>② Test your own Meta connection</h2>
+    <p class="mi-sub">Open your own Events Manager → your Dataset → Test events. Copy the Test Event Code shown there.</p>
+    <form method="post" action="{{ url_for('meta_integration_test') }}" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="mi-label" for="test_event_code">Your Test Event Code</label>
+      <input class="mi-input" id="test_event_code" name="test_event_code" required maxlength="100" placeholder="Example: TEST12345">
+      <p class="mi-help">This code is used only for this test request; it is not stored and is not added to production events.</p>
+      <button class="mi-btn secondary" type="submit">Send TestConnection event ↗</button>
+    </form>
+    <div class="mi-note"><b>How testing works</b><br>After Meta accepts the test event, open your own Events Manager → Test Events and confirm that <b>TestConnection</b> appears. This confirms CAPI access and Dataset routing. Actual Subscribe and CompleteRegistration events are sent separately when eligible Telegram join activity occurs and tracking consent is present.</div>
+  </section>
+  <p><a href="{{ url_for('dashboard') }}" style="color:#a8a0ff;text-decoration:none">← Back to dashboard</a></p>
+</div>
+{% endblock %}
