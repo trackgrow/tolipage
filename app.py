@@ -77,6 +77,7 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), default='user', nullable=False)
     meta_access_token_enc = db.Column(db.Text, default='')
     meta_pixel_id = db.Column(db.String(40), default='')
+    meta_dataset_id = db.Column(db.String(40), default='')
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
     pages = db.relationship('Page', backref='owner', lazy=True, cascade='all, delete-orphan')
     def set_password(self, password): self.password_hash = generate_password_hash(password)
@@ -876,6 +877,70 @@ def meta_test_connection():
         flash('Meta CAPI test failed: could not reach Meta. Please try again.', 'error')
     return redirect(url_for('telegram_connect'))
 
+@app.route('/meta/integration', methods=['GET', 'POST'])
+@login_required
+def meta_integration():
+    if request.method == 'POST':
+        pixel_id = (request.form.get('meta_pixel_id') or '').strip()
+        dataset_id = (request.form.get('meta_dataset_id') or '').strip()
+        access_token = (request.form.get('meta_access_token') or '').strip()
+        if pixel_id and not re.fullmatch(r'\\d{5,30}', pixel_id):
+            flash('Meta Pixel ID must contain 5 to 30 digits.', 'error')
+        elif dataset_id and not re.fullmatch(r'\\d{5,30}', dataset_id):
+            flash('Meta Dataset ID must contain 5 to 30 digits.', 'error')
+        else:
+            current_user.meta_pixel_id = pixel_id
+            current_user.meta_dataset_id = dataset_id
+            if access_token:
+                current_user.meta_access_token_enc = encrypt_secret(access_token)
+            db.session.commit()
+            flash('Your Meta integration settings have been saved securely.', 'success')
+            return redirect(url_for('meta_integration'))
+    return render_template('meta_integration.html',
+        meta_pixel_id=current_user.meta_pixel_id or '',
+        meta_dataset_id=current_user.meta_dataset_id or '',
+        meta_configured=bool(current_user.meta_access_token_enc))
+
+@app.post('/meta/integration/test')
+@login_required
+def meta_integration_test():
+    dataset_id = (current_user.meta_dataset_id or current_user.meta_pixel_id or '').strip()
+    access_token = decrypt_secret(current_user.meta_access_token_enc)
+    test_code = (request.form.get('test_event_code') or '').strip()
+    if not valid_meta_pixel_id(dataset_id):
+        flash('Test failed: save a valid Meta Dataset ID first.', 'error')
+        return redirect(url_for('meta_integration'))
+    if not access_token:
+        flash('Test failed: save your Meta CAPI access token first.', 'error')
+        return redirect(url_for('meta_integration'))
+    if not re.fullmatch(r'[A-Za-z0-9_-]{3,100}', test_code):
+        flash('Test failed: enter the Test Event Code from your own Events Manager → Test Events.', 'error')
+        return redirect(url_for('meta_integration'))
+    test_external_id = meta_external_id(f'tolipage-test-connection:{current_user.id}')
+    body = {'data': [{
+        'event_name': 'TestConnection',
+        'event_time': int(datetime.now(timezone.utc).timestamp()),
+        'event_id': f'tolipage-test-{secrets.token_hex(12)}',
+        'action_source': 'website',
+        'user_data': {'external_id': [test_external_id]},
+        'custom_data': {'content_name': 'Tolipage customer Meta CAPI connection test'}
+    }], 'test_event_code': test_code}
+    try:
+        sent, response_text = post_meta_capi(dataset_id, access_token, body, 'TestConnection')
+        try: result = json.loads(response_text or '{}')
+        except (TypeError, ValueError): result = {}
+        if sent:
+            flash('Test event accepted by Meta. Open this customer’s Events Manager → Test Events and confirm TestConnection.', 'success')
+        else:
+            error = result.get('error') if isinstance(result, dict) else None
+            message = error.get('message') if isinstance(error, dict) else ''
+            flash(f'Meta rejected the test event: {str(message or response_text or "Unknown Meta error")[:300]}', 'error')
+    except requests.RequestException:
+        app.logger.warning('Customer Meta test event failed for user %s', current_user.id)
+        flash('Could not reach Meta. Please try again.', 'error')
+    return redirect(url_for('meta_integration'))
+
+
 @app.post('/telegram/disconnect')
 @login_required
 def telegram_disconnect():
@@ -1018,7 +1083,7 @@ def send_meta_join(event, invite):
     page = db.session.get(Page, event.page_id)
     if not page: event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id); access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
-    pixel_id = (page.dataset_id or page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
+    pixel_id = (page.dataset_id or (owner.meta_dataset_id if owner else '') or page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not valid_meta_pixel_id(pixel_id) or not access_token: event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(event.telegram_user_id or '')
     user_data = {'external_id': [meta_external_id(tg_user_id)]} if tg_user_id else {}
@@ -1048,7 +1113,7 @@ def send_meta_join_request(request_event, invite):
         request_event.meta_status = 'failed'; db.session.commit(); return
     owner = db.session.get(User, page.user_id)
     access_token = decrypt_secret(owner.meta_access_token_enc) if owner else ''
-    pixel_id = (page.dataset_id or page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
+    pixel_id = (page.dataset_id or (owner.meta_dataset_id if owner else '') or page.pixel_id or (owner.meta_pixel_id if owner else '') or '').strip()
     if not valid_meta_pixel_id(pixel_id) or not access_token:
         request_event.meta_status = 'not_configured'; db.session.commit(); return
     tg_user_id = str(request_event.telegram_user_id or '')
@@ -1516,7 +1581,7 @@ def bootstrap():
         db.create_all()
         from sqlalchemy import inspect
         migrations = {
-            'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''"},
+            'user': {'meta_access_token_enc': "TEXT DEFAULT ''", 'meta_pixel_id': "VARCHAR(40) DEFAULT ''", 'meta_dataset_id': "VARCHAR(40) DEFAULT ''"},
             'page': {'dataset_id': "VARCHAR(40) DEFAULT ''", 'sections_json': "TEXT NOT NULL DEFAULT '[]'", 'image_style_json': "TEXT NOT NULL DEFAULT '{}'", 'design_json': "TEXT NOT NULL DEFAULT '{}'", 'smart_tracking': 'BOOLEAN NOT NULL DEFAULT FALSE'},
             'page_view': {'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''"},
             'page_click': {'utm_campaign': "VARCHAR(250) DEFAULT ''", 'utm_medium': "VARCHAR(250) DEFAULT ''", 'utm_content': "VARCHAR(250) DEFAULT ''", 'utm_term': "VARCHAR(250) DEFAULT ''"},
