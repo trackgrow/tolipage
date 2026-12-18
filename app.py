@@ -11,7 +11,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import Index, text
 from sqlalchemy.exc import IntegrityError
-from tracking_utils import telegram_event_id, page_view_already_counted, meta_external_id, valid_meta_pixel_id
+from tracking_utils import telegram_event_id, page_view_already_counted, is_automated_page_view, meta_external_id, valid_meta_pixel_id
 from upload_utils import valid_image_signature, resolve_image_content_type
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -680,15 +680,18 @@ def public_page(slug):
         for key in ('utm_campaign', 'utm_medium', 'utm_content', 'utm_term')
     }
 
-    # Count one page view per page per browser session. Refreshes and
-    # back/forward navigation in the same session should not inflate views.
-    viewed_pages = session.get('tp_viewed_pages', [])
-    page_view_key = str(page.id)
-    if not page_view_already_counted(viewed_pages, page.id):
-        db.session.add(PageView(page_id=page.id, source=source, **campaign_values))
-        db.session.commit()
-        viewed_pages = (viewed_pages + [page_view_key])[-100:]
-        session['tp_viewed_pages'] = viewed_pages
+    # Ignore known automated link previews, social crawlers and search bots.
+    # Real visitors in Facebook/Instagram in-app browsers are not blocked.
+    if not is_automated_page_view(request.user_agent.string, request.method):
+        # Count one page view per page per browser session. Refreshes and
+        # back/forward navigation in the same session should not inflate views.
+        viewed_pages = session.get('tp_viewed_pages', [])
+        page_view_key = str(page.id)
+        if not page_view_already_counted(viewed_pages, page.id):
+            db.session.add(PageView(page_id=page.id, source=source, **campaign_values))
+            db.session.commit()
+            viewed_pages = (viewed_pages + [page_view_key])[-100:]
+            session['tp_viewed_pages'] = viewed_pages
 
     # Preserve the original ad-click attribution throughout the browser
     # session. A later page refresh/navigation without fbclid must not erase it.
