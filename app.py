@@ -74,14 +74,69 @@ def decrypt_secret(value):
         app.logger.exception('Stored credential could not be decrypted')
         return ''
 
+# Serialize invite-link creation per connected bot and keep a conservative
+# per-bot request interval. The deployed Gunicorn command runs one worker by
+# default; the lock also protects concurrent request threads in that worker.
+_telegram_invite_locks = {}
+_telegram_invite_locks_guard = threading.Lock()
+_telegram_invite_last_call = {}
+
+def _telegram_invite_lock(bot_key):
+    with _telegram_invite_locks_guard:
+        return _telegram_invite_locks.setdefault(str(bot_key), threading.Lock())
+
 def tg_call(token, method, payload=None):
-    try: r = requests.post(f'https://api.telegram.org/bot{token}/{method}', json=payload or {}, timeout=18)
-    except requests.RequestException: raise ValueError('Telegram network error. Please retry.') from None
-    try: data = r.json()
-    except ValueError: data = {}
-    if not r.ok or not data.get('ok'):
-        raise ValueError((data.get('description') or 'Telegram API request failed')[:400])
-    return data.get('result')
+    payload = payload or {}
+    is_invite_creation = method == 'createChatInviteLink'
+    lock = _telegram_invite_lock(secrets.token_hex(0) + str(hash(token))) if is_invite_creation else None
+
+    def perform_request():
+        try:
+            response = requests.post(
+                f'https://api.telegram.org/bot{token}/{method}',
+                json=payload,
+                timeout=35 if is_invite_creation else 18
+            )
+        except requests.RequestException:
+            raise ValueError('Telegram network error. Please retry.') from None
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if not response.ok or not body.get('ok'):
+            description = (body.get('description') or 'Telegram API request failed')[:400]
+            retry_after = (body.get('parameters') or {}).get('retry_after')
+            if response.status_code == 429 and retry_after:
+                raise TelegramRateLimitError(description, retry_after)
+            raise ValueError(description)
+        return body.get('result')
+
+    if not is_invite_creation:
+        return perform_request()
+
+    # Queue simultaneous requests for the same bot. Telegram's group-level
+    # invite-link limits are conservative, so leave at least 3 seconds
+    # between createChatInviteLink calls.
+    with lock:
+        now = time.monotonic()
+        last = _telegram_invite_last_call.get(str(hash(token)), 0)
+        wait_for = 3.1 - (now - last)
+        if wait_for > 0:
+            time.sleep(wait_for)
+        for attempt in range(4):
+            _telegram_invite_last_call[str(hash(token))] = time.monotonic()
+            try:
+                return perform_request()
+            except TelegramRateLimitError as exc:
+                if attempt >= 3:
+                    raise ValueError(str(exc)) from None
+                time.sleep(min(max(exc.retry_after, 1), 120))
+        raise ValueError('Telegram invite creation is temporarily unavailable.')
+
+class TelegramRateLimitError(ValueError):
+    def __init__(self, description, retry_after):
+        super().__init__(description)
+        self.retry_after = int(retry_after)
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -990,6 +1045,17 @@ def telegram_join(slug):
     if not token:
         abort(503, description='Telegram credentials unavailable. Ask the page owner to reconnect.')
 
+    # Reuse this browser session's invite for this page. The opaque database
+    # ID is stored in the signed session; the secret invite URL stays in DB.
+    cached_invites = session.get('tp_invite_cache', {})
+    cached_id = cached_invites.get(str(page.id)) if isinstance(cached_invites, dict) else None
+    if cached_id:
+        cached_invite = TelegramInvite.query.filter_by(
+            id=cached_id, page_id=page.id, telegram_bot_id=bot.id
+        ).first()
+        if cached_invite:
+            return redirect(cached_invite.invite_url)
+
     try:
         result = tg_call(
             token,
@@ -1043,6 +1109,13 @@ def telegram_join(slug):
             utm_term=attr.get('utm_term', '')[:250]
         ))
         db.session.commit()
+
+        cached_invites = dict(cached_invites) if isinstance(cached_invites, dict) else {}
+        cached_invites[str(page.id)] = invite.id
+        # Keep the cookie small and bounded as visitors open multiple pages.
+        if len(cached_invites) > 20:
+            cached_invites = dict(list(cached_invites.items())[-20:])
+        session['tp_invite_cache'] = cached_invites
 
         return redirect(result['invite_link'])
 
