@@ -470,7 +470,7 @@ def edit_page(slug):
         except (ValueError, TypeError, KeyError):
             flash('Sections data was not valid. Please check the section editor.', 'error'); return render_template('editor.html', page=page, telegram_bot=telegram_bot, active_tracking_page=active_tracking_page)
         if page.button_url and not page.button_url.startswith(('https://', 'http://')): flash('Button destination must start with https:// or http://.', 'error')
-        elif page.dataset_id and not re.fullmatch(r'\\d{5,30}', page.dataset_id): flash('Meta Dataset ID must contain 5 to 30 digits.', 'error')
+        elif page.dataset_id and not re.fullmatch(r'\d{5,30}', page.dataset_id): flash('Meta Dataset ID must contain 5 to 30 digits.', 'error')
         else:
             if request.form.get('publish'): page.status, page.published_at = 'published', utcnow()
             db.session.commit(); flash('Your changes have been saved.', 'success'); return redirect(url_for('edit_page', slug=page.slug))
