@@ -169,7 +169,7 @@ class TelegramInvite(db.Model):
     event_id = db.Column(db.String(80), unique=True, nullable=True)
 
 class JoinRequestEvent(db.Model):
-    __table_args__ = (db.UniqueConstraint('invite_id', 'telegram_user_id', name='uq_join_request_invite_user'),)
+    __table_args__ = (db.UniqueConstraint('page_id', 'telegram_user_id', name='uq_join_request_page_user'),)
     id = db.Column(db.Integer, primary_key=True)
     page_id = db.Column(db.Integer, db.ForeignKey('page.id'), nullable=False, index=True)
     telegram_user_id = db.Column(db.String(80), nullable=False)
@@ -1093,10 +1093,13 @@ def telegram_customer_webhook(hook_key):
         page = db.session.get(Page, invite.page_id)
         if not page or page.user_id != bot.user_id:
             return {'ok': True, 'ignored': True}
-        existing_request = JoinRequestEvent.query.filter_by(invite_id=invite.id, telegram_user_id=str(tg_id)).first()
+        # Count one join request per Telegram account per landing page, even if
+        # the same account requests again through a newly generated invite link.
+        existing_request = JoinRequestEvent.query.filter_by(page_id=page.id, telegram_user_id=str(tg_id)).first()
         if existing_request:
             if page.smart_tracking and existing_request.meta_status == 'failed':
-                send_meta_join_request(existing_request, invite)
+                original_invite = db.session.get(TelegramInvite, existing_request.invite_id) or invite
+                send_meta_join_request(existing_request, original_invite)
             return {'ok': True, 'duplicate_request': True}
         req_event = JoinRequestEvent(page_id=invite.page_id, telegram_user_id=str(tg_id), invite_id=invite.id,
             event_id=telegram_event_id(invite.id, tg_id),
@@ -1107,7 +1110,7 @@ def telegram_customer_webhook(hook_key):
         except IntegrityError:
             db.session.rollback()
             duplicate_request = JoinRequestEvent.query.filter_by(
-                invite_id=invite.id,
+                page_id=page.id,
                 telegram_user_id=str(tg_id)
             ).first()
             if duplicate_request:
@@ -1526,6 +1529,17 @@ def bootstrap():
                 present = {c['name'] for c in insp.get_columns(table)}
                 for col, definition in additions.items():
                     if col not in present: conn.execute(db.text(f'ALTER TABLE "{table}" ADD COLUMN "{col}" {definition}'))
+        # Historical data may contain duplicate requests from the same Telegram
+        # account through different invite links. Keep the earliest event per page/account.
+        with db.engine.begin() as conn:
+            conn.execute(db.text(
+                "DELETE FROM join_request_event WHERE id NOT IN "
+                "(SELECT MIN(id) FROM join_request_event GROUP BY page_id, telegram_user_id)"
+            ))
+            conn.execute(db.text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_join_request_page_user "
+                "ON join_request_event (page_id, telegram_user_id)"
+            ))
         admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
         admin_password = os.environ.get('ADMIN_PASSWORD', '')
         if admin_email:
