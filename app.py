@@ -1051,7 +1051,7 @@ def telegram_join(slug):
         # creation is rate-limited. Surface this as a temporary rate limit,
         # not a server error, and tell browsers when to retry.
         detail = str(exc)
-        retry_match = re.search(r'retry after\\s+(\\d+)', detail, re.IGNORECASE)
+        retry_match = re.search(r'retry after\s+(\d+)', detail, re.IGNORECASE)
         if retry_match:
             retry_after = max(1, min(int(retry_match.group(1)), 3600))
             app.logger.warning(
