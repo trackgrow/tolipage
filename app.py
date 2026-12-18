@@ -1046,14 +1046,35 @@ def telegram_join(slug):
 
         return redirect(result['invite_link'])
 
-    except (requests.RequestException, ValueError, KeyError):
+    except ValueError as exc:
+        # Telegram returns HTTP 429 with a retry_after hint when invite-link
+        # creation is rate-limited. Surface this as a temporary rate limit,
+        # not a server error, and tell browsers when to retry.
+        detail = str(exc)
+        retry_match = re.search(r'retry after\s+(\d+)', detail, re.IGNORECASE)
+        if retry_match:
+            retry_after = max(1, min(int(retry_match.group(1)), 3600))
+            app.logger.warning(
+                'Telegram rate-limited invite creation for page %s; retry after %s seconds',
+                page.slug, retry_after
+            )
+            response = make_response(render_template(
+                'error.html',
+                code=429,
+                message=f'Telegram is receiving too many requests right now. Please wait {retry_after} seconds, then try again.'
+            ), 429)
+            response.headers['Retry-After'] = str(retry_after)
+            return response
+        app.logger.exception('Tracked invite creation failed for page %s', page.slug)
+        abort(503, description='Telegram could not create a tracked invite link right now. Please try again shortly.')
+    except (requests.RequestException, KeyError):
         app.logger.exception(
             'Tracked invite creation failed for page %s',
             page.slug
         )
         abort(
-            502,
-            description='Telegram could not create a tracked invite link. Please try again later.'
+            503,
+            description='Telegram could not create a tracked invite link right now. Please try again shortly.'
         )
 
 def post_meta_capi(pixel_id, access_token, body, event_name):
