@@ -23,7 +23,21 @@ if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql+psycopg://', 1)
 elif database_url.startswith('postgresql://') and '+psycopg' not in database_url:
     database_url = database_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+# PostgreSQL connections can be closed by the database/proxy while idle.
+# Pre-ping detects stale pooled connections before a request uses them, and
+# recycle replaces long-lived connections proactively. Keep SQLite defaults.
+database_engine_options = {}
+if database_url.startswith('postgresql'):
+    database_engine_options = {
+        'pool_pre_ping': True,
+        'pool_recycle': 180,
+        'pool_timeout': 30,
+        'pool_size': 5,
+        'max_overflow': 5,
+    }
+
 app.config.update(SQLALCHEMY_DATABASE_URI=database_url, SQLALCHEMY_TRACK_MODIFICATIONS=False,
+                  SQLALCHEMY_ENGINE_OPTIONS=database_engine_options,
                   MAX_CONTENT_LENGTH=5 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True,
                   SESSION_COOKIE_SAMESITE='Lax',
                   SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SECURE', 'true').lower() == 'true')
