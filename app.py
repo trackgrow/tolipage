@@ -884,9 +884,9 @@ def meta_integration():
         pixel_id = (request.form.get('meta_pixel_id') or '').strip()
         dataset_id = (request.form.get('meta_dataset_id') or '').strip()
         access_token = (request.form.get('meta_access_token') or '').strip()
-        if pixel_id and not re.fullmatch(r'\\d{5,30}', pixel_id):
+        if pixel_id and not re.fullmatch(r'\d{5,30}', pixel_id):
             flash('Meta Pixel ID must contain 5 to 30 digits.', 'error')
-        elif dataset_id and not re.fullmatch(r'\\d{5,30}', dataset_id):
+        elif dataset_id and not re.fullmatch(r'\d{5,30}', dataset_id):
             flash('Meta Dataset ID must contain 5 to 30 digits.', 'error')
         else:
             current_user.meta_pixel_id = pixel_id
