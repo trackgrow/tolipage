@@ -220,11 +220,9 @@
     </main>
 
     <footer class="footer">
-    <strong>{{ page.title|e }}</strong>
-    <div style="margin-top:7px">Powered by Tolipage</div>
-    <div style="max-width:620px;margin:14px auto 0;line-height:1.7">
-      Basic page-view and Telegram join statistics are recorded by Tolipage.
-      {% if pixel_id %}Meta ad measurement is used when you tap the Join Telegram button above.{% else %}Meta ad measurement is not enabled on this page.{% endif %}
+    <div style="max-width:620px;margin:0 auto;line-height:1.7">
+      Page visits and Telegram join activity may be measured for analytics.
+      {% if pixel_id %}When you tap the Join Telegram button, necessary ad-measurement data may be shared with Meta.{% endif %}
     </div>
   </footer>
   </div>
